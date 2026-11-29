@@ -1,5 +1,7 @@
 # Hallazgos TMS
 
+**Continuación 28/11, 20:41 America/Caracas:** ver [retest restante y tareas concretas](RETEST_RESTANTES_2026-11-28.md). Pasaron 87 pruebas focales entre proyectos y 22 comprobaciones nuevas HTTP/recepción contra PostgreSQL aislado. Se confirmó el 404 local de alertas y la omisión del stack en el servidor local; la nota de dependencias ausentes del lockfile está superada por comparación de todos los specifier. Conexión compartida no disponible para revalidar configuración. Recaptura, UI completa y decisiones de Jean siguen abiertas. qa_v2_ui/procesos/imágenes nuevos retirados y otras BDs/cola conservadas.
+
 Corte: 27/11/2026. P1: resolver antes de continuar los fixtures afectados; P2: bloqueo funcional o cobertura pendiente; P3: mejora por confirmar. Evidencia local bajo `.test/pruebasGenerales/`. No se han realizado pruebas adicionales para preparar esta carpeta.
 
 ## TMS-QA-001 — P1 — PENDIENTE: limpieza del último fixture HTTP móvil
