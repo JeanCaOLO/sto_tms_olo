@@ -1,0 +1,77 @@
+﻿{
+    "recorded_at":  "2026-11-30T15:50:53.7939384-04:00",
+    "role":  "coordinador_probador_tecnico",
+    "product_changed":  false,
+    "browser_automated":  false,
+    "shared_business_data_written":  false,
+    "source_head":  "2f47c06775bfef382bf6a32b2c3b55c58b6f9525",
+    "source_dirty":  true,
+    "sources":  [
+                    {
+                        "sha256":  "8828900f5adb1ceeb5cf734d7396e2444d34a13cf1ce10d2fd1d6b39db1cd18e",
+                        "path":  "src/lib/tarifas/tripSettlement.ts"
+                    },
+                    {
+                        "sha256":  "03c65e3b5e8782d0f2e1ef932b58b547ca15b3cccd052d446d4697212dd65b47",
+                        "path":  "src/lib/tarifas/trips/orderHandling.ts"
+                    },
+                    {
+                        "sha256":  "ca6ca2617a0d59c1fc4e1d7a1a7cc97bdfefa2c75bddf87caf17fd6e7f24130b",
+                        "path":  "src/pages/liquidaciones/components/TripOrdersPanel.tsx"
+                    },
+                    {
+                        "sha256":  "08099ba42ba0af5c95f24fbe95a04b58f5d8948174d56d39e1695cddb01551d9",
+                        "path":  "src/pages/liquidaciones/parts/VerMasSection.tsx"
+                    },
+                    {
+                        "sha256":  "1943e18cce5b87c5c230649e465f887ba4f09800533582b84db9724c34b0d7e4",
+                        "path":  "src/components/tarifas/breakdown/AllocationBlock.tsx"
+                    }
+                ],
+    "tests":  {
+                  "exit_code":  0,
+                  "runner":  "Vitest 4.1.11",
+                  "passed":  33,
+                  "storage":  "MemoryDataSource/seed",
+                  "first_attempt":  {
+                                        "phase":  "startup",
+                                        "error":  "esbuild Access is denied while resolving config",
+                                        "tests_executed":  false,
+                                        "exit_code":  1
+                                    },
+                  "duration_seconds":  10.05,
+                  "scope":  [
+                                "src/lib/tarifas/__tests__/tripOrders.test.ts",
+                                "src/lib/tarifas/__tests__/tripSettlement.base.test.ts",
+                                "src/pages/liquidaciones/components/TripOrdersPanel.test.tsx",
+                                "src/pages/liquidaciones/components/TripOrdersPanel.error.test.tsx",
+                                "src/components/tarifas/CalcBreakdownPanel.test.tsx"
+                            ],
+                  "files":  5,
+                  "limitations":  [
+                                      "No backend real",
+                                      "No navegador",
+                                      "No regresion nueva del estado allocation=null con pedidos"
+                                  ],
+                  "failed":  0
+              },
+    "http_checks":  [
+                        {
+                            "status":  404,
+                            "url":  "http://127.0.0.1:4000/api/v1/alerts/expirations",
+                            "authorization_sent":  false
+                        },
+                        {
+                            "status":  200,
+                            "url":  "http://127.0.0.1:4102/api/mobile/v1/salud",
+                            "authorization_sent":  false
+                        }
+                    ],
+    "fixture":  {
+                    "marker":  "QAFL-20261127-HTTP-590570",
+                    "route_id":  "2e345292-5315-4e2b-a37d-d156dc4bf288",
+                    "mutated":  false
+                },
+    "remaining":  "Captura UI/red de pedidos/marcas por la extension; correcciones y preparacion integrada por el corrector",
+    "raw_logs_published":  false
+}
