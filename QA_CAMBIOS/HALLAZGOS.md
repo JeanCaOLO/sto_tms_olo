@@ -1,5 +1,7 @@
 # Hallazgos TMS
 
+**Lote corto 30/11:** [parches y evidencia](ENTREGA_ALERTAS_Y_CONTRATO_2026-11-30.md). Alertas requiere registrar el stack y exportar ROUTES; candidato validado con 11 comprobaciones. Contrato photo_return: candidato con 25 pruebas sin omisiones y tres mutaciones rechazadas. Ambos pendientes de integración por el corrector. Pasaron 84 pruebas del código entrante. El backend de recaptura ya llegó en PR #51; falta frontend. Computer Use no disponible por pipe inexistente; accesibilidad visual queda pendiente.
+
 **Continuación 28/11, 20:41 America/Caracas:** ver [retest restante y tareas concretas](RETEST_RESTANTES_2026-11-28.md). Pasaron 87 pruebas focales entre proyectos y 22 comprobaciones nuevas HTTP/recepción contra PostgreSQL aislado. Se confirmó el 404 local de alertas y la omisión del stack en el servidor local; la nota de dependencias ausentes del lockfile está superada por comparación de todos los specifier. Conexión compartida no disponible para revalidar configuración. Recaptura, UI completa y decisiones de Jean siguen abiertas. qa_v2_ui/procesos/imágenes nuevos retirados y otras BDs/cola conservadas.
 
 Corte: 27/11/2026. P1: resolver antes de continuar los fixtures afectados; P2: bloqueo funcional o cobertura pendiente; P3: mejora por confirmar. Evidencia local bajo `.test/pruebasGenerales/`. No se han realizado pruebas adicionales para preparar esta carpeta.
