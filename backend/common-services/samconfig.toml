@@ -12,7 +12,8 @@ parameter_overrides = [
   "DbSecretName=/dev/tms/db",
   "JwtSecretName=/dev/tms/jwt",
   "EflowSecretName=/dev/tms/eflow",
-  "CorsAllowOrigin=*"
+  "CorsAllowOrigin=*",
+  "MobileEvidenceBucket=dev-tms-mobile-evidencias-758837481569"
 ]
 tags = ["Project=TMS", "Environment=DEV", "Name=dev-tms-common-services"]
 
