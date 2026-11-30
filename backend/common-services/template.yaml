@@ -19,8 +19,13 @@ Parameters:
     Type: String
     Default: "*"
     Description: Origen permitido por CORS (en qa/prod, el dominio del frontend en Amplify)
+  MobileEvidenceBucket:
+    Type: String
+    Default: ""
+    Description: Bucket de evidencias de la app del chofer (output EvidenceBucket del stack mobile). Vacío = sin permisos S3 de evidencias.
 
 Conditions:
+  HasMobileEvidenceBucket: !Not [!Equals [!Ref MobileEvidenceBucket, ""]]
   IsProduction: !Equals [!Ref Environment, prod]
 
 Resources:
@@ -83,6 +88,20 @@ Resources:
                   - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${DbSecretName}-*
                   - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${JwtSecretName}-*
                   - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${EflowSecretName}-*
+        # Evidencias de devoluciones: leer fotos/firmas del chofer (pedidos/*) y subir/leer archivos de solicitudes (solicitudes/*).
+        - !If
+          - HasMobileEvidenceBucket
+          - PolicyName: read-mobile-evidence
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Effect: Allow
+                  Action: s3:GetObject
+                  Resource: !Sub arn:${AWS::Partition}:s3:::${MobileEvidenceBucket}/pedidos/*
+                - Effect: Allow
+                  Action: [s3:GetObject, s3:PutObject]
+                  Resource: !Sub arn:${AWS::Partition}:s3:::${MobileEvidenceBucket}/solicitudes/*
+          - !Ref AWS::NoValue
 
   JwtAuthorizerLogGroup:
     Type: AWS::Logs::LogGroup
