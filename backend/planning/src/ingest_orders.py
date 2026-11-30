@@ -9,8 +9,8 @@ hoy en adelante. UPSERT idempotente por la clave de eFlow
 (eflow_id_almacen, eflow_id_compania, eflow_id_sucursal, eflow_id_expedicion):
 re-ingestar NO duplica, actualiza estado/fecha/peso.
 
-Read-only contra eFlow; escribe el UPSERT en `orders` y sus líneas en `order_items`
-(ingest_items).
+Read-only contra eFlow; escribe el UPSERT en `orders`. No se leen líneas ni artículos:
+planificación trabaja solo con la cabecera del pedido.
 
 FLAG `EFLOW_API_MODE` (tms_common.eflow_api): `mock` (default) lee por SQL como siempre;
 `qa` lee la cola por el API REST de eFlow QA (ObtenerExpediciones). El API NO trae peso,
@@ -22,7 +22,6 @@ import os
 from datetime import date, timedelta
 
 import cliente_retira
-import ingest_items
 import salientes
 import sim_eflow_sync
 from tms_common import eflow_api, eflow_db, pg
@@ -41,10 +40,7 @@ SELECT TOP (%(limite)s)
   e.RUTA, e.PRIORIDAD, e.TPEXES, e.TPEXSI,
   CONVERT(varchar(10), e.FECHAEXPEDICIONPLANIFICADA, 23) AS FECHA,
   e.PESOPEDIDO_TOTAL, e.CUBICAJEPEDIDO_TOTAL, e.COSTO_TOTAL,
-  e.OBSERVACIONESEXPEDICION AS OBSERVACIONES,
-  (SELECT COUNT(*) FROM {sap}.dbo.EXPEDICIONESDETALLE d
-   WHERE d.IDEXPEDICION = e.IDEXPEDICION AND d.IDCOMPANIA = e.IDCOMPANIA
-     AND d.IDALMACEN = e.IDALMACEN AND d.IDSUCURSAL = e.IDSUCURSAL) AS CANT_LINEAS,
+  e.OBSERVACIONESEXPEDICION AS OBSERVACIONES, NULL AS CANT_LINEAS,
   cl.DIRECCIONLARGA, cl.LATITUD, cl.LONGITUD
 FROM {sap}.dbo.EXPEDICIONESCABECERA e
 LEFT JOIN {sap}.dbo.CLIENTES cl
@@ -106,6 +102,31 @@ def _lookups(filas: list[dict]) -> tuple[dict, dict, dict]:
     return customers, finals, branches
 
 
+# Punto de entrega por defecto del cliente destino en Aurora (tbl_delivery_points → tbl_addresses).
+# El API de eFlow no trae coordenadas ni dirección: se toman de aquí por el cliente (IDCLIENTE → final_customer).
+_PUNTOS = """
+SELECT DISTINCT ON (dp.final_customer_id) dp.final_customer_id, a.latitude, a.longitude, a.line1
+FROM tbl_delivery_points dp JOIN tbl_addresses a ON a.id = dp.address_id
+WHERE dp.final_customer_id = ANY(%s) AND dp.active AND a.latitude IS NOT NULL AND a.longitude IS NOT NULL
+ORDER BY dp.final_customer_id, dp.is_default DESC, dp.created_at"""
+
+
+def _puntos_entrega(final_ids: list) -> dict:
+    """{final_customer_id: (lat, lng, dirección)} del punto de entrega por defecto de cada cliente."""
+    if not final_ids:
+        return {}
+    return {str(r["final_customer_id"]): (r["latitude"], r["longitude"], r["line1"])
+            for r in pg.query(_PUNTOS, [sorted({str(f) for f in final_ids})])}
+
+
+def _completar_ubicacion(r: dict, punto: tuple | None) -> tuple:
+    """(dirección, lat, lng) del pedido: lo de eFlow si es válido; si no, el punto de entrega de Aurora."""
+    lat, lng = _coord(r["LATITUD"], 90), _coord(r["LONGITUD"], 180)
+    if (lat is None or lng is None) and punto:
+        return r["DIRECCIONLARGA"] or punto[2], float(punto[0]), float(punto[1])
+    return r["DIRECCIONLARGA"], lat, lng
+
+
 _UPSERT = """
 INSERT INTO tbl_orders AS orders (
   organization_id, customer_id, final_customer_id, branch_id, warehouse_id,
@@ -137,12 +158,15 @@ DO UPDATE SET
 WHERE orders.oms_processed_at IS NULL"""
 
 
-def _coord(v) -> float | None:
+def _coord(v, limite: float) -> float | None:
+    """Coordenada válida o None. eFlow trae a veces el valor sin punto decimal
+    (p. ej. -83943225 por -83.943225): fuera de rango se descarta en vez de
+    romper el upsert de toda la bandeja (numeric(11,8))."""
     try:
         n = float(v)
-        return n if n != 0 else None
     except (TypeError, ValueError):
         return None
+    return n if n != 0 and abs(n) <= limite else None
 
 
 def _prioridad(v) -> int | None:
@@ -163,6 +187,7 @@ def ingest_cr(limite: int = 500, dry_run: bool = False) -> dict:
     qa = eflow_api.activo()
     filas = _eflow_api_disp_disp(limite) if qa else _eflow_disp_disp(limite)
     customers, finals, branches = _lookups(filas)
+    puntos = _puntos_entrega(list(finals.values()))
     upserted = 0
     faltantes: list[str] = []
     for r in filas:
@@ -172,12 +197,12 @@ def ingest_cr(limite: int = 500, dry_run: bool = False) -> dict:
         if not (customer_id and final_id and branch_id):
             faltantes.append(f'{r["IDEXPEDICION"]} (cust={bool(customer_id)} final={bool(final_id)} branch={bool(branch_id)})')
             continue
+        direccion, lat, lng = _completar_ubicacion(r, puntos.get(str(final_id)))
         if not dry_run:
             pg.query(_UPSERT, [
                 ORG_CR, customer_id, final_id, branch_id, WAREHOUSE_CR,
                 r["IDEXPEDICION"], r["FECHA"], r["FECHA"], r["FECHA"], r["FECHA"],
-                r["PESOPEDIDO_TOTAL"], r["CUBICAJEPEDIDO_TOTAL"], r["CANT_LINEAS"], r["COSTO_TOTAL"], r["DIRECCIONLARGA"],
-                _coord(r["LATITUD"]), _coord(r["LONGITUD"]),
+                r["PESOPEDIDO_TOTAL"], r["CUBICAJEPEDIDO_TOTAL"], r["CANT_LINEAS"], r["COSTO_TOTAL"], direccion, lat, lng,
                 r["RUTA"], _prioridad(r["PRIORIDAD"]), r["TPEXES"], r["TPEXSI"],
                 r["OBSERVACIONES"], cliente_retira.es_cliente_retira(r["OBSERVACIONES"]),
                 str(r["IDCOMPANIA"]), str(r["IDALMACEN"]), str(r["IDSUCURSAL"]),
@@ -190,6 +215,5 @@ def ingest_cr(limite: int = 500, dry_run: bool = False) -> dict:
         PAIS, ORG_CR, {(str(r["IDEXPEDICION"]), str(r["IDCOMPANIA"])) for r in filas})
     # Espejo de la cabecera de eFlow (sim_expedicionescabecera) para el write-back.
     espejadas = 0 if (dry_run or qa) else sim_eflow_sync.sincronizar()
-    lineas = 0 if (dry_run or qa) else ingest_items.sincronizar(ORG_CR, [str(r["IDEXPEDICION"]) for r in filas])
     return {"leidos": len(filas), "upserted": upserted, "saltados": len(faltantes), "salidos": salidos, "espejadas": espejadas,
-            "lineas": lineas, "faltantes": faltantes[:20], "dry_run": dry_run, "fuente": eflow_api.modo()}
+            "faltantes": faltantes[:20], "dry_run": dry_run, "fuente": eflow_api.modo()}
