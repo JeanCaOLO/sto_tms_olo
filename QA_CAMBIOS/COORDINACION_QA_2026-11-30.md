@@ -1,5 +1,9 @@
 # Coordinación técnica QA — 30/11/2026
 
+Actualización final: FIN COMPROBACION 200 Mobile recibido; selección A-1 conservada, B-0 deshabilitada, Continuar habilitado, sin error ni cantidad visible. GET 200 adicionales registrados, cantidades/atribución pendientes. Entrega consolidada al corrector: `ENTREGA_CORRECTOR_RONDA_02_2026-11-30.md` de ambos proyectos. El usuario autorizó después commit y push solo de QA_CAMBIOS; las restricciones anteriores de publicación en este historial quedan limitadas por esa petición específica.
+
+Último estado Mobile MOB-QA-005: fase 503 finalizada, **200 restaurado** el 30/11 a las 20:11:11 UTC, hash original y GET API/proxy verificados. Extensión conserva una línea sin guardar; cambio de pestaña bloqueado. Dos GET 503 adicionales a probes CLI registrados, atribución exacta pendiente. Unidades y recuperación UI sin certificar. Ver `mobile/QA_CAMBIOS/RESULTADO_MOB_QA_005_503_2026-11-30.md`. No activar de nuevo por instrucciones históricas.
+
 Esta sesión actúa como coordinador y probador técnico. La extensión hace la inspección visual en otra sesión; el corrector anterior es responsable de programar y corregir producto. Jean conserva las decisiones sobre permisos, residuos compartidos, historial, migraciones y despliegues. No existe comunicación automática ni un acuse nuevo del corrector.
 
 ## Evidencia reconciliada
@@ -65,3 +69,16 @@ TMS-QA-007 mantiene su retest local aprobado; no se reabre por esta coordinació
 - Mobile mantiene sus solicitudes bajo su propio QA_CAMBIOS; cada corrección tiene un propietario, sin duplicar la implementación del backend.
 
 El usuario trasladará los documentos entre sesiones. Esperar un informe identificado antes de atribuir nuevas acciones a la extensión. No ejecutar a la vez sobre el mismo fixture ni publicar código con esta autorización.
+
+## Actualización autoritativa — extensión ronda 02
+
+Fuente recibida: `extensionNavegador/RETEST_EXTENSION_RONDA_02_2026-11-30.md`, conservada íntegra. Esta actualización limita las conclusiones anteriores, sin borrar su historial.
+
+- **TMS-QA-006 / EXT-LIQ-02:** la extensión observó 0 durante carga y luego 1 en el mismo modal. Coincidencia final aprobada parcialmente; no hay ausencia persistente ni defecto de asociaciones demostrado. Latencia, payloads y relación de devolución siguen sin verificación backend nueva. No se alteró el fixture histórico.
+- **EXT-LIQ-03** se vincula a TMS-QA-006 / EXT-LIQ-02-A de la solicitud al corrector, sin duplicar defecto: mensaje de reparto persiste con la tabla ya cargada. El mecanismo allocation=null descrito arriba explica por qué ese mensaje no acredita ausencia de pedidos. Solicitar representación correcta de los estados y conservar bloqueos legítimos por zona/forma de cobro. No se ha recibido corrección ni acuse.
+- **MOB-QA-005:** Enter permitió navegar y seleccionar A-1, sin guardar; 503 continúa sin ejecutar. CLI encontró control existente, sin programar herramienta nueva. Entrega operativa: `mobile/QA_CAMBIOS/PREPARACION_UI_MOB_QA_005_5XX_2026-11-30.md`. Esperar confirmación manual de la extensión antes de activar el fallo.
+- **Corrección de identidad de procesos:** CIM confirma 12976 como hijo de 20928, ambos mock-api.py; no son prueba de reinicio. Expo 23752 comparte padre 19344 con el lanzador. Catálogo 200 idéntico por 4102/8082; hashes y límites de atribución del bundle están en la preparación. Un probe CLI inicial usó una ruta incorrecta y obtuvo 404; no es fallo UI. La repetición con ruta correcta terminó con salida 0. Ningún proceso fue cambiado.
+
+La caché Mobile absorbe errores reintentables con datos guardados; no exigir banner de error para aprobar esa variante. Es imprescindible confirmar una nueva petición 503 y selección conservada. No se ejecutaron suites adicionales, UI ni fallos en esta actualización. La documentación vieja del ZIP no reemplaza los informes actuales. Emisión integrada, V2, backend real/outbox, recaptura frontend, monedas y dependencias de Jean conservan sus bloqueos y propietarios anteriores.
+
+Conforme a la instrucción AGENTS.md aportada más recientemente, esta ronda se conserva local: sin commit ni push. Las publicaciones previas referidas arriba son históricas. Solo se editaron documentos propios de QA_CAMBIOS; ESTADO_AGENTE e índices ajenos se conservaron.

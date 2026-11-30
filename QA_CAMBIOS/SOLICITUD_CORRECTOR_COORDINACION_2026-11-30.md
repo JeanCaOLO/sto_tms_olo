@@ -6,6 +6,8 @@ Solicitudes del probador técnico. No hay acuse nuevo de recepción ni implement
 
 **Evidencia:** informe visual de extensión: fixture QAFL-20261127-HTTP-590570, ruta 2e345292-5315-4e2b-a37d-d156dc4bf288. Listado con un pedido; modal bloqueado por zona y forma de cobro, total ₡0 y mensaje «El viaje no tiene pedidos cargados». Reproducción visual recibida, no repetida desde CLI.
 
+**Ronda 02, EXT-LIQ-03:** el mensaje permanece incluso cuando la tabla del mismo modal termina mostrando 1 pedido. Es evidencia adicional de esta solicitud, no otro defecto. Informe íntegro en extensionNavegador/RETEST_EXTENSION_RONDA_02_2026-11-30.md. No acredita error de cálculo ni relación incorrecta de la devolución.
+
 **Causa demostrable en el código inspeccionado:** src/lib/tarifas/tripSettlement.ts:110 y :149 leen pedidos independientemente de la base. Con problemas de armado, :168 usa emptyResult; :272–287 devuelve allocation=null, sin borrar calculation.orders. src/pages/liquidaciones/components/CalculationSidebar.tsx:78 entrega ese resultado a src/components/tarifas/breakdown/AllocationBlock.tsx:16–19, que interpreta todo null como ausencia de pedidos. También pueden existir otros motivos de no reparto; no usar ese valor como prueba de que no se cargaron pedidos.
 
 **Esperado:** explicar que el cálculo/reparto no está disponible por los problemas concretos, conservando los pedidos que sí se leyeron. Ausencia real de pedidos y fallo de lectura deben distinguirse. **Trabajo requerido:** corregir la representación en la capa responsable y añadir regresiones que cubran esos estados, sin relajar el bloqueo de emisión ni inventar importes o cargar pedidos ficticios como remedio.
@@ -14,7 +16,7 @@ Solicitudes del probador técnico. No hay acuse nuevo de recepción ni implement
 
 ## TMS-QA-006 / EXT-LIQ-02-B — P2 de investigación — tabla con cero frente a listado con uno
 
-**Estado:** divergencia visual reproducida por la extensión; causa del contador pendiente. No se demuestra con el diagnóstico anterior que hayan desaparecido pedidos ni que la BD esté equivocada.
+**Estado actualizado por ronda 02:** se observó 0 durante carga y luego 1 en el mismo modal, coincidiendo finalmente con el listado. Queda limitada la conclusión anterior de divergencia reproducida: no se acredita un cero estable, pérdida de pedidos ni defecto de asociaciones. Falta medir carga y respuestas; no corregir consultas basándose únicamente en la primera lectura.
 
 **Rutas responsables:** TripsTable.tsx renderiza TripOrdersPanel sin orders; VerMasSection.tsx también lo renderiza sin orders. Ambos usan listTripOrders(trip.id). CalculationContent.tsx entrega calculation.orders al panel extendido. orderHandling.ts consulta tarifas_v_viaje_pedidos por route_id y tarifas_trip_order_marks por trip_id. No se encontró allí un filtro que vacíe pedidos por falta de zona/base.
 
