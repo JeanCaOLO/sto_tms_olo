@@ -1,5 +1,7 @@
 # 01 — Desplegar y dar permiso S3 al módulo (m08 ya aplicada)
 
+> **Resuelto en el sandbox (2026-11-30):** `dev-tms-admin` se despliega con `MobileEvidenceBucket` y usa su rol dedicado `AdminApiRole` (lectura de `pedidos/*`, lectura/escritura de `solicitudes/*`); el rol compartido de `common-services` NO tiene S3 (lo exige `test_return_evidence_infrastructure`). Causa original: parámetro vacío. Falta: qa/prod, CORS del bucket con el dominio Amplify y confirmar en pantalla.
+
 > **Verificado en AWS/BD el 2026-11-11:** m08 admite photo_return y `mobile_api/stops.py` publicado coincide con el local. Lo que falta para fotos en administración es configurar el bucket y permisos de lectura; admin aún no tiene los cambios nuevos. Ver [estado actual y evidencia](../ESTADO_ACTUAL.md). La instrucción antigua de redesplegar mobile no se considera necesaria sin cambios adicionales.
 
 **Estado (2026-11-11):** m08 y el archivo móvil revisado están verificados contra Aurora/Lambda. Sigue pendiente configurar bucket/permisos y publicar los cambios nuevos de administración. La evidencia del sandbox está en la matriz enlazada arriba; QA y producción no se comprobaron.

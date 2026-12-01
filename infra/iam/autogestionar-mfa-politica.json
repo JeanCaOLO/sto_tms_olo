@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "VerCuentaYContrasena",
+      "Effect": "Allow",
+      "Action": ["iam:GetAccountPasswordPolicy", "iam:GetAccountSummary", "iam:ListVirtualMFADevices", "iam:ListUsers", "iam:GetUser", "iam:ChangePassword"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "GestionarMiPropioMFA",
+      "Effect": "Allow",
+      "Action": ["iam:CreateVirtualMFADevice", "iam:DeleteVirtualMFADevice", "iam:EnableMFADevice", "iam:ListMFADevices", "iam:ResyncMFADevice"],
+      "Resource": ["arn:aws:iam::758837481569:mfa/${aws:username}", "arn:aws:iam::758837481569:user/${aws:username}"]
+    },
+    {
+      "Sid": "DesactivarMiMFASoloConMFA",
+      "Effect": "Allow",
+      "Action": "iam:DeactivateMFADevice",
+      "Resource": "arn:aws:iam::758837481569:user/${aws:username}",
+      "Condition": { "Bool": { "aws:MultiFactorAuthPresent": "true" } }
+    }
+  ]
+}
