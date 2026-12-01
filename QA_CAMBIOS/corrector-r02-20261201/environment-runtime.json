@@ -1,0 +1,95 @@
+{
+  "observed_utc": "2026-12-01T14:07:48.520Z",
+  "services": [
+    {
+      "port": 8081,
+      "address": "::",
+      "pid": 11824,
+      "name": "node.exe",
+      "owned": false
+    },
+    {
+      "port": 15435,
+      "address": "127.0.0.1",
+      "pid": 6552,
+      "name": "com.docker.backend.exe",
+      "owned": false
+    },
+    {
+      "port": 8086,
+      "address": "127.0.0.1",
+      "pid": 21792,
+      "name": "node.exe",
+      "command": "\"C:\\Program Files\\nodejs\\node.exe\" node_modules/expo/bin/cli start --web --localhost --port 8086 ",
+      "owned": true
+    },
+    {
+      "port": 8085,
+      "address": "127.0.0.1",
+      "pid": 23608,
+      "name": "node.exe",
+      "command": "\"C:\\Program Files\\nodejs\\node.exe\" node_modules/expo/bin/cli start --web --localhost --port 8085 ",
+      "owned": true
+    },
+    {
+      "port": 8082,
+      "address": "127.0.0.1",
+      "pid": 23752,
+      "name": "node.exe",
+      "owned": false
+    },
+    {
+      "port": 4107,
+      "address": "127.0.0.1",
+      "pid": 28916,
+      "name": "python3.13.exe",
+      "command": "\"C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\TMS AHORA SI\\backend\\.venv\\Scripts\\python.exe\" -u mock-api.py ",
+      "owned": true
+    },
+    {
+      "port": 4106,
+      "address": "127.0.0.1",
+      "pid": 12740,
+      "name": "python3.13.exe",
+      "command": "\"C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\TMS AHORA SI\\backend\\.venv\\Scripts\\python.exe\" -u \"C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\TMS AHORA SI\\QA_CAMBIOS\\corrector-r02-20261201\\serve_isolated.py\" ",
+      "owned": true
+    },
+    {
+      "port": 4105,
+      "address": "127.0.0.1",
+      "pid": 12740,
+      "name": "python3.13.exe",
+      "command": "\"C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\TMS AHORA SI\\backend\\.venv\\Scripts\\python.exe\" -u \"C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\TMS AHORA SI\\QA_CAMBIOS\\corrector-r02-20261201\\serve_isolated.py\" ",
+      "owned": true
+    },
+    {
+      "port": 4102,
+      "address": "127.0.0.1",
+      "pid": 12976,
+      "name": "python3.13.exe",
+      "owned": false
+    },
+    {
+      "port": 4100,
+      "address": "0.0.0.0",
+      "pid": 7224,
+      "name": "python3.13.exe",
+      "owned": false
+    },
+    {
+      "port": 4000,
+      "address": "127.0.0.1",
+      "pid": 14724,
+      "name": "python3.13.exe",
+      "owned": false
+    },
+    {
+      "port": 3005,
+      "address": "127.0.0.1",
+      "pid": 24784,
+      "name": "node.exe",
+      "command": "\"C:\\Program Files\\nodejs\\node.exe\" node_modules/vite/bin/vite.js --host 127.0.0.1 --port 3005 --strictPort ",
+      "owned": true
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "environment": {
+    "container_id": "6f2c1dfceaa8326d7102916f461947ae18e16589f0256aa592e59615bdc76f00",
+    "container": "qa-corrector-r02-20261201",
+    "owner": "corrector-r02-20261201",
+    "database": "qa_r02_v2",
+    "port": 15435,
+    "schema_sha256": "3b04a217b382d2674fd459c5aaf307f833a41c69182d2a8a34fc81f69565e798",
+    "status": "schema_loaded",
+    "preserved_partial_database": "qa_r02"
+  },
+  "checks": [
+    {
+      "V2": "preparado, no recogido/recibido",
+      "assignments": [
+        {
+          "id": "d5f9c012-00e7-44e9-89ca-5cf9d039b2c6",
+          "allocation_id": "6440a354-3f44-4f24-bde9-955f5856e9a8",
+          "request_item_id": "11ef5fa3-55db-4bf3-b790-ec72c18febec",
+          "attempt_id": "4a9bafa7-4103-4ef0-9038-5ad08f8ceee4",
+          "quantity": 1,
+          "event_id": "6440a354-3f44-4f24-bde9-955f5856e9a8",
+          "created_at": "2026-12-01 12:41:59.608268+00:00",
+          "request_id": "fecc9e6a-dca3-5e43-9a5a-98d3ed7c3a13",
+          "plan_trip_id": "a67258fd-0b92-5395-abd4-dcd728cf1ac1",
+          "plan_stop_id": "4ff3edd9-8a90-4fb5-beb8-8bb8353f810d",
+          "route_id": "172afeb3-b56d-4ad2-ab9a-5b9b87fda5f8",
+          "dispatch_guide_id": "dbcc9912-64d6-48ab-92bc-51f1c27d5aa6",
+          "allocation_state": "executing"
+        }
+      ]
+    },
+    {
+      "lane": "CLI",
+      "currency": "USD",
+      "route": "2a18e244-be8b-5ca5-b227-ee114bca83e0",
+      "settlements": [
+        {
+          "id": "stl_mx4prd5v_ehtk0c",
+          "currency": "USD",
+          "total_amount": "125.50",
+          "status": "Borrador"
+        }
+      ]
+    },
+    {
+      "lane": "UI",
+      "currency": "USD",
+      "route": "e8d44d8d-3c13-51a0-9d44-fda2bec8cb88",
+      "settlements": []
+    },
+    {
+      "lane": "CLI",
+      "currency": "VES",
+      "route": "ed881c3e-32b7-5287-9550-cce7ddbca6bc",
+      "settlements": [
+        {
+          "id": "stl_mx4prdiu_0ew2ic",
+          "currency": "VES",
+          "total_amount": "246.75",
+          "status": "Borrador"
+        }
+      ]
+    },
+    {
+      "lane": "UI",
+      "currency": "VES",
+      "route": "90a45a41-092a-5fda-9394-4bba10a9447f",
+      "settlements": []
+    },
+    {
+      "lane": "CLI",
+      "currency": "CRC",
+      "route": "e474097e-a67e-5adc-a99f-6a197d9f1964",
+      "settlements": [
+        {
+          "id": "stl_mx4prdut_xen9aj",
+          "currency": "CRC",
+          "total_amount": "50000.00",
+          "status": "Borrador"
+        }
+      ]
+    },
+    {
+      "lane": "UI",
+      "currency": "CRC",
+      "route": "5c9ecc8c-4276-50ba-893d-c1a8b6471831",
+      "settlements": []
+    },
+    {
+      "reservation_409_not_activated": true
+    }
+  ]
+}

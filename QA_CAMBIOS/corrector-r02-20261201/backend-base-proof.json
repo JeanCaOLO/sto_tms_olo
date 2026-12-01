@@ -1,0 +1,17 @@
+{
+  "base": "cf700b94c38400e43f770478bfd8066a1d651256",
+  "method": "git archive exact object; compare all source files with CRLF/LF normalized",
+  "files": 279,
+  "overlays": [
+    "backend/alerts/src/app.py",
+    "backend/local/serve.py",
+    "backend/mobile/tests/test_web_contract.py"
+  ],
+  "baseFiles": 282,
+  "excludedDemoAssets": [
+    "backend/mobile/local/_evidencias/pedidos/DEMO-CR-20261023-EFLOW14-1/34154ea3-48d6-4c53-9b02-5cc458b7473c/photo_invoice-60693b22-3dbe-4ae8-b509-c89a924878fb.jpg",
+    "backend/mobile/local/_evidencias/pedidos/DEMO-CR-20261023-EFLOW14-2/811ded40-ac32-448b-9ed4-8094a68b3f8b/photo_invoice-c89193b2-7ed5-4db6-95cd-48b964ad92d3.jpg",
+    "backend/mobile/local/_evidencias/pedidos/DEMO-CR-20261023-EFLOW14-2/811ded40-ac32-448b-9ed4-8094a68b3f8b/signature-62bcdd17-61eb-4f39-ba91-824178fcb588.png"
+  ],
+  "missingSourceFiles": []
+}

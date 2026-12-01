@@ -1,5 +1,33 @@
 # Estado del agente corrector
 
+## Estado vigente — 2026-12-01T14:20:31.084Z
+
+Trabajo corrector autorizado entregado en candidatas/artefactos locales. LISTO PARA RETEST independiente; no aprobado por el propio corrector. Sin commit/push/despliegue. Ver ENTREGA_CORRECTOR_RONDA_02_RESULTADO_2026-12-01.md y las preparaciones enlazadas. Bases TMS 2f47c067 y Mobile db3fc68; índices/cambios ajenos preservados; 8081 protegida.
+
+| ID / prioridad | Propietario | Estado vigente | Entrega y aceptación pendiente |
+|---|---|---|---|
+| TMS-QA-006 / EXT-LIQ-03, P3 | Corrector TMS | IMPLEMENTADO SIN RETEST INDEPENDIENTE / LISTO | Mensaje de reparto; 38 pruebas; entrega 01. QA confirma texto, bloqueos, carga y reapertura. |
+| MOB-QA-005, P2 | Corrector Mobile | SOPORTE ENTREGADO / LISTO | Secuencia atribuible 200/503/200 con 2 unidades; entrega 02. QA independiente conserva su aprobación parcial hasta retestar. |
+| TMS-QA-006 emisión/monedas, P2 | Corrector TMS | PREPARADO REAL AISLADO / LISTO | Tres carriles UI sin emitir; CLI comprobó sus gemelos. Falta emisión/desglose/Historial/reapertura por extensión. |
+| MOB-QA-003/004, P2 | Corrector Mobile/backend TMS | PREPARADO REAL AISLADO / LISTO | Catálogo, agotado, libre/ambiguo, reserva controlada pendiente de activar. Falta 409 desde outbox nueva y aceptación/replay persistidos. |
+| TMS-QA-004 / MOB-QA-002, P2 | Corrector TMS/Mobile | PREPARADO REAL AISLADO / LISTO | Solicitud completa, asignación V2 executing, evidencias sintéticas, web/administración misma BD. Falta UI hasta almacén/recepción/bloqueo-liberación. |
+| MOB-QA-001 / TMS-QA-005 frontend, P2 | Corrector Mobile | IMPLEMENTADO EN CANDIDATA / LISTO | Diff acumulado y frontend completo; cola exclusiva persiste tras recarga. Falta recaptura integrada independiente, sin tocar histórico. |
+| MOB-QA-006 alertas / TMS-QA-008, P3/P2 | Corrector TMS | IMPLEMENTADO / LISTO | Montaje privado integrado; servicio QA real 401/403/200, digest 404; contrato 25/25 sin skips. QA independiente retesta. |
+| MOB-QA-007, P3 | Corrector Mobile | IMPLEMENTADO EN CANDIDATA / LISTO | Lifecycle/foco, teclado/ratón automatizados sin aviso. Falta retest independiente; lector de pantalla aparte. |
+| TMS-QA-007 | QA histórico | APROBADO INDEPENDIENTEMENTE, histórico | Se conserva informe previo; no reabierto ni sumado como aprobación nueva. |
+| TMS-QA-001, P1 | Jean | BLOQUEADO EXTERNAMENTE | Decidir/ejecutar sobre residuo compartido; SQL aislado ya probado históricamente. No repetir retiro de acceso. |
+| TMS-QA-002, P1 | Jean | BLOQUEADO EXTERNAMENTE | Retención compatible con historial inmutable; no desactivar tr_return_origin_76 ni borrar orígenes. |
+| TMS-QA-003, P2 | Jean | BLOQUEADO EXTERNAMENTE | Autorización real tarifas.proformas/edit del Liquidador y posterior fase 2. Administrador QA no la sustituye. |
+| TMS-QA-005 lote histórico, P2 | Jean, con QA | BLOQUEADO EXTERNAMENTE | Destino QAFL-20261127 tras recaptura; no limpiar ni reintentar cola 8081 desde esta sesión. |
+
+## Publicación autorizada posterior
+
+El usuario autorizó commit y push el 2026-12-01. Esta publicación conserva el código como candidatas, parches y fuentes reproducibles en QA_CAMBIOS; no integra automáticamente esos cambios en la raíz de producto. Las declaraciones previas sin commit/push describen el cierre técnico anterior. Sin despliegue ni aprobación independiente.
+
+## Historial remoto conservado
+
+# Estado del agente corrector
+
 Inicio de sesión **EN CURSO** desde 2026-11-27 17:16:02 -04:00.
 Identificador de sesión: 01a21ec4-ada0-7780-bbb5-07bf97c52427.
 Entorno: Windows y PowerShell, con clon TMS de Josef. Rama de código: josef (2f47c06775bfef382bf6a32b2c3b55c58b6f9525).

@@ -1,0 +1,90 @@
+{
+  "at": "2026-12-01T14:13:51.504Z",
+  "results": [
+    {
+      "scope": "Mobile completo Jest nativo",
+      "passed": 199,
+      "failed": 0,
+      "exit": 0,
+      "artifact": "mobile/QA_CAMBIOS/corrector-r02-20261201/qa-native-tests.json"
+    },
+    {
+      "scope": "Host web/jsdom/SQLite",
+      "passed": 8,
+      "failed": 0,
+      "exit": 0,
+      "artifact": "mobile/QA_CAMBIOS/corrector-r02-20261201/qa-web-tests.json"
+    },
+    {
+      "scope": "TMS seis suites reparto/pedidos",
+      "passed": 38,
+      "failed": 0,
+      "exit": 0,
+      "artifact": "liquidaciones-tests.json"
+    },
+    {
+      "scope": "Emisión/idempotencia/historial HTTP PostgreSQL aislado",
+      "passed": 3,
+      "exit": 0,
+      "artifact": "tarifas-http-results.json"
+    },
+    {
+      "scope": "Alertas/montaje privado",
+      "passed": 11,
+      "exit": 0
+    },
+    {
+      "scope": "Contrato web-mobile",
+      "passed": 25,
+      "skipped": 0,
+      "exit": 0
+    },
+    {
+      "scope": "Consumidores photo_return y recuperación backend recibido",
+      "passed": 4,
+      "deselected": 68,
+      "exit": 0
+    },
+    {
+      "scope": "Mobile ESLint src + qa-tests + config",
+      "exit": 0
+    },
+    {
+      "scope": "Mobile tsc",
+      "exit": 0
+    },
+    {
+      "scope": "TMS ESLint archivos afectados",
+      "exit": 0
+    },
+    {
+      "scope": "TMS tsc app",
+      "exit": 0
+    },
+    {
+      "scope": "Browser 200/503/200 + teclado/ratón/foco",
+      "exit": 0,
+      "artifact": "browser-mobile.json"
+    },
+    {
+      "scope": "Cola nueva recaptura persiste tras recarga, sin negocio",
+      "exit": 0,
+      "artifact": "recapture-setup-probe.json"
+    },
+    {
+      "scope": "Preparación READ ONLY/HTTP/login/estado inicial",
+      "exit": 0,
+      "artifact": "preparation-verified.json"
+    },
+    {
+      "scope": "Parches apply/check y roundtrip",
+      "exit": 0,
+      "artifact": "patch-roundtrip.json"
+    }
+  ],
+  "limits": [
+    "No retest independiente nuevo recibido",
+    "No lector de pantalla/Android/S3/despliegue",
+    "409 desde outbox y V2 hasta recepción UI pendientes de otra sesión"
+  ]
+}

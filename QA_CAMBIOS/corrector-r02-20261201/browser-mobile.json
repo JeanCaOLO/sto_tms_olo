@@ -1,0 +1,165 @@
+{
+  "session": "08477e28-41ea-40bf-a53d-7bd4e97eeb4a",
+  "origin": "http://localhost:8086",
+  "requests": [
+    {
+      "at": "2026-12-01T14:11:32.215Z",
+      "url": "http://localhost:8086/api/mobile/v1/paradas/3136396d-e3cd-5677-bf7d-e9fb89cae459/articulos",
+      "status": 200
+    },
+    {
+      "at": "2026-12-01T14:11:32.911Z",
+      "url": "http://localhost:8086/api/mobile/v1/paradas/3136396d-e3cd-5677-bf7d-e9fb89cae459/articulos",
+      "status": 503
+    },
+    {
+      "at": "2026-12-01T14:11:33.237Z",
+      "url": "http://localhost:8086/api/mobile/v1/paradas/3136396d-e3cd-5677-bf7d-e9fb89cae459/articulos",
+      "status": 200
+    }
+  ],
+  "errors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "checks": [
+    {
+      "phase": "baseline",
+      "selected": "A-1",
+      "units": 2
+    },
+    {
+      "phase": "503",
+      "selected": "A-1",
+      "units": 2
+    },
+    {
+      "phase": "recovered",
+      "selected": "A-1",
+      "units": 2
+    },
+    {
+      "modal": "keyboard/mouse open/close, initial focus, Tab/Shift+Tab, Escape, trigger returned; no aria-hidden warning"
+    }
+  ],
+  "bundles": [
+    {
+      "url": "http://localhost:8086/node_modules/expo-router/entry.bundle",
+      "status": 200,
+      "sha256": "8de4785a0264d2ff19defd72d1b2293edf7ab5a91552a48d654f62c1c405e9a0"
+    },
+    {
+      "url": "http://localhost:8086/node_modules/expo-sqlite/web/worker.bundle",
+      "status": 200,
+      "sha256": "400e35db622211d05b8c25562ee20d72e3c0bc633648c8c85ba873840c4330e0"
+    }
+  ],
+  "businessPosts": [],
+  "network": [
+    {
+      "url": "http://localhost:8086/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/node_modules/expo-router/entry.bundle",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/auth/login",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/node_modules/expo-sqlite/web/worker.bundle",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/mi-viaje",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/presencia/heartbeat",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/paradas/3136396d-e3cd-5677-bf7d-e9fb89cae459/articulos",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/assets/",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/mi-viaje",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/paradas/3136396d-e3cd-5677-bf7d-e9fb89cae459/articulos",
+      "status": 503
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/presencia/heartbeat",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/mi-viaje",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/paradas/3136396d-e3cd-5677-bf7d-e9fb89cae459/articulos",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8086/api/mobile/v1/presencia/heartbeat",
+      "status": 200
+    }
+  ],
+  "controlRestored": true,
+  "controlSha256": "b9e57537c200e1f2b4be6961ffd5b4cc449f5af6516639a16e48244897b865de"
+}

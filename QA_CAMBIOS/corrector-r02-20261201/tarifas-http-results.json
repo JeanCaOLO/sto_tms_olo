@@ -1,0 +1,47 @@
+[
+  {
+    "currency": "USD",
+    "expected": "125.50",
+    "lane": "CLI",
+    "country": "1dae9d56-f1d5-5ae1-be48-0a3cb4c60648",
+    "carrier": "5c58cb07-8a15-5812-9af2-1d105f00ceef",
+    "party": "4e1a8920-f070-52b6-a397-c59d236fe3fa",
+    "order": "2f8a3245-37b6-5457-bad6-6063e2d274b7",
+    "order_item": "31b3e29d-d03a-53a3-8801-808b3cb90701",
+    "route": "2a18e244-be8b-5ca5-b227-ee114bca83e0",
+    "guide": "25b0b05e-7a69-5810-a347-7ec0092e98df",
+    "settlement": "stl_mx4prd5v_ehtk0c",
+    "total": "125.50",
+    "records": 1
+  },
+  {
+    "currency": "VES",
+    "expected": "246.75",
+    "lane": "CLI",
+    "country": "44bcc1a4-8f49-5393-bdcc-23b567fa28aa",
+    "carrier": "9820d35a-489c-5347-a22d-e064af73c400",
+    "party": "02e760a7-2373-5efd-a9a0-9967fed9cb4d",
+    "order": "b969dd63-2216-56f1-9459-e2586150ebc6",
+    "order_item": "027edb06-272b-5f77-9563-12431a7cf564",
+    "route": "ed881c3e-32b7-5287-9550-cce7ddbca6bc",
+    "guide": "f574f7e2-8a7a-5d65-bf26-b2a900bb7e38",
+    "settlement": "stl_mx4prdiu_0ew2ic",
+    "total": "246.75",
+    "records": 1
+  },
+  {
+    "currency": "CRC",
+    "expected": "50000.00",
+    "lane": "CLI",
+    "country": "c1a2e8d3-1b10-53a0-aec5-88290d893fd0",
+    "carrier": "6e42b518-87d2-5839-9d51-0c37527734db",
+    "party": "26275526-e77a-5f47-abb9-62634b9ddd6f",
+    "order": "7a0ff6fa-6e4c-56bf-bdb2-dbab2238da4f",
+    "order_item": "9f578aa6-d7c4-5f32-b23c-3befa9ac3aed",
+    "route": "e474097e-a67e-5adc-a99f-6a197d9f1964",
+    "guide": "ab14563d-054e-54cf-914b-2dc56546f66b",
+    "settlement": "stl_mx4prdut_xen9aj",
+    "total": "50000.00",
+    "records": 1
+  }
+]

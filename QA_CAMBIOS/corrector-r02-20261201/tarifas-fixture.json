@@ -1,0 +1,80 @@
+{
+  "marker": "QA-R02-20261201",
+  "cases": [
+    {
+      "currency": "USD",
+      "expected": "125.50",
+      "lane": "CLI",
+      "country": "1dae9d56-f1d5-5ae1-be48-0a3cb4c60648",
+      "carrier": "5c58cb07-8a15-5812-9af2-1d105f00ceef",
+      "party": "4e1a8920-f070-52b6-a397-c59d236fe3fa",
+      "order": "2f8a3245-37b6-5457-bad6-6063e2d274b7",
+      "order_item": "31b3e29d-d03a-53a3-8801-808b3cb90701",
+      "route": "2a18e244-be8b-5ca5-b227-ee114bca83e0",
+      "guide": "25b0b05e-7a69-5810-a347-7ec0092e98df"
+    },
+    {
+      "currency": "USD",
+      "expected": "125.50",
+      "lane": "UI",
+      "country": "1dae9d56-f1d5-5ae1-be48-0a3cb4c60648",
+      "carrier": "5c58cb07-8a15-5812-9af2-1d105f00ceef",
+      "party": "4e1a8920-f070-52b6-a397-c59d236fe3fa",
+      "order": "0b5f46e9-ac70-5d5b-8f29-efaf9565c5c4",
+      "order_item": "0c5dd3a8-b3f1-5737-a1ef-1caf814c6718",
+      "route": "e8d44d8d-3c13-51a0-9d44-fda2bec8cb88",
+      "guide": "684e521c-992e-5209-baf4-552319e7a7df"
+    },
+    {
+      "currency": "VES",
+      "expected": "246.75",
+      "lane": "CLI",
+      "country": "44bcc1a4-8f49-5393-bdcc-23b567fa28aa",
+      "carrier": "9820d35a-489c-5347-a22d-e064af73c400",
+      "party": "02e760a7-2373-5efd-a9a0-9967fed9cb4d",
+      "order": "b969dd63-2216-56f1-9459-e2586150ebc6",
+      "order_item": "027edb06-272b-5f77-9563-12431a7cf564",
+      "route": "ed881c3e-32b7-5287-9550-cce7ddbca6bc",
+      "guide": "f574f7e2-8a7a-5d65-bf26-b2a900bb7e38"
+    },
+    {
+      "currency": "VES",
+      "expected": "246.75",
+      "lane": "UI",
+      "country": "44bcc1a4-8f49-5393-bdcc-23b567fa28aa",
+      "carrier": "9820d35a-489c-5347-a22d-e064af73c400",
+      "party": "02e760a7-2373-5efd-a9a0-9967fed9cb4d",
+      "order": "b58472d9-931d-5704-abbb-90a3d7b97c71",
+      "order_item": "d5811234-c3ba-5677-996b-bb92cc98d8d8",
+      "route": "90a45a41-092a-5fda-9394-4bba10a9447f",
+      "guide": "519923d8-9883-5a2d-a13a-00450503cd89"
+    },
+    {
+      "currency": "CRC",
+      "expected": "50000.00",
+      "lane": "CLI",
+      "country": "c1a2e8d3-1b10-53a0-aec5-88290d893fd0",
+      "carrier": "6e42b518-87d2-5839-9d51-0c37527734db",
+      "party": "26275526-e77a-5f47-abb9-62634b9ddd6f",
+      "order": "7a0ff6fa-6e4c-56bf-bdb2-dbab2238da4f",
+      "order_item": "9f578aa6-d7c4-5f32-b23c-3befa9ac3aed",
+      "route": "e474097e-a67e-5adc-a99f-6a197d9f1964",
+      "guide": "ab14563d-054e-54cf-914b-2dc56546f66b"
+    },
+    {
+      "currency": "CRC",
+      "expected": "50000.00",
+      "lane": "UI",
+      "country": "c1a2e8d3-1b10-53a0-aec5-88290d893fd0",
+      "carrier": "6e42b518-87d2-5839-9d51-0c37527734db",
+      "party": "26275526-e77a-5f47-abb9-62634b9ddd6f",
+      "order": "3c33d8dd-b9b4-5a65-838d-49ffa0b78aa6",
+      "order_item": "04d82aa0-9239-52b9-8287-4012f4f58796",
+      "route": "5c9ecc8c-4276-50ba-893d-c1a8b6471831",
+      "guide": "1f3401f5-e425-55cc-8b40-8f72daf263b3"
+    }
+  ],
+  "limits": [
+    "Pa\u00edses QA sint\u00e9ticos; no altera conversi\u00f3n VE/USD ni comprobantes hist\u00f3ricos"
+  ]
+}

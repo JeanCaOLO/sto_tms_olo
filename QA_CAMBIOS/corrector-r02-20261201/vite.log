@@ -1,0 +1,8 @@
+9:03:45 a. m. [vite] (client) Re-optimizing dependencies because lockfile has changed
+
+  VITE v7.3.6  ready in 995 ms
+
+  ➜  Local:   http://127.0.0.1:3005/
+10:05:55 a. m. [vite] (client) hmr update /src/pages/liquidaciones/page.tsx, /src/pages/liquidaciones/components/LiquidarViajeModal.tsx, /src/pages/liquidaciones/components/lote/LoteViajeItem.tsx
+10:05:55 a. m. [vite] (client) hmr update /src/components/tarifas/breakdown/AllocationBlock.tsx
+10:05:55 a. m. [vite] (client) hmr update /src/pages/liquidaciones/components/CalculationSidebar.tsx

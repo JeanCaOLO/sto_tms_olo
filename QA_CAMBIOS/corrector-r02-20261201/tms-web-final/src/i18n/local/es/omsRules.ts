@@ -1,0 +1,17 @@
+export default {
+  'omsRules.title': 'Reglas OMS',
+  'omsRules.subtitle': 'Lista de las reglas con que el OMS prioriza y envía los pedidos. Es solo de consulta: "Implementada" indica que la regla ya está funcionando y "No implementada" que está pendiente.',
+  'omsRules.company': 'Compañía',
+  'omsRules.colRule': 'Regla',
+  'omsRules.colDescription': 'Descripción',
+  'omsRules.colScope': 'Alcance',
+  'omsRules.colStatus': 'Estado',
+  'omsRules.firstDelivery': 'Primera entrega',
+  'omsRules.implemented': 'Implementada',
+  'omsRules.notImplemented': 'No implementada',
+  'omsRules.scope.CUSTOMER': 'Por cliente',
+  'omsRules.scope.WAREHOUSE': 'Por almacén',
+  'omsRules.scope.COUNTRY': 'Por país',
+  'omsRules.scope.GLOBAL': 'Todos',
+  'omsRules.footer': 'Las reglas no se crean ni se editan desde esta pantalla: es solo para consultar. El alcance indica a qué aplica cada regla, de lo más específico a lo más general (cliente, almacén, país o todos).',
+};

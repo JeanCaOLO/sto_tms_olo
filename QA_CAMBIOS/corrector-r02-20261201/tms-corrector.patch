@@ -1,0 +1,1215 @@
+diff --git a/backend/alerts/src/app.py b/backend/alerts/src/app.py
+index 4a5ba91f3ea050f90084d3aaef73d6f516f6d106..bde6502ff745e08ec488fa36aec5ba30f7c81ff0 100644
+--- a/backend/alerts/src/app.py
++++ b/backend/alerts/src/app.py
+@@ -1,31 +1,33 @@
+-"""Alertas de vencimiento.
+-
+-- GET /api/v1/alerts/expirations (API, con sesión): lo que vence en ≤ 30 días o ya venció y que el
+-  usuario puede ver (contratos si ve `transportistas`, licencias si ve `conductores`, y sus países).
+-- digest_handler (SIN API; solo lo invoca la Lambda del correo diario, con IAM): todas las alertas.
+-"""
+-
+-from tms_common import permissions, pg
+-from tms_common.handler import tms_handler
+-from tms_common.responses import json_response
+-
+-from expirations import EXPIRATIONS_SQL, WINDOW_DAYS, classify, visible_to
+-
+-
+-def all_alerts() -> list[dict]:
+-    return [classify(row) for row in pg.query(EXPIRATIONS_SQL, [WINDOW_DAYS])]
+-
+-
+-def list_expirations(event: dict) -> dict:
+-    caller = permissions.for_event(event)
+-    alerts = visible_to(all_alerts(), contracts=caller.can("transportistas", "view"),
+-                        licenses=caller.can("conductores", "view"), countries=caller.country_filter)
+-    return json_response(200, {"data": alerts, "error": None, "window_days": WINDOW_DAYS})
+-
+-
+-handler = tms_handler({"GET /api/v1/alerts/expirations": list_expirations})
+-
+-
+-def digest_handler(event: dict, context: object) -> dict:
+-    """Para el correo diario: devuelve todas las alertas (sin filtrar por usuario)."""
+-    return {"window_days": WINDOW_DAYS, "alerts": all_alerts()}
++"""Alertas de vencimiento.
++
++- GET /api/v1/alerts/expirations (API, con sesión): lo que vence en ≤ 30 días o ya venció y que el
++  usuario puede ver (contratos si ve `transportistas`, licencias si ve `conductores`, y sus países).
++- digest_handler (SIN API; solo lo invoca la Lambda del correo diario, con IAM): todas las alertas.
++"""
++
++from tms_common import permissions, pg
++from tms_common.handler import tms_handler
++from tms_common.responses import json_response
++
++from expirations import EXPIRATIONS_SQL, WINDOW_DAYS, classify, visible_to
++
++
++def all_alerts() -> list[dict]:
++    return [classify(row) for row in pg.query(EXPIRATIONS_SQL, [WINDOW_DAYS])]
++
++
++def list_expirations(event: dict) -> dict:
++    caller = permissions.for_event(event)
++    alerts = visible_to(all_alerts(), contracts=caller.can("transportistas", "view"),
++                        licenses=caller.can("conductores", "view"), countries=caller.country_filter)
++    return json_response(200, {"data": alerts, "error": None, "window_days": WINDOW_DAYS})
++
++
++ROUTES = {"GET /api/v1/alerts/expirations": list_expirations}
++
++handler = tms_handler(ROUTES)
++
++
++def digest_handler(event: dict, context: object) -> dict:
++    """Para el correo diario: devuelve todas las alertas (sin filtrar por usuario)."""
++    return {"window_days": WINDOW_DAYS, "alerts": all_alerts()}
+diff --git a/backend/local/serve.py b/backend/local/serve.py
+index 540a26857d7d3a1d646bdcd02860121e330fc9ca..8f9ee88b75356564b4971d0ac23fc8131899be14 100644
+--- a/backend/local/serve.py
++++ b/backend/local/serve.py
+@@ -36,6 +36,7 @@ STACKS = {
+     "tarifas_mail": BACKEND / "tarifas-mail" / "src",
+     "oms": BACKEND / "oms" / "src",
+     "tracking": BACKEND / "tracking" / "src",
++    "alerts": BACKEND / "alerts" / "src",
+     "eflow_sim": BACKEND / "eflow-sim" / "src",
+ }
+ AUTHORIZER = BACKEND / "common-services" / "src" / "authorizer" / "app.py"
+diff --git a/backend/mobile/tests/test_web_contract.py b/backend/mobile/tests/test_web_contract.py
+index e915035c4834323075bbe564f250bf0875f70e1e..f87cc75992bc0eb2a83e16886e73d7b9f908c831 100644
+--- a/backend/mobile/tests/test_web_contract.py
++++ b/backend/mobile/tests/test_web_contract.py
+@@ -1,7 +1,7 @@
+ """Contrato web ↔ app: lo que escribe mobile debe ser lo que lee la web del TMS (`TMS AHORA SI`, solo referencia).
+ 
+ Compara constantes y SQL con el código de la web leyendo sus fuentes como TEXTO (ast), sin importarlas. Si la carpeta
+-de referencia no está (otra máquina, CI), esas pruebas se omiten; las de abajo, que no la usan, siempre corren.
++de referencia falta, el contrato falla: este backend y Tracking pertenecen al mismo repositorio.
+ """
+ 
+ import ast
+@@ -12,42 +12,60 @@ import pytest
+ 
+ from mobile_api import logic, sql
+ 
+-REFERENCE = Path(__file__).resolve().parents[3] / "TMS AHORA SI" / "backend" / "tracking" / "src"
+-needs_reference = pytest.mark.skipif(not REFERENCE.exists(), reason="sin la carpeta de referencia TMS AHORA SI")
++REFERENCE = Path(__file__).resolve().parents[3] / "backend" / "tracking" / "src"
+ 
+ 
+ def constants(filename: str) -> dict:
+-    """Asignaciones de nivel módulo evaluables como literal (strings, números, tuplas, dicts, sumas simples)."""
++    """Lee constantes sin ejecutar la fuente: literales, nombres previos y aritmética numérica."""
+     tree = ast.parse((REFERENCE / filename).read_text(encoding="utf-8"))
+     found = {}
++
++    def literal(node):
++        if isinstance(node, ast.Name) and node.id in found:
++            return found[node.id]
++        if isinstance(node, ast.Dict):
++            return {literal(key): literal(value) for key, value in zip(node.keys, node.values)}
++        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mult)):
++            left, right = literal(node.left), literal(node.right)
++            if type(left) not in (int, float) or type(right) not in (int, float):
++                raise ValueError('La aritmética debe ser numérica')
++            return left + right if isinstance(node.op, ast.Add) else left * right
++        return ast.literal_eval(node)
++
+     for node in tree.body:
+-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+-            try:
+-                found[node.targets[0].id] = ast.literal_eval(node.value)
+-            except (ValueError, SyntaxError):
+-                pass
++        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
++            continue
++        target = node.targets[0]
++        try:
++            value = literal(node.value)
++            if isinstance(target, ast.Name):
++                found[target.id] = value
++            elif isinstance(target, ast.Tuple) and isinstance(value, tuple) and len(target.elts) == len(value):
++                if all(isinstance(name, ast.Name) for name in target.elts):
++                    found.update((name.id, item) for name, item in zip(target.elts, value))
++        except (ValueError, SyntaxError, TypeError):
++            pass
+     return found
+ 
+ 
+-@needs_reference
+ @pytest.mark.parametrize("name", ["GEOFENCE_M", "DEPARTURE_RADIUS_M", "MAX_BATCH", "ACCURACY_MAX_M", "MAX_EVIDENCE_BYTES",
+                                   "EVIDENCE_KINDS", "EVIDENCE_MIME", "URL_TTL_SECONDS", "GUIDE_STATUS_TEXT",
+                                   "SPEED_KMH", "DETOUR_FACTOR", "SERVICE_MIN"])
+ def test_constants_match_web(name):
+     web = constants("tracking_logic.py")
+-    if name not in web:
+-        pytest.skip(f"{name} no es literal en la web")
+-    assert getattr(logic, name) == web[name], name
++    if name == 'EVIDENCE_KINDS':
++        assert web[name] == ('photo_invoice', 'signature', 'photo_product')
++        assert logic.EVIDENCE_KINDS == (*web[name], 'photo_return')
++    else:
++        assert getattr(logic, name) == web[name], name
+ 
+ 
+-@needs_reference
+ def test_status_vocabulary_matches_web():
+     web = constants("tracking_logic.py")
+     for name in ("_PLANNED", "_ACTIVE", "_COMPLETED", "_CANCELLED"):
+         assert getattr(logic, name) == web[name], name
+ 
+ 
+-@needs_reference
+ def test_position_sql_matches_web():
+     web = constants("tracking_sql.py")
+     assert sql.POSITION_COLUMNS == web["POSITION_COLUMNS"]
+@@ -56,7 +74,6 @@ def test_position_sql_matches_web():
+     assert sql.SET_DEPARTED_SQL == web["SET_DEPARTED_SQL"]
+ 
+ 
+-@needs_reference
+ def test_event_types_are_the_ones_the_web_writes():
+     source = (REFERENCE / "app.py").read_text(encoding="utf-8")
+     web_types = set(re.findall(r'"(delivery_completed|delivery_failed|stop_reverted|geofence_out|route_started)"', source))
+@@ -66,7 +83,6 @@ def test_event_types_are_the_ones_the_web_writes():
+     assert "stop_reverted" in web_types and '"stop_reverted"' not in ours   # solo el admin web revierte
+ 
+ 
+-@needs_reference
+ @pytest.mark.parametrize("name", ["PLAN_TRIP_SQL", "ROUTE_BY_PLAN_TRIP_SQL", "ORIGIN_STORE_SQL", "ZONE_SQL",
+                                   "PLAN_STOPS_SQL", "INSERT_ROUTE_SQL", "INSERT_GUIDE_SQL"])
+ def test_start_trip_sql_matches_web(name):
+@@ -74,7 +90,6 @@ def test_start_trip_sql_matches_web(name):
+     assert " ".join(getattr(sql, name).split()) == " ".join(web.split())
+ 
+ 
+-@needs_reference
+ def test_event_insert_columns_match_web():
+     web = constants("tracking_sql.py")["INSERT_EVENT_SQL"]
+     assert " ".join(sql.INSERT_EVENT_SQL.split()) == " ".join(web.split())
+diff --git a/src/components/tarifas/CalcBreakdownPanel.test.tsx b/src/components/tarifas/CalcBreakdownPanel.test.tsx
+index dcec2be63581f9ec8d2f566b9447ae83533fd17a..0636ee4a6e2a906e70699a2ab64a1b76ca93f767 100644
+--- a/src/components/tarifas/CalcBreakdownPanel.test.tsx
++++ b/src/components/tarifas/CalcBreakdownPanel.test.tsx
+@@ -87,7 +87,7 @@ describe('CalcBreakdownPanel (caracterización)', () => {
+ 
+ describe('AllocationBlock (caracterización)', () => {
+   it('sin pedidos cargados', () => {
+-    const { container } = render(<AllocationBlock allocation={null} />);
++    const { container } = render(<AllocationBlock allocation={null} unavailableMessage="El viaje no tiene pedidos cargados: no se puede repartir por casa comercial." />);
+     expect(container.innerHTML).toMatchSnapshot();
+   });
+ 
+diff --git a/src/components/tarifas/breakdown/AllocationBlock.tsx b/src/components/tarifas/breakdown/AllocationBlock.tsx
+index db40f7e19060932692c5f742aaae186dfd1ba1ca..1e076f18bce06debdb49b50524060a55af5dc70a 100644
+--- a/src/components/tarifas/breakdown/AllocationBlock.tsx
++++ b/src/components/tarifas/breakdown/AllocationBlock.tsx
+@@ -5,9 +5,13 @@ import type { Allocation } from '../../../lib/tarifas/types';
+ 
+ /**
+  * Reparto del total entre casas comerciales (lo que se factura por casa). Visible para todos.
+- * `allocation` null = el viaje no tiene pedidos cargados: línea informativa, no bloquea.
++ * `allocation` null indica reparto no disponible; el consumidor conoce la causa, no bloquea.
+  */
+-export function AllocationBlock({ allocation, criterion }: { allocation: Allocation | null; criterion?: string }) {
++export function AllocationBlock({ allocation, criterion, unavailableMessage }: {
++  allocation: Allocation | null;
++  criterion?: string;
++  unavailableMessage?: string;
++}) {
+   const columns = allocationColumns(allocation?.currency ?? '');
+ 
+   return (
+@@ -16,7 +20,7 @@ export function AllocationBlock({ allocation, criterion }: { allocation: Allocat
+       {!allocation ? (
+         <p className="text-xs text-slate-500">
+           <i className="ri-information-line mr-1"></i>
+-          El viaje no tiene pedidos cargados: no se puede repartir por casa comercial.
++          {unavailableMessage ?? 'El reparto por casa comercial no está disponible.'}
+         </p>
+       ) : (
+         <>
+diff --git a/src/lib/tarifas/tripSettlement.ts b/src/lib/tarifas/tripSettlement.ts
+index 4ce88f9bcba2b03f3e25ef1af2012859173ac1c9..96b6f4f53d01969984505b40bbbf1fe2a09d0f88 100644
+--- a/src/lib/tarifas/tripSettlement.ts
++++ b/src/lib/tarifas/tripSettlement.ts
+@@ -1,288 +1,290 @@
+-// El camino ÚNICO de "viaje de guía de despacho → total liquidado".
+-//
+-// Lo usan la pantalla de liquidación y el Probador en modo "desde un viaje": los dos piden el
+-// cálculo acá, así que no pueden volver a divergir (que es el defecto que más veces apareció en el
+-// módulo, ROADMAP §4.11). Junta las piezas en este orden:
+-//
+-//   viaje (db)  →  perfil del transportista (db)  →  catálogo del país + perfil (db)
+-//               →  contexto del motor (tripContext, puro)  →  entrada (settlementInput, puro)
+-//               →  calculate (kernel, puro)
+-//
+-// Todo lo que se lee pasa por la capa de datos; lo que se calcula no lee nada.
+-
+-import { calculate } from './index';
+-import { CatalogError, loadTarifasCatalog, type TarifasCatalog } from './catalogLoader';
+-import { buildCustomVarFields, missingDeclaredVars, type CustomVarField } from './customVarFields';
+-import { isContractExpired, type CarrierContract } from './carrierContract';
+-import { carrierBaseForCarrier, getProfileForCarrierCached } from './partiesDataSource';
+-import { detectMissingLogic, noLogicMessage, noRuleApplied, type NoLogicInfo } from './missingLogic';
+-import { buildCalculateInput } from './settlementInput';
+-import { emptyTripEdits, notLiquidableReason, toTripContext } from './tripContext';
+-import { getTrip, listTripOrders } from './tripsDataSource';
+-import { cargoFromOrders } from './tripOrders';
+-import type {
+-  BaseOverride, CalcIssue, CalcResult, CalculateInput, CargoSummary, Override, Rule, TripContext, TripEdits, TripOrder,
+-  TripRecord,
+-} from './types';
+-
+-export interface TripCalculation {
+-  trip: TripRecord;
+-  /** Pedidos del viaje (una guía = un pedido) con su marca. Vacío si no se pudieron leer. */
+-  orders: TripOrder[];
+-  /** Perfil de cálculo del transportista, o null si no tiene (se liquida con las reglas del país). */
+-  partyId: string | null;
+-  /** Campos a dibujar para lo variable: las variables PER_TRIP activas del perfil. */
+-  customVarFields: CustomVarField[];
+-  /** Variables `custom:*` que alguna regla usa y el perfil no declaró (valen 0). */
+-  undeclaredVars: string[];
+-  context: TripContext;
+-  input: CalculateInput;
+-  result: CalcResult;
+-  /** Problemas del armado + del motor que impiden emitir. */
+-  blockingIssues: CalcIssue[];
+-  /** Avisos del armado + del motor. */
+-  warnings: string[];
+-  /** Si el viaje no se puede liquidar (no completado, ya liquidado…), por qué. Null = se puede. */
+-  notLiquidableReason: string | null;
+-  /** Contrato del transportista (solo terceros con forma de cobro válida). */
+-  contract: (CarrierContract & { expired: boolean }) | null;
+-}
+-
+-export type TripCalculationResult =
+-  | { status: 'ok'; calculation: TripCalculation }
+-  /**
+-   * Falta configuración del país (costos, margen, redondeo) o de la compañía: no hay cálculo posible.
+-   * `noLogic` viene cuando lo que falta es la lógica de costos de la flota del viaje: la pantalla
+-   * ofrece el enlace para cargarla.
+-   */
+-  | { status: 'catalog-error'; message: string; noLogic?: NoLogicInfo }
+-  | { status: 'not-found'; message: string };
+-
+-export interface CalculateTripOptions {
+-  overrides?: Record<string, Override>;
+-  adhocRules?: Rule[];
+-  /** Para re-liquidar: se ignora que el viaje ya tenga una liquidación vigente. */
+-  allowSettled?: boolean;
+-  /**
+-   * Salta las cachés del catálogo y del perfil y lee todo de nuevo. Es lo que se usa justo antes de
+-   * emitir: navegar puede usar datos de hasta unos minutos, pagar no.
+-   */
+-  fresh?: boolean;
+-}
+-
+-/** Claves de variables que nombran las reglas, a cualquier profundidad de condición/expresión. */
+-function referencedVarKeys(rules: Rule[]): string[] {
+-  const keys: string[] = [];
+-  const walk = (node: unknown) => {
+-    if (typeof node === 'string') {
+-      if (node.startsWith('custom:')) keys.push(node);
+-      return;
+-    }
+-    if (Array.isArray(node)) node.forEach(walk);
+-    else if (node && typeof node === 'object') Object.values(node).forEach(walk);
+-  };
+-  for (const rule of rules) {
+-    walk(rule.conditions);
+-    walk(rule.expression);
+-  }
+-  return keys;
+-}
+-
+-/** Reglas que pueden aplicarle a este perfil: las del país y las suyas. */
+-function rulesForParty(catalog: TarifasCatalog, partyId: string | null): Rule[] {
+-  return catalog.rules.filter((r) => (r.scope ?? 'COUNTRY') !== 'PARTY' || r.partyId === partyId);
+-}
+-
+-/**
+- * Calcula la liquidación de un viaje con lo cargado a mano (`edits`). No escribe nada: el
+- * resultado se emite después con `emitSettlement` / `reliquidateSettlement`.
+- */
+-export async function calculateTrip(
+-  tripOrId: string | TripRecord,
+-  edits: TripEdits = emptyTripEdits(),
+-  options: CalculateTripOptions = {},
+-): Promise<TripCalculationResult> {
+-  const trip = typeof tripOrId === 'string' ? await getTrip(tripOrId) : tripOrId;
+-  if (!trip) return { status: 'not-found', message: 'El viaje no existe.' };
+-
+-  // Los pedidos del viaje no dependen del perfil ni del catálogo: se piden a la vez para no sumar sus
+-  // idas y vueltas a las del perfil y el catálogo (cada una cuesta lo mismo que cualquier otra).
+-  const ordersRequest = listTripOrders(trip.id).then(
+-    (rows) => ({ rows, failure: null as unknown }),
+-    (failure: unknown) => ({ rows: [] as TripOrder[], failure }),
+-  );
+-
+-  const profile = trip.carrierId ? await getProfileForCarrierCached(trip.carrierId, { fresh: options.fresh }) : null;
+-  const partyId = profile && profile.status !== 'inactive' ? profile.id : null;
+-
+-  // La base nunca se elige al liquidar. Flota propia: siempre su estructura de costos. Tercero: la
+-  // forma de cobro del catálogo de Transportistas (carriers.rate_type, sql/35), sin default; con
+-  // TENDERING el monto es el adjudicado al viaje. Si falta o no se puede calcular, se bloquea con el motivo.
+-  let baseOverride: BaseOverride | null = null;
+-  let carrierContract: CarrierContract | null = null;
+-  const baseIssues: CalcIssue[] = [];
+-  if (!trip.isOwnFleet) {
+-    const base = trip.carrierId
+-      ? await carrierBaseForCarrier(trip.carrierId, { fresh: options.fresh, tripId: trip.id })
+-      : { issue: 'El viaje no tiene transportista: no hay forma de cobro con que calcularlo.' };
+-    if ('override' in base) {
+-      baseOverride = base.override;
+-      carrierContract = base.contract ?? null;
+-    } else baseIssues.push({ code: 'BASE_NO_DEFINIDA', message: base.issue });
+-  }
+-
+-  let catalog: TarifasCatalog;
+-  try {
+-    catalog = await loadTarifasCatalog(trip.countryId, partyId, { fresh: options.fresh });
+-  } catch (error) {
+-    if (error instanceof CatalogError) return { status: 'catalog-error', message: error.message };
+-    throw error;
+-  }
+-
+-  // Sin lógica de costos para la flota del viaje no hay total que inventar: se dice qué falta.
+-  const missing = detectMissingLogic(catalog, trip, partyId);
+-  if (missing) return { status: 'catalog-error', message: noLogicMessage(missing), noLogic: missing };
+-
+-  const context = toTripContext(trip, edits, partyId);
+-  // La mercancía solo alimenta la auditoría y el reparto por casa: si no se puede leer, lo que se paga
+-  // NO cambia. Se avisa en vez de frenar la liquidación.
+-  const { rows: orders, failure } = await ordersRequest;
+-  const cargo: CargoSummary | null = failure ? null : cargoFromOrders(orders);
+-  const cargoWarning: string | null = failure
+-    ? 'No se pudo leer la mercancía del viaje (pedidos de sus guías): no habrá margen de '
+-      + `auditoría ni reparto por casa comercial. ${failure instanceof Error ? failure.message : ''}`.trim()
+-    : null;
+-  const built = buildCalculateInput(catalog, context, {
+-    ...(cargo ? { cargo } : {}),
+-    ...(options.overrides ? { overrides: options.overrides } : {}),
+-    ...(options.adhocRules ? { adhocRules: options.adhocRules } : {}),
+-    ...(baseOverride ? { baseOverride } : {}),
+-  });
+-  const { input, warnings } = built;
+-  const issues = [...built.issues, ...baseIssues];
+-
+-  // Con un problema de armado (p.ej. zona inexistente) el motor no puede correr: se devuelve un
+-  // resultado vacío con el problema a la vista, en vez de una excepción.
+-  let result: CalcResult;
+-  try {
+-    result = issues.length > 0 ? emptyResult(catalog, issues) : calculate(input);
+-  } catch (error) {
+-    // Falta una configuración que el motor exige (p. ej. la estructura de costos de la flota
+-    // propia): se informa como falta de catálogo en vez de romper la pantalla con una excepción.
+-    return { status: 'catalog-error', message: error instanceof Error ? error.message : String(error) };
+-  }
+-
+-  // Un tercero con reglas en el catálogo pero ninguna aplicada a este viaje terminaría en cero.
+-  if (issues.length === 0 && result.blockingIssues.length === 0) {
+-    const none = noRuleApplied(trip, partyId, result.trace.length);
+-    if (none) return { status: 'catalog-error', message: noLogicMessage(none), noLogic: none };
+-  }
+-
+-  const reason = notLiquidableReason(trip);
+-  const ignorable = options.allowSettled && trip.settlementId && trip.status === 'completed';
+-
+-  // Contrato vencido a la fecha del viaje: avisa pero deja liquidar (no es un problema bloqueante).
+-  const contract = carrierContract
+-    ? { ...carrierContract, expired: isContractExpired(carrierContract.contractExpiry, context.quotedAt) }
+-    : null;
+-  const contractWarning = contract?.expired
+-    ? `Contrato vencido el ${contract.contractExpiry}${contract.carrierName ? ` (${contract.carrierName})` : ''}: `
+-      + 'se liquida igual con la forma de cobro del catálogo; conviene renovarlo.'
+-    : null;
+-
+-  return {
+-    status: 'ok',
+-    calculation: {
+-      trip,
+-      orders,
+-      partyId,
+-      customVarFields: buildCustomVarFields(catalog.partyVariables),
+-      undeclaredVars: missingDeclaredVars(referencedVarKeys(rulesForParty(catalog, partyId)), catalog.partyVariables),
+-      context,
+-      input,
+-      result,
+-      blockingIssues: [...issues, ...(issues.length > 0 ? [] : result.blockingIssues)],
+-      warnings: [
+-        ...warnings, ...(contractWarning ? [contractWarning] : []), ...(cargoWarning ? [cargoWarning] : []),
+-        ...result.warnings,
+-      ],
+-      notLiquidableReason: ignorable ? null : reason,
+-      contract,
+-    },
+-  };
+-}
+-
+-/**
+- * Huella de lo que se pagaría: total, líneas del cálculo (regla, versión y monto final), problemas
+- * bloqueantes, perfil y marca de cada pedido. Dos cálculos con la misma huella pagan lo mismo.
+- */
+-export function calculationSignature(c: TripCalculation): string {
+-  return JSON.stringify({
+-    partyId: c.partyId,
+-    total: c.result.totalLiquidado,
+-    currency: c.result.currency,
+-    cost: c.result.cost.total,
+-    margin: c.result.margin.status,
+-    trace: c.result.trace.map((l) => [l.ruleId, l.ruleVersion ?? null, l.final]),
+-    base: c.result.base ? [c.result.base.method, c.result.base.source.ref] : null,
+-    blocking: c.blockingIssues.map((i) => i.code),
+-    orders: c.orders.map((o) => [o.guideId, o.mark]),
+-  });
+-}
+-
+-export type FreshCheck =
+-  | { status: 'same' }
+-  | { status: 'changed'; calculation: TripCalculation }
+-  | { status: 'failed'; message: string };
+-
+-/**
+- * Vuelve a calcular SIN cachés lo mismo que la persona tiene en pantalla y dice si el resultado cambió.
+- * Contra la API las cachés del catálogo y del perfil duran minutos; si otra persona cambió una tarifa
+- * en ese rato, emitir con el cálculo de la pantalla pagaría un valor viejo.
+- */
+-export async function recheckBeforeEmit(
+-  shown: TripCalculation,
+-  edits: TripEdits,
+-  options: CalculateTripOptions = {},
+-): Promise<FreshCheck> {
+-  const res = await calculateTrip(shown.trip, edits, { ...options, fresh: true });
+-  if (res.status !== 'ok') return { status: 'failed', message: res.message };
+-  return calculationSignature(res.calculation) === calculationSignature(shown)
+-    ? { status: 'same' }
+-    : { status: 'changed', calculation: res.calculation };
+-}
+-
+-/**
+- * Calienta el perfil y el catálogo del transportista de un viaje, para que abrir su liquidación no
+- * pague esa espera (la primera vez por transportista es lo más lento de abrir el modal). Se pide
+- * cuando la persona muestra intención —pasa el cursor o enfoca "Liquidar"— y no al cargar la lista,
+- * para no disparar el catálogo de todos los transportistas a la vez. Nunca lanza: si falla, el
+- * cálculo real lo vuelve a intentar y muestra el error de verdad.
+- */
+-export async function prefetchTripCatalog(trip: Pick<TripRecord, 'carrierId' | 'countryId'>): Promise<void> {
+-  try {
+-    const profile = trip.carrierId ? await getProfileForCarrierCached(trip.carrierId) : null;
+-    const partyId = profile && profile.status !== 'inactive' ? profile.id : null;
+-    await loadTarifasCatalog(trip.countryId, partyId);
+-  } catch {
+-    // Solo es una ayuda: sin ella todo sigue funcionando.
+-  }
+-}
+-
+-function emptyResult(catalog: TarifasCatalog, issues: CalcIssue[]): CalcResult {
+-  const currency = catalog.country.localCurrency;
+-  return {
+-    trace: [],
+-    discarded: [],
+-    stageSubtotals: { BASE: '0', VARIABLE: '0', ADJUSTMENT: '0', TAX: '0' },
+-    totalLiquidado: '0',
+-    currency,
+-    cost: { total: '0', breakdown: [], modelId: 'NONE', currency },
+-    margin: {
+-      amount: '0', pct: '0', status: 'OK', basis: 'NONE', cargoValue: '0', expense: '0', currency,
+-    },
+-    allocation: null,
+-    warnings: [],
+-    blockingIssues: issues,
+-  };
+-}
++// El camino ÚNICO de "viaje de guía de despacho → total liquidado".
++//
++// Lo usan la pantalla de liquidación y el Probador en modo "desde un viaje": los dos piden el
++// cálculo acá, así que no pueden volver a divergir (que es el defecto que más veces apareció en el
++// módulo, ROADMAP §4.11). Junta las piezas en este orden:
++//
++//   viaje (db)  →  perfil del transportista (db)  →  catálogo del país + perfil (db)
++//               →  contexto del motor (tripContext, puro)  →  entrada (settlementInput, puro)
++//               →  calculate (kernel, puro)
++//
++// Todo lo que se lee pasa por la capa de datos; lo que se calcula no lee nada.
++
++import { calculate } from './index';
++import { CatalogError, loadTarifasCatalog, type TarifasCatalog } from './catalogLoader';
++import { buildCustomVarFields, missingDeclaredVars, type CustomVarField } from './customVarFields';
++import { isContractExpired, type CarrierContract } from './carrierContract';
++import { carrierBaseForCarrier, getProfileForCarrierCached } from './partiesDataSource';
++import { detectMissingLogic, noLogicMessage, noRuleApplied, type NoLogicInfo } from './missingLogic';
++import { buildCalculateInput } from './settlementInput';
++import { emptyTripEdits, notLiquidableReason, toTripContext } from './tripContext';
++import { getTrip, listTripOrders } from './tripsDataSource';
++import { cargoFromOrders } from './tripOrders';
++import type {
++  BaseOverride, CalcIssue, CalcResult, CalculateInput, CargoSummary, Override, Rule, TripContext, TripEdits, TripOrder,
++  TripRecord,
++} from './types';
++
++export interface TripCalculation {
++  trip: TripRecord;
++  /** Pedidos del viaje (una guía = un pedido) con su marca. Vacío si no se pudieron leer. */
++  orders: TripOrder[];
++  /** Error de lectura: distingue un fallo de una lectura exitosa sin pedidos. */
++  ordersReadError?: string | null;
++  /** Perfil de cálculo del transportista, o null si no tiene (se liquida con las reglas del país). */
++  partyId: string | null;
++  /** Campos a dibujar para lo variable: las variables PER_TRIP activas del perfil. */
++  customVarFields: CustomVarField[];
++  /** Variables `custom:*` que alguna regla usa y el perfil no declaró (valen 0). */
++  undeclaredVars: string[];
++  context: TripContext;
++  input: CalculateInput;
++  result: CalcResult;
++  /** Problemas del armado + del motor que impiden emitir. */
++  blockingIssues: CalcIssue[];
++  /** Avisos del armado + del motor. */
++  warnings: string[];
++  /** Si el viaje no se puede liquidar (no completado, ya liquidado…), por qué. Null = se puede. */
++  notLiquidableReason: string | null;
++  /** Contrato del transportista (solo terceros con forma de cobro válida). */
++  contract: (CarrierContract & { expired: boolean }) | null;
++}
++
++export type TripCalculationResult =
++  | { status: 'ok'; calculation: TripCalculation }
++  /**
++   * Falta configuración del país (costos, margen, redondeo) o de la compañía: no hay cálculo posible.
++   * `noLogic` viene cuando lo que falta es la lógica de costos de la flota del viaje: la pantalla
++   * ofrece el enlace para cargarla.
++   */
++  | { status: 'catalog-error'; message: string; noLogic?: NoLogicInfo }
++  | { status: 'not-found'; message: string };
++
++export interface CalculateTripOptions {
++  overrides?: Record<string, Override>;
++  adhocRules?: Rule[];
++  /** Para re-liquidar: se ignora que el viaje ya tenga una liquidación vigente. */
++  allowSettled?: boolean;
++  /**
++   * Salta las cachés del catálogo y del perfil y lee todo de nuevo. Es lo que se usa justo antes de
++   * emitir: navegar puede usar datos de hasta unos minutos, pagar no.
++   */
++  fresh?: boolean;
++}
++
++/** Claves de variables que nombran las reglas, a cualquier profundidad de condición/expresión. */
++function referencedVarKeys(rules: Rule[]): string[] {
++  const keys: string[] = [];
++  const walk = (node: unknown) => {
++    if (typeof node === 'string') {
++      if (node.startsWith('custom:')) keys.push(node);
++      return;
++    }
++    if (Array.isArray(node)) node.forEach(walk);
++    else if (node && typeof node === 'object') Object.values(node).forEach(walk);
++  };
++  for (const rule of rules) {
++    walk(rule.conditions);
++    walk(rule.expression);
++  }
++  return keys;
++}
++
++/** Reglas que pueden aplicarle a este perfil: las del país y las suyas. */
++function rulesForParty(catalog: TarifasCatalog, partyId: string | null): Rule[] {
++  return catalog.rules.filter((r) => (r.scope ?? 'COUNTRY') !== 'PARTY' || r.partyId === partyId);
++}
++
++/**
++ * Calcula la liquidación de un viaje con lo cargado a mano (`edits`). No escribe nada: el
++ * resultado se emite después con `emitSettlement` / `reliquidateSettlement`.
++ */
++export async function calculateTrip(
++  tripOrId: string | TripRecord,
++  edits: TripEdits = emptyTripEdits(),
++  options: CalculateTripOptions = {},
++): Promise<TripCalculationResult> {
++  const trip = typeof tripOrId === 'string' ? await getTrip(tripOrId) : tripOrId;
++  if (!trip) return { status: 'not-found', message: 'El viaje no existe.' };
++
++  // Los pedidos del viaje no dependen del perfil ni del catálogo: se piden a la vez para no sumar sus
++  // idas y vueltas a las del perfil y el catálogo (cada una cuesta lo mismo que cualquier otra).
++  const ordersRequest = listTripOrders(trip.id).then(
++    (rows) => ({ rows, failure: null as unknown }),
++    (failure: unknown) => ({ rows: [] as TripOrder[], failure }),
++  );
++
++  const profile = trip.carrierId ? await getProfileForCarrierCached(trip.carrierId, { fresh: options.fresh }) : null;
++  const partyId = profile && profile.status !== 'inactive' ? profile.id : null;
++
++  // La base nunca se elige al liquidar. Flota propia: siempre su estructura de costos. Tercero: la
++  // forma de cobro del catálogo de Transportistas (carriers.rate_type, sql/35), sin default; con
++  // TENDERING el monto es el adjudicado al viaje. Si falta o no se puede calcular, se bloquea con el motivo.
++  let baseOverride: BaseOverride | null = null;
++  let carrierContract: CarrierContract | null = null;
++  const baseIssues: CalcIssue[] = [];
++  if (!trip.isOwnFleet) {
++    const base = trip.carrierId
++      ? await carrierBaseForCarrier(trip.carrierId, { fresh: options.fresh, tripId: trip.id })
++      : { issue: 'El viaje no tiene transportista: no hay forma de cobro con que calcularlo.' };
++    if ('override' in base) {
++      baseOverride = base.override;
++      carrierContract = base.contract ?? null;
++    } else baseIssues.push({ code: 'BASE_NO_DEFINIDA', message: base.issue });
++  }
++
++  let catalog: TarifasCatalog;
++  try {
++    catalog = await loadTarifasCatalog(trip.countryId, partyId, { fresh: options.fresh });
++  } catch (error) {
++    if (error instanceof CatalogError) return { status: 'catalog-error', message: error.message };
++    throw error;
++  }
++
++  // Sin lógica de costos para la flota del viaje no hay total que inventar: se dice qué falta.
++  const missing = detectMissingLogic(catalog, trip, partyId);
++  if (missing) return { status: 'catalog-error', message: noLogicMessage(missing), noLogic: missing };
++
++  const context = toTripContext(trip, edits, partyId);
++  // La mercancía solo alimenta la auditoría y el reparto por casa: si no se puede leer, lo que se paga
++  // NO cambia. Se avisa en vez de frenar la liquidación.
++  const { rows: orders, failure } = await ordersRequest;
++  const cargo: CargoSummary | null = failure ? null : cargoFromOrders(orders);
++  const cargoWarning: string | null = failure
++    ? `No se pudo leer la mercancía del viaje (pedidos de sus guías): no habrá margen de auditoría ni reparto por casa comercial. ${failure instanceof Error ? failure.message : ''}`.trim()
++    : null;
++  const built = buildCalculateInput(catalog, context, {
++    ...(cargo ? { cargo } : {}),
++    ...(options.overrides ? { overrides: options.overrides } : {}),
++    ...(options.adhocRules ? { adhocRules: options.adhocRules } : {}),
++    ...(baseOverride ? { baseOverride } : {}),
++  });
++  const { input, warnings } = built;
++  const issues = [...built.issues, ...baseIssues];
++
++  // Con un problema de armado (p.ej. zona inexistente) el motor no puede correr: se devuelve un
++  // resultado vacío con el problema a la vista, en vez de una excepción.
++  let result: CalcResult;
++  try {
++    result = issues.length > 0 ? emptyResult(catalog, issues) : calculate(input);
++  } catch (error) {
++    // Falta una configuración que el motor exige (p. ej. la estructura de costos de la flota
++    // propia): se informa como falta de catálogo en vez de romper la pantalla con una excepción.
++    return { status: 'catalog-error', message: error instanceof Error ? error.message : String(error) };
++  }
++
++  // Un tercero con reglas en el catálogo pero ninguna aplicada a este viaje terminaría en cero.
++  if (issues.length === 0 && result.blockingIssues.length === 0) {
++    const none = noRuleApplied(trip, partyId, result.trace.length);
++    if (none) return { status: 'catalog-error', message: noLogicMessage(none), noLogic: none };
++  }
++
++  const reason = notLiquidableReason(trip);
++  const ignorable = options.allowSettled && trip.settlementId && trip.status === 'completed';
++
++  // Contrato vencido a la fecha del viaje: avisa pero deja liquidar (no es un problema bloqueante).
++  const contract = carrierContract
++    ? { ...carrierContract, expired: isContractExpired(carrierContract.contractExpiry, context.quotedAt) }
++    : null;
++  const contractWarning = contract?.expired
++    ? `Contrato vencido el ${contract.contractExpiry}${contract.carrierName ? ` (${contract.carrierName})` : ''}: `
++      + 'se liquida igual con la forma de cobro del catálogo; conviene renovarlo.'
++    : null;
++
++  return {
++    status: 'ok',
++    calculation: {
++      trip,
++      orders,
++      ordersReadError: cargoWarning,
++      partyId,
++      customVarFields: buildCustomVarFields(catalog.partyVariables),
++      undeclaredVars: missingDeclaredVars(referencedVarKeys(rulesForParty(catalog, partyId)), catalog.partyVariables),
++      context,
++      input,
++      result,
++      blockingIssues: [...issues, ...(issues.length > 0 ? [] : result.blockingIssues)],
++      warnings: [
++        ...warnings, ...(contractWarning ? [contractWarning] : []), ...(cargoWarning ? [cargoWarning] : []),
++        ...result.warnings,
++      ],
++      notLiquidableReason: ignorable ? null : reason,
++      contract,
++    },
++  };
++}
++
++/**
++ * Huella de lo que se pagaría: total, líneas del cálculo (regla, versión y monto final), problemas
++ * bloqueantes, perfil y marca de cada pedido. Dos cálculos con la misma huella pagan lo mismo.
++ */
++export function calculationSignature(c: TripCalculation): string {
++  return JSON.stringify({
++    partyId: c.partyId,
++    total: c.result.totalLiquidado,
++    currency: c.result.currency,
++    cost: c.result.cost.total,
++    margin: c.result.margin.status,
++    trace: c.result.trace.map((l) => [l.ruleId, l.ruleVersion ?? null, l.final]),
++    base: c.result.base ? [c.result.base.method, c.result.base.source.ref] : null,
++    blocking: c.blockingIssues.map((i) => i.code),
++    orders: c.orders.map((o) => [o.guideId, o.mark]),
++  });
++}
++
++export type FreshCheck =
++  | { status: 'same' }
++  | { status: 'changed'; calculation: TripCalculation }
++  | { status: 'failed'; message: string };
++
++/**
++ * Vuelve a calcular SIN cachés lo mismo que la persona tiene en pantalla y dice si el resultado cambió.
++ * Contra la API las cachés del catálogo y del perfil duran minutos; si otra persona cambió una tarifa
++ * en ese rato, emitir con el cálculo de la pantalla pagaría un valor viejo.
++ */
++export async function recheckBeforeEmit(
++  shown: TripCalculation,
++  edits: TripEdits,
++  options: CalculateTripOptions = {},
++): Promise<FreshCheck> {
++  const res = await calculateTrip(shown.trip, edits, { ...options, fresh: true });
++  if (res.status !== 'ok') return { status: 'failed', message: res.message };
++  return calculationSignature(res.calculation) === calculationSignature(shown)
++    ? { status: 'same' }
++    : { status: 'changed', calculation: res.calculation };
++}
++
++/**
++ * Calienta el perfil y el catálogo del transportista de un viaje, para que abrir su liquidación no
++ * pague esa espera (la primera vez por transportista es lo más lento de abrir el modal). Se pide
++ * cuando la persona muestra intención —pasa el cursor o enfoca "Liquidar"— y no al cargar la lista,
++ * para no disparar el catálogo de todos los transportistas a la vez. Nunca lanza: si falla, el
++ * cálculo real lo vuelve a intentar y muestra el error de verdad.
++ */
++export async function prefetchTripCatalog(trip: Pick<TripRecord, 'carrierId' | 'countryId'>): Promise<void> {
++  try {
++    const profile = trip.carrierId ? await getProfileForCarrierCached(trip.carrierId) : null;
++    const partyId = profile && profile.status !== 'inactive' ? profile.id : null;
++    await loadTarifasCatalog(trip.countryId, partyId);
++  } catch {
++    // Solo es una ayuda: sin ella todo sigue funcionando.
++  }
++}
++
++function emptyResult(catalog: TarifasCatalog, issues: CalcIssue[]): CalcResult {
++  const currency = catalog.country.localCurrency;
++  return {
++    trace: [],
++    discarded: [],
++    stageSubtotals: { BASE: '0', VARIABLE: '0', ADJUSTMENT: '0', TAX: '0' },
++    totalLiquidado: '0',
++    currency,
++    cost: { total: '0', breakdown: [], modelId: 'NONE', currency },
++    margin: {
++      amount: '0', pct: '0', status: 'OK', basis: 'NONE', cargoValue: '0', expense: '0', currency,
++    },
++    allocation: null,
++    warnings: [],
++    blockingIssues: issues,
++  };
++}
+diff --git a/src/pages/liquidaciones/components/CalculationSidebar.tsx b/src/pages/liquidaciones/components/CalculationSidebar.tsx
+index 7641e73df36f3b051f8e9cab241bcad457485d15..f2cc7255bf87f0acb89203b4caa3b3c45cf3f8ba 100644
+--- a/src/pages/liquidaciones/components/CalculationSidebar.tsx
++++ b/src/pages/liquidaciones/components/CalculationSidebar.tsx
+@@ -1,114 +1,126 @@
+-// Right sidebar with breakdown and totals for settlement calculation.
+-
+-import { useState } from 'react';
+-import CalcBreakdownPanel, { AllocationBlock } from '../../../components/tarifas/CalcBreakdownPanel';
+-import { formatMoney } from '../../../lib/tarifas/format';
+-import { ruleHref } from '../parts/emission';
+-import type { TripCalculation } from '../../../lib/tarifas/tripSettlement';
+-import type { CalcIssue, CalcResult } from '../../../lib/tarifas/types';
+-import type { SettlementTotals } from '../../../lib/tarifas/settlementTotals';
+-
+-interface Props {
+-  simple: boolean;
+-  pending: boolean;
+-  blocking: CalcIssue[];
+-  calculation: TripCalculation | null;
+-  totals: SettlementTotals | null;
+-  effectiveResult: CalcResult | null;
+-  excludedSeqs: Set<number>;
+-  onToggleExcluded: (seq: number) => void;
+-  currency: string;
+-}
+-
+-export function CalculationSidebar({
+-  simple,
+-  pending,
+-  blocking,
+-  calculation,
+-  totals,
+-  effectiveResult,
+-  excludedSeqs,
+-  onToggleExcluded,
+-  currency,
+-}: Props) {
+-  // Siempre arranca apagado; no se persiste.
+-  const [verMargen, setVerMargen] = useState(false);
+-  return (
+-    <div className={simple ? '' : 'lg:sticky lg:top-20'}>
+-      <div className="space-y-3">
+-        {simple ? (
+-          pending && <p className="text-xs text-slate-400"><i className="ri-loader-4-line animate-spin mr-1" />Recalculando…</p>
+-        ) : (
+-          <h3 className="text-sm font-semibold text-slate-700">
+-            ¿Por qué este total?
+-            {pending && <i className="ri-loader-4-line animate-spin ml-2 text-slate-400" />}
+-          </h3>
+-        )}
+-
+-        {!simple && (
+-          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer w-fit">
+-            <input
+-              type="checkbox"
+-              checked={verMargen}
+-              onChange={(e) => setVerMargen(e.target.checked)}
+-              className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+-            />
+-            Ver margen y detalles
+-          </label>
+-        )}
+-
+-        {blocking.length > 0 && (
+-          <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg px-4 py-3">
+-            <p className="font-medium mb-1">No se puede emitir:</p>
+-            <ul className="space-y-0.5">
+-              {blocking.map((p, i) => (
+-                <li key={i}>• {p.message}</li>
+-              ))}
+-            </ul>
+-          </div>
+-        )}
+-
+-        {calculation && totals && simple && (
+-          <div className="rounded-lg bg-teal-50 border border-teal-200 px-4 py-3">
+-            <div className="text-xs text-teal-700">Total a pagar</div>
+-            <div className="text-2xl font-bold text-teal-800">{formatMoney(totals.total, currency)}</div>
+-          </div>
+-        )}
+-
+-        {calculation && effectiveResult && <AllocationBlock allocation={effectiveResult.allocation} />}
+-
+-        {calculation && totals && !simple && (
+-          <>
+-            <CalcBreakdownPanel
+-              result={effectiveResult ?? calculation.result}
+-              ctx={{
+-                rules: calculation.input.rules,
+-                customLabels: Object.fromEntries(
+-                  (calculation.input.partyVariables ?? []).map((v) => [v.key, v.label]),
+-                ),
+-              }}
+-              excludedSeqs={excludedSeqs}
+-              hrefFor={ruleHref}
+-              total={totals.total}
+-              onToggleLine={onToggleExcluded}
+-              fixedLevel={verMargen ? 'auditoria' : 'resumen'}
+-            />
+-            {totals.excludedCount > 0 && (
+-              <p className="text-xs text-amber-700">
+-                {totals.excludedCount} línea{totals.excludedCount === 1 ? '' : 's'} excluida
+-                {totals.excludedCount === 1 ? '' : 's'}: {formatMoney(totals.excludedAmount, currency)} menos.
+-              </p>
+-            )}
+-            {calculation.warnings.length > 0 && (
+-              <ul className="text-xs text-amber-700 space-y-0.5">
+-                {calculation.warnings.map((w, i) => (
+-                  <li key={i}>• {w}</li>
+-                ))}
+-              </ul>
+-            )}
+-          </>
+-        )}
+-      </div>
+-    </div>
+-  );
+-}
++// Right sidebar with breakdown and totals for settlement calculation.
++
++import { useState } from 'react';
++import CalcBreakdownPanel, { AllocationBlock } from '../../../components/tarifas/CalcBreakdownPanel';
++import { formatMoney } from '../../../lib/tarifas/format';
++import { ruleHref } from '../parts/emission';
++import type { TripCalculation } from '../../../lib/tarifas/tripSettlement';
++import type { CalcIssue, CalcResult } from '../../../lib/tarifas/types';
++import type { SettlementTotals } from '../../../lib/tarifas/settlementTotals';
++
++interface Props {
++  simple: boolean;
++  pending: boolean;
++  blocking: CalcIssue[];
++  calculation: TripCalculation | null;
++  totals: SettlementTotals | null;
++  effectiveResult: CalcResult | null;
++  excludedSeqs: Set<number>;
++  onToggleExcluded: (seq: number) => void;
++  currency: string;
++}
++
++export function CalculationSidebar({
++  simple,
++  pending,
++  blocking,
++  calculation,
++  totals,
++  effectiveResult,
++  excludedSeqs,
++  onToggleExcluded,
++  currency,
++}: Props) {
++  // Siempre arranca apagado; no se persiste.
++  const [verMargen, setVerMargen] = useState(false);
++  const allocationMessage = pending
++    ? 'Cargando cálculo y reparto por casa comercial…'
++    : calculation?.ordersReadError
++      ? 'No se pudieron leer los pedidos del viaje: el reparto no está disponible. Vuelve a cargar el cálculo.'
++      : calculation && calculation.orders.length === 0
++        ? 'El viaje no tiene pedidos cargados: no se puede repartir por casa comercial.'
++        : blocking.length > 0
++          ? 'El reparto no está disponible: revisa los requisitos indicados para calcular el viaje.'
++          : undefined;
++  return (
++    <div className={simple ? '' : 'lg:sticky lg:top-20'}>
++      <div className="space-y-3">
++        {simple ? (
++          pending && <p className="text-xs text-slate-400"><i className="ri-loader-4-line animate-spin mr-1" />Recalculando…</p>
++        ) : (
++          <h3 className="text-sm font-semibold text-slate-700">
++            ¿Por qué este total?
++            {pending && <i className="ri-loader-4-line animate-spin ml-2 text-slate-400" />}
++          </h3>
++        )}
++
++        {!simple && (
++          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer w-fit">
++            <input
++              type="checkbox"
++              checked={verMargen}
++              onChange={(e) => setVerMargen(e.target.checked)}
++              className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
++            />
++            Ver margen y detalles
++          </label>
++        )}
++
++        {blocking.length > 0 && (
++          <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg px-4 py-3">
++            <p className="font-medium mb-1">No se puede emitir:</p>
++            <ul className="space-y-0.5">
++              {blocking.map((p, i) => (
++                <li key={i}>• {p.message}</li>
++              ))}
++            </ul>
++          </div>
++        )}
++
++        {calculation && totals && simple && (
++          <div className="rounded-lg bg-teal-50 border border-teal-200 px-4 py-3">
++            <div className="text-xs text-teal-700">Total a pagar</div>
++            <div className="text-2xl font-bold text-teal-800">{formatMoney(totals.total, currency)}</div>
++          </div>
++        )}
++
++        <AllocationBlock
++          allocation={pending ? null : effectiveResult?.allocation ?? null}
++          unavailableMessage={allocationMessage}
++        />
++
++        {calculation && totals && !simple && (
++          <>
++            <CalcBreakdownPanel
++              result={effectiveResult ?? calculation.result}
++              ctx={{
++                rules: calculation.input.rules,
++                customLabels: Object.fromEntries(
++                  (calculation.input.partyVariables ?? []).map((v) => [v.key, v.label]),
++                ),
++              }}
++              excludedSeqs={excludedSeqs}
++              hrefFor={ruleHref}
++              total={totals.total}
++              onToggleLine={onToggleExcluded}
++              fixedLevel={verMargen ? 'auditoria' : 'resumen'}
++            />
++            {totals.excludedCount > 0 && (
++              <p className="text-xs text-amber-700">
++                {totals.excludedCount} línea{totals.excludedCount === 1 ? '' : 's'} excluida
++                {totals.excludedCount === 1 ? '' : 's'}: {formatMoney(totals.excludedAmount, currency)} menos.
++              </p>
++            )}
++            {calculation.warnings.length > 0 && (
++              <ul className="text-xs text-amber-700 space-y-0.5">
++                {calculation.warnings.map((w, i) => (
++                  <li key={i}>• {w}</li>
++                ))}
++              </ul>
++            )}
++          </>
++        )}
++      </div>
++    </div>
++  );
++}
+diff --git a/backend/tests/test_local_alerts.py b/backend/tests/test_local_alerts.py
+new file mode 100644
+--- /dev/null
++++ b/backend/tests/test_local_alerts.py
+@@ -0,0 +1,69 @@
++"""Montaje HTTP local real, con identidad y filas sintéticas; no carga .env."""
++import importlib.util
++import json
++import threading
++from pathlib import Path
++from urllib.error import HTTPError
++from urllib.request import Request, urlopen
++
++from conftest import make_permissions
++
++
++def test_local_alerts_are_private_filtered_and_digest_is_not_http(monkeypatch, caller_permissions):
++    spec = importlib.util.spec_from_file_location('qa_local_serve', Path(__file__).parents[1] / 'local/serve.py')
++    serve = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(serve)
++    routes = serve.build_routes()
++    target = 'GET /api/v1/alerts/expirations'
++    matches = [route for route in routes if route[2] == target]
++    assert len(matches) == 1
++    assert matches[0][4] is False
++    assert not any('digest' in route[2] for route in routes)
++
++    from tms_common import pg
++    monkeypatch.setattr(pg, 'query', lambda *_: [
++        dict(type=kind, entity_id=name, name=name, code=None, license_number=None,
++             carrier_name=None, country_id=country, expiry_date=None, days_left=2)
++        for kind, name, country in [('driver_license', 'QA CR', 'cr'),
++                                    ('driver_license', 'QA VE', 've'),
++                                    ('carrier_contract', 'QA contrato', 'cr')]
++    ])
++    caller_permissions.set(make_permissions({'conductores': ['view']}, countries=('cr',)))
++
++    class Authorizer:
++        @staticmethod
++        def handler(event, _):
++            return {'isAuthorized': event['headers'].get('authorization') == 'Bearer qa-synthetic',
++                    'context': {'sub': 'qa-only', 'user_id': 'qa-only'}}
++
++    class Handler(serve.ApiHandler):
++        def log_message(self, *_):
++            pass
++
++    Handler.routes, Handler.authorizer = routes, Authorizer
++    server = serve.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
++    thread = threading.Thread(target=server.serve_forever, daemon=True)
++    thread.start()
++
++    def get(token=None, path='/api/v1/alerts/expirations'):
++        headers = {'Authorization': 'Bearer ' + token} if token else {}
++        try:
++            response = urlopen(Request(f'http://127.0.0.1:{server.server_port}' + path, headers=headers), timeout=5)
++        except HTTPError as error:
++            response = error
++        with response:
++            return response.status, json.load(response)
++
++    try:
++        assert get()[0] == 401
++        assert get('rejected')[0] == 403
++        status, body = get('qa-synthetic')
++        assert status == 200
++        assert [row['name'] for row in body['data']] == ['QA CR']
++        assert get('qa-synthetic', '/api/v1/alerts/digest')[0] == 404
++        caller_permissions.set(make_permissions({}, countries=('cr',)))
++        assert get('qa-synthetic')[1]['data'] == []
++    finally:
++        server.shutdown()
++        server.server_close()
++        thread.join(3)
+diff --git a/src/pages/liquidaciones/components/CalculationSidebar.allocation.test.tsx b/src/pages/liquidaciones/components/CalculationSidebar.allocation.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/src/pages/liquidaciones/components/CalculationSidebar.allocation.test.tsx
+@@ -0,0 +1,73 @@
++// @vitest-environment jsdom
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { cleanup, render, screen } from '@testing-library/react';
++import { MemoryRouter } from 'react-router-dom';
++import { CalculationSidebar } from './CalculationSidebar';
++import { calculateTrip, type TripCalculation } from '../../../lib/tarifas/tripSettlement';
++import * as trips from '../../../lib/tarifas/tripsDataSource';
++
++beforeEach(() => localStorage.clear());
++afterEach(() => { cleanup(); vi.restoreAllMocks(); });
++
++async function calculation(change = {}) {
++  const trip = await trips.getTrip('TRIP_RT_VE_A1');
++  if (!trip) throw new Error('Falta el viaje de la semilla');
++  const result = await calculateTrip({ ...trip, ...change });
++  if (result.status !== 'ok') throw new Error(result.message);
++  return result.calculation;
++}
++
++function sidebar(c: TripCalculation | null, pending = false) {
++  return <MemoryRouter><CalculationSidebar simple pending={pending}
++    blocking={c?.blockingIssues ?? []} calculation={c} totals={null}
++    effectiveResult={c?.result ?? null} excludedSeqs={new Set()}
++    onToggleExcluded={() => {}} currency="USD" /></MemoryRouter>;
++}
++
++describe('Reparto: ausencia, lectura y cálculo son estados distintos', () => {
++  it.each([
++    ['zona', { destZoneId: null, destZoneCode: null }],
++    ['forma de cobro', { carrierId: null, isOwnFleet: false }],
++  ])('con pedidos y sin %s conserva pedidos y bloqueo, sin declarar viaje vacío', async (_, change) => {
++    const c = await calculation(change);
++    expect(c.orders.length).toBeGreaterThan(0);
++    expect(c.result.allocation).toBeNull();
++    expect(c.blockingIssues.length).toBeGreaterThan(0);
++    render(sidebar(c));
++    expect(screen.getByText(/reparto no está disponible.*requisitos/i)).toBeTruthy();
++    expect(screen.getByText('No se puede emitir:')).toBeTruthy();
++    expect(screen.queryByText(/no tiene pedidos cargados/i)).toBeNull();
++  });
++
++  it('solo afirma vacío tras una lectura exitosa sin pedidos', async () => {
++    vi.spyOn(trips, 'listTripOrders').mockResolvedValue([]);
++    render(sidebar(await calculation()));
++    expect(screen.getByText(/no tiene pedidos cargados/i)).toBeTruthy();
++  });
++
++  it('distingue error de lectura en vista simple sin alterar lo pagado', async () => {
++    const valid = await calculation();
++    vi.spyOn(trips, 'listTripOrders').mockRejectedValue(new Error('Lectura QA fallida'));
++    const failed = await calculation();
++    expect(failed.result.totalLiquidado).toBe(valid.result.totalLiquidado);
++    render(sidebar(failed));
++    expect(screen.getByText(/no se pudieron leer los pedidos/i)).toBeTruthy();
++    expect(screen.queryByText(/no tiene pedidos cargados/i)).toBeNull();
++  });
++
++  it('muestra carga inicial y al recalcular, recupera reparto y reabre sin estado obsoleto', async () => {
++    const c = await calculation();
++    expect(c.result.allocation).not.toBeNull();
++    const view = render(sidebar(null, true));
++    expect(screen.getByText(/cargando.*reparto/i)).toBeTruthy();
++    view.rerender(sidebar(c, true));
++    expect(screen.getByText(/cargando.*reparto/i)).toBeTruthy();
++    view.rerender(sidebar(c));
++    expect(screen.queryByText(/cargando.*reparto/i)).toBeNull();
++    expect(screen.getByText('Reparto por casa comercial')).toBeTruthy();
++    expect(screen.queryByText(/no tiene pedidos cargados/i)).toBeNull();
++    view.unmount();
++    render(sidebar(null, true));
++    expect(screen.getByText(/cargando.*reparto/i)).toBeTruthy();
++  });
++});
