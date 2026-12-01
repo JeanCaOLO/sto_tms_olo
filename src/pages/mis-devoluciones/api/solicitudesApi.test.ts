@@ -36,6 +36,10 @@ it('una subida S3 fallida no se presenta como completada',async()=>{
  vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:false,status:503}));
  await expect(uploadFile(new File(['x'],'foto.jpg',{type:'image/jpeg'}))).rejects.toThrow('No se pudo subir');
 });
+it('conserva el código de saldo para permitir editar solo un rechazo confirmado',async()=>{
+ vi.mocked(apiFetch).mockResolvedValue({ok:false,status:409,body:{data:null,error:{message:'Saldo insuficiente',code:'RETURN_BALANCE_EXCEEDED'}}});
+ await expect(createRequest([],'key')).rejects.toMatchObject({status:409,code:'RETURN_BALANCE_EXCEEDED'});
+});
 it('bandeja envia filtros y paginacion sin cache',async()=>{
  await listRequestInbox({estado:'pendiente_asignacion',empresa:'company-a',pais:'country-a',limit:25,offset:50});
  const [path,init]=vi.mocked(apiFetch).mock.calls[0];const url=new URL(path,'https://test.invalid');

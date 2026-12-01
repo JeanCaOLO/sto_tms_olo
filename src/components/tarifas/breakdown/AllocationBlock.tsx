@@ -5,9 +5,13 @@ import type { Allocation } from '../../../lib/tarifas/types';
 
 /**
  * Reparto del total entre casas comerciales (lo que se factura por casa). Visible para todos.
- * `allocation` null = el viaje no tiene pedidos cargados: línea informativa, no bloquea.
+ * `allocation` null indica reparto no disponible; el consumidor conoce la causa, no bloquea.
  */
-export function AllocationBlock({ allocation, criterion }: { allocation: Allocation | null; criterion?: string }) {
+export function AllocationBlock({ allocation, criterion, unavailableMessage }: {
+  allocation: Allocation | null;
+  criterion?: string;
+  unavailableMessage?: string;
+}) {
   const columns = allocationColumns(allocation?.currency ?? '');
 
   return (
@@ -16,7 +20,7 @@ export function AllocationBlock({ allocation, criterion }: { allocation: Allocat
       {!allocation ? (
         <p className="text-xs text-slate-500">
           <i className="ri-information-line mr-1"></i>
-          El viaje no tiene pedidos cargados: no se puede repartir por casa comercial.
+          {unavailableMessage ?? 'El reparto por casa comercial no está disponible.'}
         </p>
       ) : (
         <>

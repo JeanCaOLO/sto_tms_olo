@@ -369,7 +369,7 @@ def create_request(event: dict) -> dict:
                 raise HttpError(422, 'El artículo debe corresponder a una línea del pedido.')
             totals[item['order_item_id']] = totals.get(item['order_item_id'], 0) + item['quantity']
         if any(total > balance[key]['remaining'] for key, total in totals.items()):
-            raise HttpError(409, 'La cantidad acumulada supera el saldo del pedido.')
+            raise HttpError(409, 'La cantidad acumulada supera el saldo del pedido.', 'RETURN_BALANCE_EXCEEDED')
         created = []
         for _ in range(NUMBER_ATTEMPTS):
             params = [org, customer, caller.app_user_id, _next_number(run, org)]

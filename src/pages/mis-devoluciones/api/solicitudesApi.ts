@@ -8,12 +8,13 @@ type FetchInit = NonNullable<Parameters<typeof apiFetch>[1]>;
 
 export class RequestApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {super(message);this.status=status;this.name = 'RequestApiError';}
+  readonly code?: string;
+  constructor(status: number, message: string, code?: string) {super(message);this.status=status;this.code=code;this.name = 'RequestApiError';}
 }
 
 async function call<T>(path: string, init: FetchInit = {}): Promise<T> {
   const { ok, status, body } = await apiFetch(path, init);
-  if (!ok) throw new RequestApiError(status, body?.error?.message ?? body?.message ?? `Error ${status}`);
+  if (!ok) throw new RequestApiError(status, body?.error?.message ?? body?.message ?? `Error ${status}`, body?.error?.code);
   return body?.data as T;
 }
 

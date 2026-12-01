@@ -23,7 +23,9 @@ def list_expirations(event: dict) -> dict:
     return json_response(200, {"data": alerts, "error": None, "window_days": WINDOW_DAYS})
 
 
-handler = tms_handler({"GET /api/v1/alerts/expirations": list_expirations})
+ROUTES = {"GET /api/v1/alerts/expirations": list_expirations}
+
+handler = tms_handler(ROUTES)
 
 
 def digest_handler(event: dict, context: object) -> dict:

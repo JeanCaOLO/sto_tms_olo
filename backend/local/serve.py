@@ -36,6 +36,7 @@ STACKS = {
     "tarifas_mail": BACKEND / "tarifas-mail" / "src",
     "oms": BACKEND / "oms" / "src",
     "tracking": BACKEND / "tracking" / "src",
+    "alerts": BACKEND / "alerts" / "src",
     "eflow_sim": BACKEND / "eflow-sim" / "src",
 }
 AUTHORIZER = BACKEND / "common-services" / "src" / "authorizer" / "app.py"

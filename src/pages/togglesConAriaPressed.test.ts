@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 const SRC = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const read = (file: string) => readFileSync(resolve(SRC, file), 'utf-8');
 const BOTON = /<button\b(?:=>|[^>])*>/g;
-const ES_TOGGLE = /teal-700 shadow-sm|negateClass|bg-teal-600 text-white border-teal-600/;
+const ES_TOGGLE = /teal-700 shadow-sm|negateClass|bg-teal-600 text-white border-teal-600|setAlcance\(/;
 
 const TOGGLES = [
   'pages/liquidaciones/components/InterruptorVista.tsx',

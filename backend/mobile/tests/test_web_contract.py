@@ -1,7 +1,7 @@
 """Contrato web ↔ app: lo que escribe mobile debe ser lo que lee la web del TMS (`TMS AHORA SI`, solo referencia).
 
 Compara constantes y SQL con el código de la web leyendo sus fuentes como TEXTO (ast), sin importarlas. Si la carpeta
-de referencia no está (otra máquina, CI), esas pruebas se omiten; las de abajo, que no la usan, siempre corren.
+de referencia falta, el contrato falla: este backend y Tracking pertenecen al mismo repositorio.
 """
 
 import ast
@@ -12,42 +12,60 @@ import pytest
 
 from mobile_api import logic, sql
 
-REFERENCE = Path(__file__).resolve().parents[3] / "TMS AHORA SI" / "backend" / "tracking" / "src"
-needs_reference = pytest.mark.skipif(not REFERENCE.exists(), reason="sin la carpeta de referencia TMS AHORA SI")
+REFERENCE = Path(__file__).resolve().parents[3] / "backend" / "tracking" / "src"
 
 
 def constants(filename: str) -> dict:
-    """Asignaciones de nivel módulo evaluables como literal (strings, números, tuplas, dicts, sumas simples)."""
+    """Lee constantes sin ejecutar la fuente: literales, nombres previos y aritmética numérica."""
     tree = ast.parse((REFERENCE / filename).read_text(encoding="utf-8"))
     found = {}
+
+    def literal(node):
+        if isinstance(node, ast.Name) and node.id in found:
+            return found[node.id]
+        if isinstance(node, ast.Dict):
+            return {literal(key): literal(value) for key, value in zip(node.keys, node.values)}
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mult)):
+            left, right = literal(node.left), literal(node.right)
+            if type(left) not in (int, float) or type(right) not in (int, float):
+                raise ValueError('La aritmética debe ser numérica')
+            return left + right if isinstance(node.op, ast.Add) else left * right
+        return ast.literal_eval(node)
+
     for node in tree.body:
-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            try:
-                found[node.targets[0].id] = ast.literal_eval(node.value)
-            except (ValueError, SyntaxError):
-                pass
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            continue
+        target = node.targets[0]
+        try:
+            value = literal(node.value)
+            if isinstance(target, ast.Name):
+                found[target.id] = value
+            elif isinstance(target, ast.Tuple) and isinstance(value, tuple) and len(target.elts) == len(value):
+                if all(isinstance(name, ast.Name) for name in target.elts):
+                    found.update((name.id, item) for name, item in zip(target.elts, value))
+        except (ValueError, SyntaxError, TypeError):
+            pass
     return found
 
 
-@needs_reference
 @pytest.mark.parametrize("name", ["GEOFENCE_M", "DEPARTURE_RADIUS_M", "MAX_BATCH", "ACCURACY_MAX_M", "MAX_EVIDENCE_BYTES",
                                   "EVIDENCE_KINDS", "EVIDENCE_MIME", "URL_TTL_SECONDS", "GUIDE_STATUS_TEXT",
                                   "SPEED_KMH", "DETOUR_FACTOR", "SERVICE_MIN"])
 def test_constants_match_web(name):
     web = constants("tracking_logic.py")
-    if name not in web:
-        pytest.skip(f"{name} no es literal en la web")
-    assert getattr(logic, name) == web[name], name
+    if name == 'EVIDENCE_KINDS':
+        assert web[name] == ('photo_invoice', 'signature', 'photo_product')
+        assert logic.EVIDENCE_KINDS == (*web[name], 'photo_return')
+    else:
+        assert getattr(logic, name) == web[name], name
 
 
-@needs_reference
 def test_status_vocabulary_matches_web():
     web = constants("tracking_logic.py")
     for name in ("_PLANNED", "_ACTIVE", "_COMPLETED", "_CANCELLED"):
         assert getattr(logic, name) == web[name], name
 
 
-@needs_reference
 def test_position_sql_matches_web():
     web = constants("tracking_sql.py")
     assert sql.POSITION_COLUMNS == web["POSITION_COLUMNS"]
@@ -56,7 +74,6 @@ def test_position_sql_matches_web():
     assert sql.SET_DEPARTED_SQL == web["SET_DEPARTED_SQL"]
 
 
-@needs_reference
 def test_event_types_are_the_ones_the_web_writes():
     source = (REFERENCE / "app.py").read_text(encoding="utf-8")
     web_types = set(re.findall(r'"(delivery_completed|delivery_failed|stop_reverted|geofence_out|route_started)"', source))
@@ -66,7 +83,6 @@ def test_event_types_are_the_ones_the_web_writes():
     assert "stop_reverted" in web_types and '"stop_reverted"' not in ours   # solo el admin web revierte
 
 
-@needs_reference
 @pytest.mark.parametrize("name", ["PLAN_TRIP_SQL", "ROUTE_BY_PLAN_TRIP_SQL", "ORIGIN_STORE_SQL", "ZONE_SQL",
                                   "PLAN_STOPS_SQL", "INSERT_ROUTE_SQL", "INSERT_GUIDE_SQL"])
 def test_start_trip_sql_matches_web(name):
@@ -74,7 +90,6 @@ def test_start_trip_sql_matches_web(name):
     assert " ".join(getattr(sql, name).split()) == " ".join(web.split())
 
 
-@needs_reference
 def test_event_insert_columns_match_web():
     web = constants("tracking_sql.py")["INSERT_EVENT_SQL"]
     assert " ".join(sql.INSERT_EVENT_SQL.split()) == " ".join(web.split())
