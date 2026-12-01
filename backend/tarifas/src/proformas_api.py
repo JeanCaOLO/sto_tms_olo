@@ -93,13 +93,18 @@ def _audit_sql(proforma_id: str, action: str, actor: str, role: str | None, befo
 def decide(event: dict) -> dict:
     """POST /api/tarifas/proformas/{id}/decision — body: { action, phaseId?, comment? }."""
     caller = tarifas_perms.for_event(event)
-    caller.require(MODULE, "edit")
     proforma_id = path_param(event, "id")
     body = json_body(event)
     if not isinstance(body, dict):
         raise HttpError(400, "El body debe ser un objeto JSON")
-    proforma, phases = _load(proforma_id, caller)
     action = str(body.get("action") or "")
+    # Aprobar/rechazar corresponde al aprobador de la fase, no a quien puede editar
+    # proformas en general. La lectura permite llegar a esa validación; _plan vuelve
+    # a comprobar asignación y turno, también después del bloqueo transaccional.
+    # Las demás operaciones conservan el permiso de edición y sus reglas propias.
+    if action not in CARRIER_ACTIONS or not caller.can(MODULE, "view"):
+        caller.require(MODULE, "edit")
+    proforma, phases = _load(proforma_id, caller)
     if caller.carrier_id is not None and action not in CARRIER_ACTIONS:
         raise HttpError(403, "Tu usuario de transportista solo puede aprobar o rechazar.")
     actor = auth_user(event).get("email") or caller.app_user_id

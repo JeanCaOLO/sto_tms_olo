@@ -1,5 +1,9 @@
 # Estado del agente corrector
 
+## TMS-QA-003 — política confirmada y corrección — 2026-12-01T20:20:31Z
+
+El usuario confirmó que el aprobador configurado debe poder aprobar/rechazar. Corregido en candidata sobre 3355582e: lectura de Proformas más asignación/turno válidos permiten esa decisión, sin otorgar edición general. 195 regresiones backend y 64 frontend aprobadas; JWT/HTTP/PostgreSQL reales aislados confirmaron aprobación, rechazo, auditoría y persistencia sin duplicados. Sin cambios de permisos compartidos. LISTO PARA RETEST independiente cuando QA disponga del backend candidato y de una preparación UI nueva; el probe efímero ya está detenido. Ver docs/work/2026-12-01-proformas-aprobador-dinamico.md y DECISIONES_USUARIO_2026-12-01.md. TMS-QA-001 se pospone; 002 conserva historia y prueba aislado; 005 conserva lote hasta recaptura aislada. Las referencias históricas siguientes a una decisión pendiente de política en 003 quedan superadas.
+
 ## Estado vigente — 2026-12-01T14:20:31.084Z
 
 Trabajo corrector autorizado entregado en candidatas/artefactos locales. LISTO PARA RETEST independiente; no aprobado por el propio corrector. Sin commit/push/despliegue. Ver ENTREGA_CORRECTOR_RONDA_02_RESULTADO_2026-12-01.md y las preparaciones enlazadas. Bases TMS 2f47c067 y Mobile db3fc68; índices/cambios ajenos preservados; 8081 protegida.
