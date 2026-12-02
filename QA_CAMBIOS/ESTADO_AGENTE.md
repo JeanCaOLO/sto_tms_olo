@@ -97,3 +97,14 @@ TMS-QA-001 pasó el retest independiente con esquema completo en PostgreSQL 17/P
 - La suite rtk proxy python -m pytest backend/mobile/tests -q dio 174 aprobadas y 23 omitidas, salida 0. backend/mobile/tests/test_driver_api.py prueba el alcance de la consulta y los casos confirmado, no confirmado y objeto faltante. git diff --check dio salida 0.
 - Retest aislado con Tracking: verificar que una recaptura sin confirmación obtiene autorización para la misma llave, que una evidencia ya confirmada no obtiene otra autorización y que un registro confirmado sin objeto falla sin otra subida.
 - Código y paquete .test/mob-qa-001-retest.zip locales. Este commit publica el estado documental. No se desplegó ni se usaron datos, objetos ni cola compartidos.
+
+
+## Entrega de continuidad para otro corrector ? 2026-12-02T17:37:46.157Z
+
+Usuario autoriza ramas NUEVAS entrega/cierre-qa-20261202 en ambos origin. No se modifican ramas de coordinaci?n ni producto. Entrada vigente: ENTREGA_CIERRE_2026-12-02.md y CIERRE_2026-12-02/estado-verificado.json.
+
+Liquidaciones USD125.50/VES246.75/CRC50000: PAS? retest UI independiente, Historial, desglose/reapertura y SQL; una emisi?n por ruta. Proformas003: PAS? aprobar por rolLiquidador/rechazar por usuario, sin edit, actor/auditor?a/reclamo y reapertura. Alertas008: PAS? loginHTTPreal del rol limitado a un pa?s y campana; anterior l?mite queda resuelto en QAaislado.
+
+Mensaje reparto: RETEST DE ESTADOS PENDIENTE; MISSING conserva fallbackBASE y no representa requisitos faltantes, no modificarlo. Cierre formal: BLOQUEADO; motor p?blico NO APTO64 con5hallazgos a reconciliar (incluye autocoincidencia y archivos de test/local),tracker sin active-intent v?lido y firma humana pendiente. No recalcular motor ni conceder aprobaci?n humana AI-DLC.
+
+Se conserva la evidencia anterior y los fixtures consumidos, incluidos UPDATEleg?timoCRC/autoasignaci?n. La cadena heredada anular403 del reporteHTTP es incorrecta: no se ejecut? esa acci?n; la revisi?nautom?tica rechaz? el helperoriginal y se retir?. No reemitir/reliquidar/reenviar decisiones, no resume/limpieza ni8081. Sin despliegues o cambios compartidos.

@@ -1,0 +1,55 @@
+{
+  "at": "2026-12-02T17:37:46.157Z",
+  "private_files_excluded": true,
+  "note": "browser.mjs usa ROOT portable; materializar CLI en WORKSPACE/.test/cierre-20261202, QA en TMS/QA_CAMBIOS/cierre-20261202.",
+  "files": [
+    {
+      "path": "certificacion-publica.json",
+      "sha256": "0cdd839d3a694e5f12b7cb2fca4f47e79a6d391db37dbab61370adc26b1eaf21"
+    },
+    {
+      "path": "estado-verificado.json",
+      "sha256": "e04f43fd745f1c2b31abe8cfde8146ca9ae0af5409193a257fb81e314ee6fdfe"
+    },
+    {
+      "path": "soporte/cli/browser.mjs",
+      "sha256": "919a49265d3d3508d6d779051bb9fead0748552f9665813d9bf333e3b953c1af"
+    },
+    {
+      "path": "soporte/cli/final_proof.py",
+      "sha256": "fb4fcef2d959427b984ab461e7dea68c227b49d3b32466d966a8a3ff620f8391"
+    },
+    {
+      "path": "soporte/cli/probe_scope_safe.py",
+      "sha256": "24e6328b563e11b6d953849b5dda0d41da4e3c4bf54925954910ffe8f4f040ae"
+    },
+    {
+      "path": "soporte/qa/prepare_database.py",
+      "sha256": "ebb546a03c35dd73ac86e4c3a65d31e0f6f5e259dda848d106fe87c9f49a6c52"
+    },
+    {
+      "path": "soporte/qa/qa_env.py",
+      "sha256": "214d993e928d6ea890783fa8c3a3603e0ad62a630c3c5a2f16d9c59f81b5ab23"
+    },
+    {
+      "path": "soporte/qa/schema.sql",
+      "sha256": "3b04a217b382d2674fd459c5aaf307f833a41c69182d2a8a34fc81f69565e798"
+    },
+    {
+      "path": "soporte/qa/seed_closure.py",
+      "sha256": "855587445001706fc19785109d8d3813f5e29a87d4cba509f0b1b517326c612b"
+    },
+    {
+      "path": "soporte/qa/seed_tarifas.py",
+      "sha256": "bc029115c62b476d90b13f31d04b97d40c21ae0c5a62d5a508b6043163eaa554"
+    },
+    {
+      "path": "soporte/qa/seed_v2.py",
+      "sha256": "e841de15be370f09a4cb9619020024bc0b20b5fa691ede0bb6ebc9db07abf199"
+    },
+    {
+      "path": "soporte/qa/serve_isolated.py",
+      "sha256": "5a8f0a631774a56609c94c11f3c3279d4f962ba6a244e0a57b3ec15038a98295"
+    }
+  ]
+}
