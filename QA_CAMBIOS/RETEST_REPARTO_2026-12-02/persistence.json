@@ -1,0 +1,85 @@
+{
+  "original_rows_unchanged": true,
+  "zero_new_settlements": true,
+  "checks": [
+    {
+      "case": "tendering",
+      "route": "55572b76-4537-4e01-a267-f706b3e1e00e",
+      "rows": [
+        {
+          "id": "55572b76-4537-4e01-a267-f706b3e1e00e",
+          "status": "Completada",
+          "rate_type": "TENDERING",
+          "is_flota_propia": false,
+          "order_id": "5f64b66d-b2e6-4c0a-8417-084cec9ae518",
+          "delivery_status": "delivered"
+        }
+      ]
+    },
+    {
+      "case": "valid",
+      "route": "7581216e-6388-45ab-87da-5ba130a25e31",
+      "rows": [
+        {
+          "id": "7581216e-6388-45ab-87da-5ba130a25e31",
+          "status": "Completada",
+          "rate_type": "FIXED",
+          "is_flota_propia": false,
+          "order_id": "9a13dceb-48ed-42cf-80f2-b1356bdabe4b",
+          "delivery_status": "delivered"
+        }
+      ]
+    }
+  ],
+  "after": {
+    "tbl_routes": {
+      "count": 9,
+      "sha256": "15a91eba48c0976939b9c2880fc84d4d25765b776ab89bf82b1c16fad9a56891"
+    },
+    "tbl_orders": {
+      "count": 7,
+      "sha256": "15a24681965fce558f9b6a59dd0ef8c1abd3fe10ec6e59dbc23e37f680f05dad"
+    },
+    "tbl_order_items": {
+      "count": 7,
+      "sha256": "9033714e22f687139f327e8b8b4884364951e12f482e9439050d6b9f9f8a2002"
+    },
+    "tbl_dispatch_guides": {
+      "count": 9,
+      "sha256": "fb76703fb97d9532abfe4eb67978bef771c0d44dc4d964470f0be035d6e66f50"
+    },
+    "tbl_carriers": {
+      "count": 7,
+      "sha256": "c8bb2ee16cbc346732c0fa0f796ac3b753f6f79be0e652291452a0a9ffe04456"
+    },
+    "tbl_tarifas_settlement_parties": {
+      "count": 4,
+      "sha256": "56bbeb118bc1affe97044d390250a07989642a3e776074d7fc78683598119eb4"
+    },
+    "tbl_tarifas_settlements": {
+      "count": 3,
+      "sha256": "492f19fb91b79f95d89c95d4f60a02a214c789e536bc798118c7934d74143ae9"
+    },
+    "settlements": [
+      {
+        "id": "stl_mx68c7ai_fmbha0",
+        "trip_id": "0ebfb1f9-06c5-5a47-9e66-cebe38b45184",
+        "number": "LIQ-QU-001"
+      },
+      {
+        "id": "stl_mx68di4t_4eo284",
+        "trip_id": "a618197c-2b72-5170-abc4-1ed45d491026",
+        "number": "LIQ-QV-001"
+      },
+      {
+        "id": "stl_mx68dlzp_bcwt51",
+        "trip_id": "7bb85bbe-c59b-5897-abbb-6819d9148426",
+        "number": "LIQ-QC-001"
+      }
+    ],
+    "tbl_tarifas_trip_tender_awards": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  }
+}

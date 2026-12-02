@@ -1,0 +1,34 @@
+{
+  "marker": "QA-REPARTO-20261202-9AE27FF2",
+  "base": "3aa86378f7ec17d3923603f14bf5b7220c318859",
+  "new_ids": [
+    "b374001a-69f8-4ae2-8389-41f881bf504c",
+    "6fee6d21-f198-482b-a061-4d659def3960",
+    "5f64b66d-b2e6-4c0a-8417-084cec9ae518",
+    "ab7d1034-3abf-403a-b576-de850b87c421",
+    "55572b76-4537-4e01-a267-f706b3e1e00e",
+    "7e225443-125d-451f-9e70-b5720f382507",
+    "9a13dceb-48ed-42cf-80f2-b1356bdabe4b",
+    "a49d6b0b-a042-4c99-9eec-7c933ce2d994",
+    "7581216e-6388-45ab-87da-5ba130a25e31",
+    "24a49d6f-45e5-4cbd-83f3-bb7413a1e4ab"
+  ],
+  "cases": {
+    "tendering": {
+      "route": "55572b76-4537-4e01-a267-f706b3e1e00e",
+      "number": "QA-REPARTO-20261202-9AE27FF2-TENDERING",
+      "order": "5f64b66d-b2e6-4c0a-8417-084cec9ae518",
+      "item": "ab7d1034-3abf-403a-b576-de850b87c421",
+      "guide": "7e225443-125d-451f-9e70-b5720f382507",
+      "carrier": "b374001a-69f8-4ae2-8389-41f881bf504c"
+    },
+    "valid": {
+      "route": "7581216e-6388-45ab-87da-5ba130a25e31",
+      "number": "QA-REPARTO-20261202-9AE27FF2-VALID",
+      "order": "9a13dceb-48ed-42cf-80f2-b1356bdabe4b",
+      "item": "a49d6b0b-a042-4c99-9eec-7c933ce2d994",
+      "guide": "24a49d6f-45e5-4cbd-83f3-bb7413a1e4ab",
+      "carrier": "f4568b4e-8c66-5023-8968-f5e15e93c7c5"
+    }
+  }
+}

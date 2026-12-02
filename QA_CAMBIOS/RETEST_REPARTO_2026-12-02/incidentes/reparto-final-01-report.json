@@ -1,0 +1,223 @@
+{
+  "at": "2026-12-02T18:32:27.703Z",
+  "actor": "admin",
+  "label": "reparto-final-01",
+  "origin": "http://localhost:3007",
+  "network": [
+    {
+      "url": "https://readdy.ai/api/search-image?query=modern%20logistics%20warehouse%20interior%20with%20trucks%20and%20cargo%20containers%2C%20professional%20industrial%20environment%2C%20teal%20and%20dark%20color%20scheme%2C%20dramatic%20lighting%2C%20high%20contrast%2C%20cinematic%20photography%20style%2C%20wide%20angle%20view%20showing%20scale%20and%20depth&width=800&height=900&seq=login-bg-01&orientation=portrait",
+      "method": "GET",
+      "status": 302
+    },
+    {
+      "url": "http://localhost:3007/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/src/pages/liquidaciones/api/liquidacionesApi.ts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries/525b9e1d-3fa8-5a62-9cdf-ccccd988367b/warehouses",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/src/pages/liquidaciones/api/liquidacionesApi.ts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/countries?q=%7B%22orderBy%22%3A%5B%7B%22column%22%3A%22name%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_country_settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viajes?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%2C%7B%22column%22%3A%22settlement_id%22%2C%22op%22%3A%22isNull%22%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22neq%22%2C%22value%22%3A%22cancelled%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22route_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22route_number%22%2C%22locale%22%3Atrue%7D%5D%2C%22limit%22%3A2001%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22settlement_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22number%22%2C%22direction%22%3A%22desc%22%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22country_id%22%2C%22trip_id%22%2C%22party_id%22%2C%22number%22%2C%22trip_number%22%2C%22settlement_date%22%2C%22status%22%2C%22currency%22%2C%22total_amount%22%2C%22notes%22%2C%22margin_reason%22%2C%22margin_status%22%2C%22margin_amount%22%2C%22margin_pct%22%2C%22cost_total%22%2C%22cost_model_id%22%2C%22cargo_value%22%2C%22orders%22%2C%22trip_info%22%2C%22void_kind%22%2C%22void_reason%22%2C%22claim_id%22%2C%22from_claim_id%22%2C%22superseded_by%22%2C%22created_at%22%2C%22updated_at%22%5D%2C%22limit%22%3A501%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22trip_id%22%2C%22status%22%2C%22void_kind%22%2C%22void_reason%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "console": [],
+  "errors": [],
+  "checks": [],
+  "loginStatus": 200,
+  "failure": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('row').filter({ hasText: 'QA-REPARTO-20261202-9AE27FF2-VALID' }).getByRole('button', { name: 'Liquidar', exact: true })\u001b[22m\n\n    at modal (C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\.test\\cierre-20261202\\retest-reparto.mjs:49:62)\n    at C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\.test\\cierre-20261202\\retest-reparto.mjs:63:19"
+}

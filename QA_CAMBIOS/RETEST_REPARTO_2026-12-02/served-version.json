@@ -1,0 +1,22 @@
+{
+  "base": "3aa86378f7ec17d3923603f14bf5b7220c318859",
+  "url": "http://localhost:3007",
+  "at": "2026-12-02T18:35:12.381Z",
+  "files": [
+    {
+      "path": "src/pages/liquidaciones/components/CalculationSidebar.tsx",
+      "servedSha256": "91770395b43531625e7a389b29aa403c3b9b4c71b56de6f74c256f25088f21d9",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/components/tarifas/breakdown/AllocationBlock.tsx",
+      "servedSha256": "cfaca4faf8c43969ee7fad1ac5e2a2b1379b072801fee78cd41b9c672da23c86",
+      "matchesCommit": true
+    },
+    {
+      "path": "src/lib/tarifas/tripSettlement.ts",
+      "servedSha256": "94083fa68d398614ff49c8572cad8038d46c5d20a46d37adbc79c2fe9a3f2435",
+      "matchesCommit": true
+    }
+  ]
+}

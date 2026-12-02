@@ -1,0 +1,42 @@
+{
+  "cases": 6,
+  "pageerrors": 0,
+  "unexpected_writes": 0,
+  "sanitization_matches": 0,
+  "checks": [
+    {
+      "command": [
+        "git",
+        "-C",
+        "C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\TMS AHORA SI",
+        "diff",
+        "--check",
+        "--",
+        "QA_CAMBIOS/ESTADO_AGENTE.md"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\.test\\cierre-20261202\\retest-reparto.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "C:\\Users\\dsosa\\Documents\\Dylan\\OLO\\PROYECTO_TMS\\.test\\cierre-20261202\\reparto-cotejo.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ]
+}

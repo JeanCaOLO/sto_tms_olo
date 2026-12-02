@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-02T18:39:56.811363+00:00",
+  "delivery_tms": "21a21c0fb0810b4469f2ce544621265e0507de1f",
+  "runtime_base": "3aa86378f7ec17d3923603f14bf5b7220c318859",
+  "qa_container_id": "3f2cf72c6a9fef352d06e23c7394f5ea30fce6ff4c4867d1161c16998751d006",
+  "owner": "cierre-20261202",
+  "database": "qa_cierre",
+  "ports": {
+    "web": 3007,
+    "tms_api": 4111,
+    "mobile_api": 4112,
+    "postgres": 15437
+  },
+  "processes": {
+    "web": 24556,
+    "api": 31932
+  },
+  "no_product_changes": true,
+  "no_emissions": true,
+  "qa_gate": "BLOQUEADO",
+  "human_acceptance": "PENDIENTE"
+}

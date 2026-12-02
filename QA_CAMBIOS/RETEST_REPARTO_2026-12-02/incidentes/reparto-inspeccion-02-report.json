@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-02T18:29:24.534Z",
+  "actor": "admin",
+  "label": "reparto-inspeccion-02",
+  "origin": "http://localhost:3007",
+  "network": [
+    {
+      "url": "https://readdy.ai/api/search-image?query=modern%20logistics%20warehouse%20interior%20with%20trucks%20and%20cargo%20containers%2C%20professional%20industrial%20environment%2C%20teal%20and%20dark%20color%20scheme%2C%20dramatic%20lighting%2C%20high%20contrast%2C%20cinematic%20photography%20style%2C%20wide%20angle%20view%20showing%20scale%20and%20depth&width=800&height=900&seq=login-bg-01&orientation=portrait",
+      "method": "GET",
+      "status": 302
+    },
+    {
+      "url": "http://localhost:3007/api/auth/login",
+      "method": "POST",
+      "status": 500
+    }
+  ],
+  "console": [
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+  ],
+  "errors": [],
+  "checks": [],
+  "loginStatus": 500,
+  "failure": "Error: Login HTTP 500\n    at open (file:///C:/Users/dsosa/Documents/Dylan/OLO/PROYECTO_TMS/.test/cierre-20261202/browser-retest.mjs:49:38)\n    at runNextTicks (node:internal/process/task_queues:65:5)\n    at process.processImmediate (node:internal/timers:472:9)\n    at async file:///C:/Users/dsosa/Documents/Dylan/OLO/PROYECTO_TMS/[eval1]:1:74"
+}

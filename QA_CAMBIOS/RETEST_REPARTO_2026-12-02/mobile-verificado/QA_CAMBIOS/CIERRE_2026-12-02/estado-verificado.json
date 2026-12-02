@@ -1,0 +1,212 @@
+{
+  "at": "2026-12-02T17:36:43.535Z",
+  "product_bases": {
+    "TMS": "3aa86378f7ec17d3923603f14bf5b7220c318859",
+    "Mobile": "8d61f8a9e460fb5fe761c5b24ed0972e89bd963a"
+  },
+  "approved_independently": {
+    "currencies": [
+      {
+        "id": "stl_mx68c7ai_fmbha0",
+        "number": "LIQ-QU-001",
+        "currency": "USD",
+        "total": "125.50",
+        "trip": "0ebfb1f9-06c5-5a47-9e66-cebe38b45184"
+      },
+      {
+        "id": "stl_mx68di4t_4eo284",
+        "number": "LIQ-QV-001",
+        "currency": "VES",
+        "total": "246.75",
+        "trip": "a618197c-2b72-5170-abc4-1ed45d491026"
+      },
+      {
+        "id": "stl_mx68dlzp_bcwt51",
+        "number": "LIQ-QC-001",
+        "currency": "CRC",
+        "total": "50000.00",
+        "trip": "7bb85bbe-c59b-5897-abbb-6819d9148426"
+      }
+    ],
+    "proformas": [
+      {
+        "case": "approve",
+        "id": "QA-CIERRE-003-APPROVE",
+        "status": "Aprobado"
+      },
+      {
+        "case": "reject",
+        "id": "QA-CIERRE-003-REJECT",
+        "status": "Borrador"
+      }
+    ],
+    "scope": {
+      "login": 200,
+      "role": "Liquidador",
+      "country": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e",
+      "view": true,
+      "edit": false,
+      "alerts": [
+        {
+          "type": "driver_license",
+          "entity_id": "6bee30d4-c5f2-5c19-b5dd-c04cd506815b",
+          "name": "QA CIERRE licencia allowed",
+          "code": "QA-CIERRE-allowed",
+          "carrier_name": "QA CIERRE contrato allowed",
+          "license_number": "QA-CIERRE-allowed",
+          "country_id": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e",
+          "expiry_date": "2026-11-30",
+          "days_left": -2,
+          "status": "expired"
+        }
+      ],
+      "negative_decisions": [
+        {
+          "case": "not-turn",
+          "status": 403
+        },
+        {
+          "case": "not-assigned",
+          "status": 403
+        },
+        {
+          "case": "foreign",
+          "status": 404
+        }
+      ]
+    }
+  },
+  "pending": [
+    "Retest completo de estados del mensaje de reparto con fixture de requisitos realmente faltantes",
+    "Reconciliar y resolver dictamen normativo NO APTO sin cambiar manualmente puntuación",
+    "Intent AI-DLC activo y aceptación humana de cierre"
+  ],
+  "certification": {
+    "puntuacion_total": 64,
+    "dictamen": "NO APTO PARA QA",
+    "motivo": "Hay hallazgos críticos abiertos en este desarrollo. El dictamen es No apto para calidad.",
+    "categorias": {
+      "infraestructura": {
+        "peso": 30,
+        "porcentaje": 100,
+        "evaluados": 5,
+        "critico_abierto": false
+      },
+      "codigo": {
+        "peso": 25,
+        "porcentaje": 100,
+        "evaluados": 3,
+        "critico_abierto": false
+      },
+      "seguridad": {
+        "peso": 35,
+        "porcentaje": 0,
+        "evaluados": 10,
+        "critico_abierto": true
+      },
+      "devops": {
+        "peso": 10,
+        "porcentaje": 90,
+        "evaluados": 4,
+        "critico_abierto": false
+      }
+    },
+    "critico_abierto": true
+  },
+  "fixtures_consumed": true,
+  "source_fixture": {
+    "base": "3aa86378f7ec17d3923603f14bf5b7220c318859",
+    "namespace": "QA-CIERRE-20261202",
+    "role": "2686e25d-6b78-565e-9982-edaea4fd1f8c",
+    "user": "9d1af876-a5e2-5308-b684-3735d84eae28",
+    "email": "qa-cierre-liquidador@example.invalid",
+    "country": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e",
+    "foreign_country": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+    "proformas": {
+      "approve": {
+        "id": "QA-CIERRE-003-APPROVE",
+        "phase": "QA-CIERRE-003-APPROVE-second",
+        "country": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e"
+      },
+      "reject": {
+        "id": "QA-CIERRE-003-REJECT",
+        "phase": "QA-CIERRE-003-REJECT-second",
+        "country": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e"
+      },
+      "not-turn": {
+        "id": "QA-CIERRE-003-NOT-TURN",
+        "phase": "QA-CIERRE-003-NOT-TURN-second",
+        "country": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e"
+      },
+      "not-assigned": {
+        "id": "QA-CIERRE-003-NOT-ASSIGNED",
+        "phase": "QA-CIERRE-003-NOT-ASSIGNED-second",
+        "country": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e"
+      },
+      "foreign": {
+        "id": "QA-CIERRE-003-FOREIGN",
+        "phase": "QA-CIERRE-003-FOREIGN-second",
+        "country": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+      }
+    },
+    "alerts": [
+      {
+        "id": "d4e5233d-c4fd-5f24-8de5-0fd7b57efa82",
+        "type": "carrier_contract",
+        "country": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e"
+      },
+      {
+        "id": "6bee30d4-c5f2-5c19-b5dd-c04cd506815b",
+        "type": "driver_license",
+        "country": "8fc01229-0bf2-5e98-8342-e6d7e3c7e29e"
+      },
+      {
+        "id": "d5c36d24-a825-5130-b842-346cfb5915f0",
+        "type": "carrier_contract",
+        "country": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+      },
+      {
+        "id": "ff987ed8-5e4e-597a-9a27-3f53cea7dbf8",
+        "type": "driver_license",
+        "country": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+      }
+    ],
+    "reparto": {
+      "missing": "8a28d77f-36a5-528b-9b39-39bb20e2f43c",
+      "empty": "52de1d8d-ed74-5102-a82e-d0d13e6aba79"
+    },
+    "old_identities_unchanged": true
+  },
+  "caveats": [
+    "La cadena anular403 del reporte HTTP es texto heredado incorrecto; NO se ejecutó anulación. Prevalece negative_decisions.",
+    "MISSING conserva BASE válida por país: NO reproduce bloqueo. No se emitió ni se debe modificar.",
+    "Carga inicial global no garantiza texto Cargando cálculo y reparto; el fallo del selector no demuestra defecto.",
+    "No hay aprobación humana AI-DLC, merge o despliegue."
+  ],
+  "evidence": [
+    {
+      "path": ".test/cierre-20261202/reviewer-final-proof.json",
+      "sha256": "3968543ce7a87f040692ba28635f50e416754bdc0a6696c81bae1af942684997"
+    },
+    {
+      "path": ".test/cierre-20261202/reviewer-scope-http.json",
+      "sha256": "8184caa21e4f2ef1637705ca99479b56120257a757dde678812ecfcfa8782df2"
+    },
+    {
+      "path": ".test/cierre-20261202/reviewer-usd-report.json",
+      "sha256": "cf8edf0f8398c4ad3d0e4b3a5b3b6ebc9a33990ebbf7fc105999bafe76ce30e5"
+    },
+    {
+      "path": ".test/cierre-20261202/reviewer-ves-crc-report.json",
+      "sha256": "b2e97b2e136fb719581201c68a0128a4c04ff976382946f178eaaf06b2f7208e"
+    },
+    {
+      "path": ".test/cierre-20261202/reviewer-rejected-reopen-report.json",
+      "sha256": "206d97dd28a4f23f031624e2511a5443a2d4eeccf7e6c37a785b2efb0813dc28"
+    },
+    {
+      "path": ".test/cierre-20261202/reviewer-reparto-delay-report.json",
+      "sha256": "f4f613c5cdfaca2ac7549bdc654acef78dbeebede7ecf761907e11ba188683d8"
+    }
+  ]
+}

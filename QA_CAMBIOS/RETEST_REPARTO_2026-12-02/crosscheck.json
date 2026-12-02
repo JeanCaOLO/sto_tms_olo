@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-02T18:37:08.940Z",
+  "listText": "\t\t\nQA-REPARTO-20261202-9AE27FF2-VALID\n\t2026-12-02\tCompleto\tQA transportista USD\t10\t1 / 1\t\nLiquidar",
+  "orderRow": "1\tQA-REPARTO-20261202-9AE27FF2-valid\tQA-REPARTO-20261202-9AE27FF2-valid\tQA casa USD\t$100,000.00\t25\tEntregado\t\nIncluido",
+  "orderRows": 1,
+  "allocationRow": "QA casa USDQUSD\t100.00 %\t$125.50\t$100,000.00\tLista",
+  "noReturns": true,
+  "emitClicked": false
+}

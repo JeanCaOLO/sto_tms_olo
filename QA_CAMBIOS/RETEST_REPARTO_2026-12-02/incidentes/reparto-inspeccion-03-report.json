@@ -1,0 +1,127 @@
+{
+  "at": "2026-12-02T18:30:26.220Z",
+  "actor": "admin",
+  "label": "reparto-inspeccion-03",
+  "origin": "http://localhost:3007",
+  "network": [
+    {
+      "url": "https://readdy.ai/api/search-image?query=modern%20logistics%20warehouse%20interior%20with%20trucks%20and%20cargo%20containers%2C%20professional%20industrial%20environment%2C%20teal%20and%20dark%20color%20scheme%2C%20dramatic%20lighting%2C%20high%20contrast%2C%20cinematic%20photography%20style%2C%20wide%20angle%20view%20showing%20scale%20and%20depth&width=800&height=900&seq=login-bg-01&orientation=portrait",
+      "method": "GET",
+      "status": 302
+    },
+    {
+      "url": "http://localhost:3007/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/src/pages/liquidaciones/api/liquidacionesApi.ts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/countries?q=%7B%22orderBy%22%3A%5B%7B%22column%22%3A%22name%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_country_settings",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "console": [],
+  "errors": [],
+  "checks": [],
+  "loginStatus": 200
+}

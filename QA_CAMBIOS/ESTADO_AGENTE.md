@@ -115,3 +115,14 @@ Se conserva la evidencia anterior y los fixtures consumidos, incluidos UPDATEleg
 - **Para el probador:** continuar solo el retest integrado de TMS-QA-006 / EXT-LIQ-03. [Guía de retest](CIERRE_2026-12-02/seguimiento-corrector/RETEST_DYLAN.md). El tercero TENDERING sin adjudicación produjo el bloqueo esperado en pruebas locales. El fixture nuevo se prepara en QA; conservar el MISSING original y los recorridos aprobados.
 - **QA Gate bloqueado:** la candidata P2 del corrector pasa cuatro regresiones. El motor continúa en NO APTO PARA QA, 64%, con R1/R3/R6/P3 abiertos. [Acta y responsables](CIERRE_2026-12-02/seguimiento-corrector/ACTA_CIERRE_QA.md).
 - **Evidencia:** verificar entrega Mobile desde cuenta autorizada y reconciliar el hash de schema.sql con el coordinador. [Comparación de hashes](CIERRE_2026-12-02/seguimiento-corrector/manifest-validado-tms.json). Firmas humanas e intent AI-DLC pendientes.
+
+
+## Retest de reparto recibido de 21a21c0 ? 2026-12-02T18:39:56.811363+00:00
+
+TMS-QA-006 / EXT-LIQ-03 pas? el retest t?cnico integrado en Chrome QA exclusivo sobre 3aa86378: carga sin falso vac?o, error de lectura 503, recuperaci?n 200, vac?o real, requisito TENDERING sin adjudicaci?n y caso v?lido coherente. Informe nuevo: [RESULTADO](RETEST_REPARTO_2026-12-02/RESULTADO.md). No cambia los informes originales del corrector ni concede aprobaci?n humana.
+
+Carriles nuevos QA-REPARTO-20261202-9AE27FF2: TENDERING 55572b76-4537-4e01-a267-f706b3e1e00e y v?lido 7581216e-6388-45ab-87da-5ba130a25e31, conservados sin emitir. BASE_NO_DEFINIDA bloquea leg?timamente al primero con un pedido presente. Cero emisiones nuevas; ocho tablas previas cotejadas por hash. MISSING y EMPTY conservados. Sin operaci?n sobre 8081 ni repetici?n de recorridos aprobados. Sin cambios de producto, commits, push o despliegues.
+
+Mobile verificado desde cuenta autorizada: entrega 5f5c4c7ea37518e4a121ac48c2ebea4420140508; PR #7 abierto en borrador, base main, head 8d61f8a9e460fb5fe761c5b24ed0972e89bd963a, sin merge. Cuatro documentos de cierre y manifiesto devueltos por blob. Fuente schema.sql SHA256 3b04a217? y blob 58779281?: igualdad exacta al normalizar los 548 CRLF de la fuente; ninguna diferencia textual adicional, sin ejecutar SQL ni modificar el esquema. Evidencia en schema-comparison.json.
+
+QA Gate contin?a bloqueado conforme al acta recibida: NO APTO 64%, R1/R3/R6/P3 abiertos, candidata P2 por revisar; intent/trazabilidad y firmas humanas pendientes. No se recalcul? certificaci?n ni se modific? tracker/cursor. El otro corrector debe reconciliar estos resultados mediante una entrega adicional y conservar sus originales.

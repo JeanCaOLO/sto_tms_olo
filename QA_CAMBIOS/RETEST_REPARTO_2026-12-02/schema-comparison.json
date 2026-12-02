@@ -1,0 +1,10 @@
+{
+  "source_sha256": "3b04a217b382d2674fd459c5aaf307f833a41c69182d2a8a34fc81f69565e798",
+  "blob_sha256": "58779281caeaf09f9a9d29878084d723e43e8b528ca67d154b1f26a80f85a337",
+  "source_bytes": 311672,
+  "blob_bytes": 311124,
+  "normalized_equal": true,
+  "source_crlf": 548,
+  "blob_crlf": 0,
+  "sql_executed": false
+}

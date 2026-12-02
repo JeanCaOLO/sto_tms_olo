@@ -1,0 +1,107 @@
+{
+  "at": "2026-12-02T18:35:23.530Z",
+  "actor": "admin",
+  "base": "3aa86378f7ec17d3923603f14bf5b7220c318859",
+  "results": [
+    {
+      "case": "valid",
+      "status": "ok",
+      "orders": 1,
+      "ordersReadError": null,
+      "allocation": {
+        "criterion": "VALUE",
+        "basis": "VALUE",
+        "total": "125.50",
+        "currency": "USD",
+        "shares": [
+          {
+            "customerId": "3ed56078-5a03-5399-bdd6-66e3b6bfa8ef",
+            "code": "QUSD",
+            "name": "QA casa USD",
+            "share": "1.000000",
+            "amount": "125.50",
+            "value": "100000.00",
+            "weightKg": 25,
+            "volumeM3": 1,
+            "orders": 1
+          }
+        ]
+      },
+      "blocking": [],
+      "notLiquidableReason": null,
+      "cargoRequest": {
+        "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+        "method": "GET",
+        "status": 200
+      },
+      "emitDisabled": false
+    },
+    {
+      "case": "loading",
+      "retainedPath": "/api/tarifas/tarifas_v_viaje_pedidos",
+      "skeletonVisible": true,
+      "falseEmpty": false
+    },
+    {
+      "case": "error",
+      "httpStatus": 503,
+      "path": "/api/tarifas/tarifas_v_viaje_pedidos",
+      "text": "Liquidar viaje\nLiquidar viajeQA-REPARTO-20261202-9AE27FF2-VALID\n\nRevise los datos del viaje. El total se calcula solo.\n\nVista simple\nVista extendida\nEl viaje\nViaje\nQA-REPARTO-20261202-9AE27FF2-VALID\nFecha\n2026-12-02\nTransportista\nQA transportista USD\nConductor\nQA chofer\nVehículo\nQA-V2 · QA\nZona destino\nQA · QA zona USD\nDistancia (km)\n10\nParadas\n1 de 1\nPeso (kg)\n25\nDuración (h)\n0\nBase del cálculo\nEste viaje se cobrará por Tarifa fija ($125.50 por viaje), según el contrato de QA transportista USD.La forma de pago se define en el catálogo de Transportistas.\nVer más: pedidos, devoluciones y desglose\nTotal a pagar\n$125.50\nReparto por casa comercial\n\nNo se pudieron leer los pedidos del viaje: el reparto no está disponible. Vuelve a cargar el cálculo.\n\nTotal a pagar: $125.50\nCancelar\nEmitir liquidación",
+      "emitDisabled": false
+    },
+    {
+      "case": "recovery",
+      "status": "ok",
+      "orders": 1,
+      "ordersReadError": null,
+      "allocation": {
+        "criterion": "VALUE",
+        "basis": "VALUE",
+        "total": "125.50",
+        "currency": "USD",
+        "shares": [
+          {
+            "customerId": "3ed56078-5a03-5399-bdd6-66e3b6bfa8ef",
+            "code": "QUSD",
+            "name": "QA casa USD",
+            "share": "1.000000",
+            "amount": "125.50",
+            "value": "100000.00",
+            "weightKg": 25,
+            "volumeM3": 1,
+            "orders": 1
+          }
+        ]
+      },
+      "blocking": [],
+      "notLiquidableReason": null
+    },
+    {
+      "case": "empty",
+      "status": "ok",
+      "orders": 0,
+      "ordersReadError": null,
+      "allocation": null,
+      "blocking": [],
+      "notLiquidableReason": null,
+      "emitDisabled": false
+    },
+    {
+      "case": "missing-requirement",
+      "status": "ok",
+      "orders": 1,
+      "ordersReadError": null,
+      "allocation": null,
+      "blocking": [
+        {
+          "code": "BASE_NO_DEFINIDA",
+          "message": "La forma de cobro es \"Tendering\" pero el viaje no tiene un monto adjudicado. Registra la adjudicación del viaje."
+        }
+      ],
+      "notLiquidableReason": null,
+      "emitDisabled": true,
+      "text": "Liquidar viaje\nLiquidar viajeQA-REPARTO-20261202-9AE27FF2-TENDERING\n\nRevise los datos del viaje. El total se calcula solo.\n\nVista simple\nVista extendida\nEl viaje\nViaje\nQA-REPARTO-20261202-9AE27FF2-TENDERING\nFecha\n2026-12-02\nTransportista\nQA-REPARTO-20261202-9AE27FF2 TENDERING\nConductor\nQA chofer\nVehículo\nQA-V2 · QA\nZona destino\nQA · QA zona USD\nDistancia (km)\n10\nParadas\n1 de 1\nPeso (kg)\n25\nDuración (h)\n0\nBase del cálculo\nSe calcula con: Sin base.La forma de pago se define en el catálogo de Transportistas.\nVer más: pedidos, devoluciones y desglose\n\nNo se puede emitir:\n\n• La forma de cobro es \"Tendering\" pero el viaje no tiene un monto adjudicado. Registra la adjudicación del viaje.\nTotal a pagar\n$0\nReparto por casa comercial\n\nEl reparto no está disponible: revisa los requisitos indicados para calcular el viaje.\n\nTotal a pagar: $0\nCancelar\nEmitir liquidación"
+    }
+  ],
+  "emitClicked": false
+}

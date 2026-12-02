@@ -1,0 +1,149 @@
+TMS
+
+Transportes OLO
+
+Dashboard
+
+GESTIÓN DE LA DEMANDA
+
+OMS
+
+EJECUCIÓN OPERATIVA
+
+Guías de Despacho
+Tracking
+Devoluciones
+
+GESTIÓN FINANCIERA Y COMERCIAL
+
+Tarifas
+Contratos
+Coming Soon
+
+ADMINISTRACIÓN Y ANÁLISIS
+
+Reportes
+Coming Soon
+Catálogos
+Auditoría del Sistema
+Configuración
+Todos los países
+QA Costa Rica
+QA R02 CRC
+QA R02 USD
+QA R02 VES
+Todos los almacenes
+QA R02 almacén USD
+ES
+EN
+4
+QA
+
+qa-cierre-admin@example.invalid
+
+SuperAdministrador
+Liquidaciones
+
+QA R02 USD · USD
+
+Ver como
+Liquidador
+Desarrollador
+Vista simple
+Por Liquidar
+Historial
+Desde
+Hasta
+Listos 5
+Incompletos 0
+Todos 5
+5 registros
+Columnas
+5 ocultas
+Exportar Excel
+		
+Viaje
+	
+Fecha
+	
+Avance
+	
+Transportista
+	
+Km
+	
+Paradas
+	Acciones
+		
+QA-CIERRE-REPARTO-EMPTY
+	2026-12-02	Completo	QA transportista USD	10	0 / 0	
+Liquidar
+
+		
+QA-CIERRE-REPARTO-MISSING
+	2026-12-02	Completo	QA CIERRE tarifa incompleta	10	1 / 1	
+Liquidar
+
+		
+QA-CIERRE-USD-CLI
+	2026-12-02	Completo	QA transportista USD	10	1 / 1	
+Liquidar
+
+		
+QA-REPARTO-20261202-9AE27FF2-TENDERING
+	2026-12-02	Completo	QA-REPARTO-20261202-9AE27FF2 TENDERING	10	1 / 1	
+Liquidar
+
+		
+QA-REPARTO-20261202-9AE27FF2-VALID
+	2026-12-02	Completo	QA transportista USD	10	1 / 1	
+Liquidar
+Mostrar
+10
+25
+50
+100
+por página · 5 registros
+1–5 de 5
+Página
+de 1
+Liquidar viaje
+Liquidar viajeQA-CIERRE-REPARTO-EMPTY
+
+Revise los datos del viaje. El total se calcula solo.
+
+Vista simple
+Vista extendida
+El viaje
+Viaje
+QA-CIERRE-REPARTO-EMPTY
+Fecha
+2026-12-02
+Transportista
+QA transportista USD
+Conductor
+QA chofer
+Vehículo
+QA-V2 · QA
+Zona destino
+QA · QA zona USD
+Distancia (km)
+10
+Paradas
+0 de 0
+Peso (kg)
+25
+Duración (h)
+0
+Base del cálculo
+Este viaje se cobrará por Tarifa fija ($125.50 por viaje), según el contrato de QA transportista USD.La forma de pago se define en el catálogo de Transportistas.
+Ver más: pedidos, devoluciones y desglose
+Total a pagar
+$125.50
+Reparto por casa comercial
+
+El viaje no tiene pedidos cargados: no se puede repartir por casa comercial.
+
+Total a pagar: $125.50
+Cancelar
+Emitir liquidación

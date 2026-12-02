@@ -1,0 +1,3681 @@
+{
+  "at": "2026-12-02T18:35:08.968Z",
+  "actor": "admin",
+  "label": "reparto-final-03",
+  "origin": "http://localhost:3007",
+  "network": [
+    {
+      "url": "https://readdy.ai/api/search-image?query=modern%20logistics%20warehouse%20interior%20with%20trucks%20and%20cargo%20containers%2C%20professional%20industrial%20environment%2C%20teal%20and%20dark%20color%20scheme%2C%20dramatic%20lighting%2C%20high%20contrast%2C%20cinematic%20photography%20style%2C%20wide%20angle%20view%20showing%20scale%20and%20depth&width=800&height=900&seq=login-bg-01&orientation=portrait",
+      "method": "GET",
+      "status": 302
+    },
+    {
+      "url": "http://localhost:3007/api/auth/login",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/src/pages/liquidaciones/api/liquidacionesApi.ts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries/525b9e1d-3fa8-5a62-9cdf-ccccd988367b/warehouses",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/src/pages/liquidaciones/api/liquidacionesApi.ts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_country_settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/countries?q=%7B%22orderBy%22%3A%5B%7B%22column%22%3A%22name%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viajes?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%2C%7B%22column%22%3A%22settlement_id%22%2C%22op%22%3A%22isNull%22%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22neq%22%2C%22value%22%3A%22cancelled%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22route_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22route_number%22%2C%22locale%22%3Atrue%7D%5D%2C%22limit%22%3A2001%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22settlement_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22number%22%2C%22direction%22%3A%22desc%22%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22country_id%22%2C%22trip_id%22%2C%22party_id%22%2C%22number%22%2C%22trip_number%22%2C%22settlement_date%22%2C%22status%22%2C%22currency%22%2C%22total_amount%22%2C%22notes%22%2C%22margin_reason%22%2C%22margin_status%22%2C%22margin_amount%22%2C%22margin_pct%22%2C%22cost_total%22%2C%22cost_model_id%22%2C%22cargo_value%22%2C%22orders%22%2C%22trip_info%22%2C%22void_kind%22%2C%22void_reason%22%2C%22claim_id%22%2C%22from_claim_id%22%2C%22superseded_by%22%2C%22created_at%22%2C%22updated_at%22%5D%2C%22limit%22%3A501%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22trip_id%22%2C%22status%22%2C%22void_kind%22%2C%22void_reason%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22f4568b4e-8c66-5023-8968-f5e15e93c7c5%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22return_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "tarifas_v_viajes",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "7581216e-6388-45ab-87da-5ba130a25e31"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_settlements",
+            "q": {
+              "where": [
+                {
+                  "column": "trip_id",
+                  "op": "in",
+                  "value": [
+                    "7581216e-6388-45ab-87da-5ba130a25e31"
+                  ]
+                }
+              ],
+              "columns": [
+                "id",
+                "trip_id",
+                "status",
+                "void_kind",
+                "void_reason"
+              ]
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "7581216e-6388-45ab-87da-5ba130a25e31",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "route_number": "QA-REPARTO-20261202-9AE27FF2-VALID",
+            "route_date": "2026-12-02",
+            "status": "completed",
+            "carrier_id": "f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+            "carrier_name": "QA transportista USD",
+            "is_flota_propia": false,
+            "driver_id": "e594d365-8800-5f14-acc9-c74e0b2c2197",
+            "driver_name": "QA chofer",
+            "driver_document": null,
+            "vehicle_id": "141873dc-7478-56fb-8d39-63d479a6d509",
+            "vehicle_plate": "QA-V2",
+            "vehicle_type": "QA",
+            "capacity_weight": "1000.00",
+            "capacity_volume": "10.00",
+            "dest_zone_id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "dest_zone_code": "QA",
+            "dest_zone_name": "QA zona USD",
+            "total_distance": "10.00",
+            "total_stops": 1,
+            "completed_stops": 1,
+            "total_weight": "25.00",
+            "total_volume": "1.00",
+            "actual_start_time": null,
+            "actual_end_time": null,
+            "duration_hours": null,
+            "guide_count": 1,
+            "return_count": 0,
+            "settlement_id": null,
+            "delivered_guides": 1,
+            "novedad_count": 0,
+            "pickup_count": 0
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22f4568b4e-8c66-5023-8968-f5e15e93c7c5%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries/525b9e1d-3fa8-5a62-9cdf-ccccd988367b/warehouses",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries/525b9e1d-3fa8-5a62-9cdf-ccccd988367b/warehouses",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/src/pages/liquidaciones/api/liquidacionesApi.ts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_country_settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/countries?q=%7B%22orderBy%22%3A%5B%7B%22column%22%3A%22name%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viajes?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%2C%7B%22column%22%3A%22settlement_id%22%2C%22op%22%3A%22isNull%22%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22neq%22%2C%22value%22%3A%22cancelled%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22route_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22route_number%22%2C%22locale%22%3Atrue%7D%5D%2C%22limit%22%3A2001%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22settlement_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22number%22%2C%22direction%22%3A%22desc%22%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22country_id%22%2C%22trip_id%22%2C%22party_id%22%2C%22number%22%2C%22trip_number%22%2C%22settlement_date%22%2C%22status%22%2C%22currency%22%2C%22total_amount%22%2C%22notes%22%2C%22margin_reason%22%2C%22margin_status%22%2C%22margin_amount%22%2C%22margin_pct%22%2C%22cost_total%22%2C%22cost_model_id%22%2C%22cargo_value%22%2C%22orders%22%2C%22trip_info%22%2C%22void_kind%22%2C%22void_reason%22%2C%22claim_id%22%2C%22from_claim_id%22%2C%22superseded_by%22%2C%22created_at%22%2C%22updated_at%22%5D%2C%22limit%22%3A501%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22trip_id%22%2C%22status%22%2C%22void_kind%22%2C%22void_reason%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22f4568b4e-8c66-5023-8968-f5e15e93c7c5%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22return_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries/525b9e1d-3fa8-5a62-9cdf-ccccd988367b/warehouses",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries/525b9e1d-3fa8-5a62-9cdf-ccccd988367b/warehouses",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/src/pages/liquidaciones/api/liquidacionesApi.ts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_country_settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/countries?q=%7B%22orderBy%22%3A%5B%7B%22column%22%3A%22name%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viajes?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%2C%7B%22column%22%3A%22settlement_id%22%2C%22op%22%3A%22isNull%22%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22neq%22%2C%22value%22%3A%22cancelled%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22route_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22route_number%22%2C%22locale%22%3Atrue%7D%5D%2C%22limit%22%3A2001%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22settlement_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22number%22%2C%22direction%22%3A%22desc%22%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22country_id%22%2C%22trip_id%22%2C%22party_id%22%2C%22number%22%2C%22trip_number%22%2C%22settlement_date%22%2C%22status%22%2C%22currency%22%2C%22total_amount%22%2C%22notes%22%2C%22margin_reason%22%2C%22margin_status%22%2C%22margin_amount%22%2C%22margin_pct%22%2C%22cost_total%22%2C%22cost_model_id%22%2C%22cargo_value%22%2C%22orders%22%2C%22trip_info%22%2C%22void_kind%22%2C%22void_reason%22%2C%22claim_id%22%2C%22from_claim_id%22%2C%22superseded_by%22%2C%22created_at%22%2C%22updated_at%22%5D%2C%22limit%22%3A501%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22trip_id%22%2C%22status%22%2C%22void_kind%22%2C%22void_reason%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 503
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22f4568b4e-8c66-5023-8968-f5e15e93c7c5%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 503
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 503
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22return_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/auth/session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/data/app_users?select=*%2C+role%3Aroles%28id%2C+name%29&filters=%5B%5B%22auth_user_id%22%2C%22eq%22%2C%225f841d26-ad11-54ec-8df9-ec14a05763df%22%5D%5D&maybeSingle=true",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/alerts/expirations",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/context",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/me/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries/525b9e1d-3fa8-5a62-9cdf-ccccd988367b/warehouses",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/countries/525b9e1d-3fa8-5a62-9cdf-ccccd988367b/warehouses",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/src/pages/liquidaciones/api/liquidacionesApi.ts",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_country_settings",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/countries?q=%7B%22orderBy%22%3A%5B%7B%22column%22%3A%22name%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/v1/audit/events",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "action": "view",
+        "module_key": "tarifas"
+      },
+      "body": {
+        "data": {
+          "recorded": true
+        },
+        "error": null
+      }
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viajes?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%2C%7B%22column%22%3A%22settlement_id%22%2C%22op%22%3A%22isNull%22%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22neq%22%2C%22value%22%3A%22cancelled%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22route_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22route_number%22%2C%22locale%22%3Atrue%7D%5D%2C%22limit%22%3A2001%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22country_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22525b9e1d-3fa8-5a62-9cdf-ccccd988367b%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22settlement_date%22%2C%22direction%22%3A%22desc%22%7D%2C%7B%22column%22%3A%22number%22%2C%22direction%22%3A%22desc%22%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22country_id%22%2C%22trip_id%22%2C%22party_id%22%2C%22number%22%2C%22trip_number%22%2C%22settlement_date%22%2C%22status%22%2C%22currency%22%2C%22total_amount%22%2C%22notes%22%2C%22margin_reason%22%2C%22margin_status%22%2C%22margin_amount%22%2C%22margin_pct%22%2C%22cost_total%22%2C%22cost_model_id%22%2C%22cargo_value%22%2C%22orders%22%2C%22trip_info%22%2C%22void_kind%22%2C%22void_reason%22%2C%22claim_id%22%2C%22from_claim_id%22%2C%22superseded_by%22%2C%22created_at%22%2C%22updated_at%22%5D%2C%22limit%22%3A501%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlements?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%2C%228a28d77f-36a5-528b-9b39-39bb20e2f43c%22%2C%22f106874b-b6e2-540a-aeb8-7ab40c0dd71b%22%2C%2255572b76-4537-4e01-a267-f706b3e1e00e%22%2C%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22trip_id%22%2C%22status%22%2C%22void_kind%22%2C%22void_reason%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22f4568b4e-8c66-5023-8968-f5e15e93c7c5%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22return_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "tarifas_v_viajes",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "7581216e-6388-45ab-87da-5ba130a25e31"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_settlements",
+            "q": {
+              "where": [
+                {
+                  "column": "trip_id",
+                  "op": "in",
+                  "value": [
+                    "7581216e-6388-45ab-87da-5ba130a25e31"
+                  ]
+                }
+              ],
+              "columns": [
+                "id",
+                "trip_id",
+                "status",
+                "void_kind",
+                "void_reason"
+              ]
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "7581216e-6388-45ab-87da-5ba130a25e31",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "route_number": "QA-REPARTO-20261202-9AE27FF2-VALID",
+            "route_date": "2026-12-02",
+            "status": "completed",
+            "carrier_id": "f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+            "carrier_name": "QA transportista USD",
+            "is_flota_propia": false,
+            "driver_id": "e594d365-8800-5f14-acc9-c74e0b2c2197",
+            "driver_name": "QA chofer",
+            "driver_document": null,
+            "vehicle_id": "141873dc-7478-56fb-8d39-63d479a6d509",
+            "vehicle_plate": "QA-V2",
+            "vehicle_type": "QA",
+            "capacity_weight": "1000.00",
+            "capacity_volume": "10.00",
+            "dest_zone_id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "dest_zone_code": "QA",
+            "dest_zone_name": "QA zona USD",
+            "total_distance": "10.00",
+            "total_stops": 1,
+            "completed_stops": 1,
+            "total_weight": "25.00",
+            "total_volume": "1.00",
+            "actual_start_time": null,
+            "actual_end_time": null,
+            "duration_hours": null,
+            "guide_count": 1,
+            "return_count": 0,
+            "settlement_id": null,
+            "delivered_guides": 1,
+            "novedad_count": 0,
+            "pickup_count": 0
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%227581216e-6388-45ab-87da-5ba130a25e31%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22f4568b4e-8c66-5023-8968-f5e15e93c7c5%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%227581216e-6388-45ab-87da-5ba130a25e31%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22return_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "tarifas_v_viajes",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "52de1d8d-ed74-5102-a82e-d0d13e6aba79"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_settlements",
+            "q": {
+              "where": [
+                {
+                  "column": "trip_id",
+                  "op": "in",
+                  "value": [
+                    "52de1d8d-ed74-5102-a82e-d0d13e6aba79"
+                  ]
+                }
+              ],
+              "columns": [
+                "id",
+                "trip_id",
+                "status",
+                "void_kind",
+                "void_reason"
+              ]
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "52de1d8d-ed74-5102-a82e-d0d13e6aba79",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "route_number": "QA-CIERRE-REPARTO-EMPTY",
+            "route_date": "2026-12-02",
+            "status": "completed",
+            "carrier_id": "f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+            "carrier_name": "QA transportista USD",
+            "is_flota_propia": false,
+            "driver_id": "e594d365-8800-5f14-acc9-c74e0b2c2197",
+            "driver_name": "QA chofer",
+            "driver_document": null,
+            "vehicle_id": "141873dc-7478-56fb-8d39-63d479a6d509",
+            "vehicle_plate": "QA-V2",
+            "vehicle_type": "QA",
+            "capacity_weight": "1000.00",
+            "capacity_volume": "10.00",
+            "dest_zone_id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "dest_zone_code": "QA",
+            "dest_zone_name": "QA zona USD",
+            "total_distance": "10.00",
+            "total_stops": 0,
+            "completed_stops": 0,
+            "total_weight": "25.00",
+            "total_volume": "1.00",
+            "actual_start_time": null,
+            "actual_end_time": null,
+            "duration_hours": null,
+            "guide_count": 0,
+            "return_count": 0,
+            "settlement_id": null,
+            "delivered_guides": 0,
+            "novedad_count": 0,
+            "pickup_count": 0
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22f4568b4e-8c66-5023-8968-f5e15e93c7c5%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2252de1d8d-ed74-5102-a82e-d0d13e6aba79%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/f4568b4e-8c66-5023-8968-f5e15e93c7c5",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "cae83958-acac-555c-9231-54a81539c6fa"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22return_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22b374001a-69f8-4ae2-8389-41f881bf504c%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/b374001a-69f8-4ae2-8389-41f881bf504c",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_tender_awards?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "6fee6d21-f198-482b-a061-4d659def3960"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "6fee6d21-f198-482b-a061-4d659def3960"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "tarifas_v_viajes",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "55572b76-4537-4e01-a267-f706b3e1e00e"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_settlements",
+            "q": {
+              "where": [
+                {
+                  "column": "trip_id",
+                  "op": "in",
+                  "value": [
+                    "55572b76-4537-4e01-a267-f706b3e1e00e"
+                  ]
+                }
+              ],
+              "columns": [
+                "id",
+                "trip_id",
+                "status",
+                "void_kind",
+                "void_reason"
+              ]
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "55572b76-4537-4e01-a267-f706b3e1e00e",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "route_number": "QA-REPARTO-20261202-9AE27FF2-TENDERING",
+            "route_date": "2026-12-02",
+            "status": "completed",
+            "carrier_id": "b374001a-69f8-4ae2-8389-41f881bf504c",
+            "carrier_name": "QA-REPARTO-20261202-9AE27FF2 TENDERING",
+            "is_flota_propia": false,
+            "driver_id": "e594d365-8800-5f14-acc9-c74e0b2c2197",
+            "driver_name": "QA chofer",
+            "driver_document": null,
+            "vehicle_id": "141873dc-7478-56fb-8d39-63d479a6d509",
+            "vehicle_plate": "QA-V2",
+            "vehicle_type": "QA",
+            "capacity_weight": "1000.00",
+            "capacity_volume": "10.00",
+            "dest_zone_id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "dest_zone_code": "QA",
+            "dest_zone_name": "QA zona USD",
+            "total_distance": "10.00",
+            "total_stops": 1,
+            "completed_stops": 1,
+            "total_weight": "25.00",
+            "total_volume": "1.00",
+            "actual_start_time": null,
+            "actual_end_time": null,
+            "duration_hours": null,
+            "guide_count": 1,
+            "return_count": 0,
+            "settlement_id": null,
+            "delivered_guides": 1,
+            "novedad_count": 0,
+            "pickup_count": 0
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_devoluciones?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%2255572b76-4537-4e01-a267-f706b3e1e00e%22%5D%7D%2C%7B%22column%22%3A%22status%22%2C%22op%22%3A%22in%22%2C%22value%22%3A%5B%22pending%22%2C%22approved%22%5D%7D%5D%2C%22columns%22%3A%5B%22id%22%2C%22route_id%22%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_settlement_parties?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22carrier_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22b374001a-69f8-4ae2-8389-41f881bf504c%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/carriers/b374001a-69f8-4ae2-8389-41f881bf504c",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_tender_awards?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%2C%22limit%22%3A1%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/batch",
+      "method": "POST",
+      "status": 200,
+      "request": {
+        "queries": [
+          {
+            "table": "countries",
+            "q": {
+              "where": [
+                {
+                  "column": "id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_country_settings",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_margin_policies",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_pricing_rules",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "isNull"
+                }
+              ]
+            }
+          },
+          {
+            "table": "zones",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ],
+              "orderBy": [
+                {
+                  "column": "code",
+                  "locale": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_zone_groups",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_rate_tables",
+            "q": {
+              "where": [
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_party_variables",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "6fee6d21-f198-482b-a061-4d659def3960"
+                }
+              ]
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "eq",
+                  "value": "6fee6d21-f198-482b-a061-4d659def3960"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          },
+          {
+            "table": "tarifas_cost_structures",
+            "q": {
+              "where": [
+                {
+                  "column": "party_id",
+                  "op": "isNull"
+                },
+                {
+                  "column": "country_id",
+                  "op": "eq",
+                  "value": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b"
+                },
+                {
+                  "column": "active",
+                  "op": "eq",
+                  "value": true
+                }
+              ],
+              "limit": 1
+            }
+          }
+        ]
+      },
+      "body": [
+        [
+          {
+            "id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "name": "QA R02 USD",
+            "code": "QU",
+            "currency": "USD",
+            "timezone": "America/Caracas",
+            "status": "active",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "iso_code": null,
+            "phone_code": null,
+            "flag_emoji": null,
+            "capital": null,
+            "language": null,
+            "notes": null,
+            "locale": null,
+            "unit_system": null,
+            "date_format": null
+          }
+        ],
+        [
+          {
+            "id": "df835f1e-114f-5f1f-ac62-8a41f93db130",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "rounding_decimals": 2,
+            "rounding_mode": "HALF_UP",
+            "overnight_threshold_hours": 12
+          }
+        ],
+        [
+          {
+            "id": "02690ad6-2345-5130-a16b-7fc9ac964883",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "warn_below": "0.15",
+            "critical_below": "0.05",
+            "require_reason_below": "0",
+            "block_on_loss": false
+          }
+        ],
+        [
+          {
+            "id": "bc3cef96-a6d0-5dd3-8658-34832e2f5ed3",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "scope": "COUNTRY",
+            "party_id": null,
+            "code": "QA_BASE_USD",
+            "name": "QA base fija USD",
+            "stage": "BASE",
+            "priority": 10,
+            "stacking": "SUM",
+            "exclusion_group": null,
+            "conditions": {
+              "p": "ALWAYS"
+            },
+            "expression": {
+              "op": "FIXED",
+              "amount": "125.50"
+            },
+            "description": null,
+            "reason": null,
+            "effect": null,
+            "builder": null,
+            "condition_builder": null,
+            "is_adhoc": false,
+            "active": true,
+            "effective_from": null,
+            "effective_to": null,
+            "version": 1,
+            "base_method": "FIXED",
+            "applies_to_base": null,
+            "category": null
+          }
+        ],
+        [],
+        [
+          {
+            "id": "8566fae7-0bd9-5d04-9a77-4b926164545b",
+            "name": "QA zona USD",
+            "status": "active",
+            "organization_id": "8a93668e-e2e0-5bc6-a8f5-1139ae8162e0",
+            "created_at": "2026-12-02T14:18:25.338Z",
+            "updated_at": "2026-12-02T14:18:25.338Z",
+            "country_id": "525b9e1d-3fa8-5a62-9cdf-ccccd988367b",
+            "code": "QA",
+            "geofence": null,
+            "color": null,
+            "dias_anticipo": 1,
+            "tipo_zona": null
+          }
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_v_viaje_pedidos?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22route_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%2C%22orderBy%22%3A%5B%7B%22column%22%3A%22sequence_number%22%7D%2C%7B%22column%22%3A%22guide_number%22%2C%22locale%22%3Atrue%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:3007/api/tarifas/tarifas_trip_order_marks?q=%7B%22where%22%3A%5B%7B%22column%22%3A%22trip_id%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%2255572b76-4537-4e01-a267-f706b3e1e00e%22%7D%5D%7D",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "console": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "errors": [],
+  "checks": [
+    {
+      "casesPassed": [
+        "valid",
+        "loading",
+        "error",
+        "recovery",
+        "empty",
+        "missing-requirement"
+      ],
+      "emitClicked": false
+    }
+  ],
+  "loginStatus": 200
+}
