@@ -1,0 +1,77 @@
+{
+  "commit": "a14e46d3298212192c27851f529cdadfcc3e430e",
+  "archivos": [
+    {
+      "path": "certificacion-publica.json",
+      "sha256": "0cdd839d3a694e5f12b7cb2fca4f47e79a6d391db37dbab61370adc26b1eaf21",
+      "sha256_git": "0cdd839d3a694e5f12b7cb2fca4f47e79a6d391db37dbab61370adc26b1eaf21",
+      "resultado": "bytes exactos"
+    },
+    {
+      "path": "estado-verificado.json",
+      "sha256": "e04f43fd745f1c2b31abe8cfde8146ca9ae0af5409193a257fb81e314ee6fdfe",
+      "sha256_git": "e04f43fd745f1c2b31abe8cfde8146ca9ae0af5409193a257fb81e314ee6fdfe",
+      "resultado": "bytes exactos"
+    },
+    {
+      "path": "soporte/cli/browser.mjs",
+      "sha256": "919a49265d3d3508d6d779051bb9fead0748552f9665813d9bf333e3b953c1af",
+      "sha256_git": "919a49265d3d3508d6d779051bb9fead0748552f9665813d9bf333e3b953c1af",
+      "resultado": "bytes exactos"
+    },
+    {
+      "path": "soporte/cli/final_proof.py",
+      "sha256": "fb4fcef2d959427b984ab461e7dea68c227b49d3b32466d966a8a3ff620f8391",
+      "sha256_git": "fb4fcef2d959427b984ab461e7dea68c227b49d3b32466d966a8a3ff620f8391",
+      "resultado": "bytes exactos"
+    },
+    {
+      "path": "soporte/cli/probe_scope_safe.py",
+      "sha256": "24e6328b563e11b6d953849b5dda0d41da4e3c4bf54925954910ffe8f4f040ae",
+      "sha256_git": "24e6328b563e11b6d953849b5dda0d41da4e3c4bf54925954910ffe8f4f040ae",
+      "resultado": "bytes exactos"
+    },
+    {
+      "path": "soporte/qa/prepare_database.py",
+      "sha256": "ebb546a03c35dd73ac86e4c3a65d31e0f6f5e259dda848d106fe87c9f49a6c52",
+      "sha256_git": "37fef289eb026c6088017bb6cad2db1ca262281c2d4a7694a9927626234b9601",
+      "resultado": "CRLF"
+    },
+    {
+      "path": "soporte/qa/qa_env.py",
+      "sha256": "214d993e928d6ea890783fa8c3a3603e0ad62a630c3c5a2f16d9c59f81b5ab23",
+      "sha256_git": "f307175fa55963192016a21c39dc8975f7cfe93460ef75ceff2c22bc3524786b",
+      "resultado": "CRLF"
+    },
+    {
+      "path": "soporte/qa/schema.sql",
+      "sha256": "3b04a217b382d2674fd459c5aaf307f833a41c69182d2a8a34fc81f69565e798",
+      "sha256_git": "58779281caeaf09f9a9d29878084d723e43e8b528ca67d154b1f26a80f85a337",
+      "resultado": "sin coincidencia"
+    },
+    {
+      "path": "soporte/qa/seed_closure.py",
+      "sha256": "855587445001706fc19785109d8d3813f5e29a87d4cba509f0b1b517326c612b",
+      "sha256_git": "855587445001706fc19785109d8d3813f5e29a87d4cba509f0b1b517326c612b",
+      "resultado": "bytes exactos"
+    },
+    {
+      "path": "soporte/qa/seed_tarifas.py",
+      "sha256": "bc029115c62b476d90b13f31d04b97d40c21ae0c5a62d5a508b6043163eaa554",
+      "sha256_git": "505dfae66f89ead3ac62e9fc01eb3f8c18639ed94a427237fdda598c38fe7feb",
+      "resultado": "CRLF"
+    },
+    {
+      "path": "soporte/qa/seed_v2.py",
+      "sha256": "e841de15be370f09a4cb9619020024bc0b20b5fa691ede0bb6ebc9db07abf199",
+      "sha256_git": "8287e3273e794ed19bc629c7d1b26ca93add248e10792a56083f143972e8abfc",
+      "resultado": "CRLF"
+    },
+    {
+      "path": "soporte/qa/serve_isolated.py",
+      "sha256": "5a8f0a631774a56609c94c11f3c3279d4f962ba6a244e0a57b3ec15038a98295",
+      "sha256_git": "98cad1f3883fa7e6502a8fee7c6219aff52dc145df8a068dc2a5d9243552cd84",
+      "resultado": "CRLF"
+    }
+  ]
+}

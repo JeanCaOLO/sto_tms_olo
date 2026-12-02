@@ -108,3 +108,10 @@ Liquidaciones USD125.50/VES246.75/CRC50000: PAS? retest UI independiente, Histor
 Mensaje reparto: RETEST DE ESTADOS PENDIENTE; MISSING conserva fallbackBASE y no representa requisitos faltantes, no modificarlo. Cierre formal: BLOQUEADO; motor p?blico NO APTO64 con5hallazgos a reconciliar (incluye autocoincidencia y archivos de test/local),tracker sin active-intent v?lido y firma humana pendiente. No recalcular motor ni conceder aprobaci?n humana AI-DLC.
 
 Se conserva la evidencia anterior y los fixtures consumidos, incluidos UPDATEleg?timoCRC/autoasignaci?n. La cadena heredada anular403 del reporteHTTP es incorrecta: no se ejecut? esa acci?n; la revisi?nautom?tica rechaz? el helperoriginal y se retir?. No reemitir/reliquidar/reenviar decisiones, no resume/limpieza ni8081. Sin despliegues o cambios compartidos.
+
+
+## Seguimiento del corrector — 2026-12-02T14:17:37.5855977-04:00
+
+- **Para el probador:** continuar solo el retest integrado de TMS-QA-006 / EXT-LIQ-03. [Guía de retest](CIERRE_2026-12-02/seguimiento-corrector/RETEST_DYLAN.md). El tercero TENDERING sin adjudicación produjo el bloqueo esperado en pruebas locales. El fixture nuevo se prepara en QA; conservar el MISSING original y los recorridos aprobados.
+- **QA Gate bloqueado:** la candidata P2 del corrector pasa cuatro regresiones. El motor continúa en NO APTO PARA QA, 64%, con R1/R3/R6/P3 abiertos. [Acta y responsables](CIERRE_2026-12-02/seguimiento-corrector/ACTA_CIERRE_QA.md).
+- **Evidencia:** verificar entrega Mobile desde cuenta autorizada y reconciliar el hash de schema.sql con el coordinador. [Comparación de hashes](CIERRE_2026-12-02/seguimiento-corrector/manifest-validado-tms.json). Firmas humanas e intent AI-DLC pendientes.
