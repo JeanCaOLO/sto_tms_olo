@@ -23,7 +23,7 @@ Pruebas finales: 1.821 pasadas y 12 omitidas de Vitest; antes del último ajuste
 
 - [Entrega de solicitudes automáticas y novedades](SOLICITUDES_AUTOMATICAS_Y_NOVEDADES_2026-11-12.md).
 - [Plan funcional vigente](PLAN_SOLICITUDES_Y_NOVEDADES_2026-11-12.md).
-- [Verificaciones portables](auditoria/2026-11-12/solicitudes-novedades-verificaciones.json).
+- [Verificaciones portables](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/solicitudes-novedades-verificaciones.json).
 - [Lista exacta de staging y commit sugerido](11-git-add-y-commit-sugerido.md).
 - Logs y capturas fuera de Git: `TMS/.test/integracion_2026-11-12/`.
 

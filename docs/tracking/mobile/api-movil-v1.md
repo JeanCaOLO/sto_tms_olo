@@ -65,7 +65,7 @@ Parada (`stops[]`): `id`, `guide_number`, `sequence`, `state` (`pending|delivere
 | `code` | Cuándo |
 |---|---|
 | `no_carrier` | El viaje no tiene transportista (ni en el chofer ni en el camión). |
-| `trip_in_progress` | El chofer ya tiene otro viaje sin terminar. |
+| `trip_in_progress` | El chofer ya tiene otro viaje activo con guías pendientes o mercancía recolectada pendiente de entrega. Una recolecta bloquea mientras su cantidad sea positiva y aún no tenga evento de entrega. |
 | — | Plan no confirmado · viaje ya no `pending` · sin paradas · sin tienda de origen para el país. |
 
 ## GPS y presencia

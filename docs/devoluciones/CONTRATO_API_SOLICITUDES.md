@@ -1,6 +1,6 @@
 # API de solicitudes de devolución — T04
 
-Implementación local, 2026-11-12. Requiere SQL 67, ya aplicada en sandbox con autorización puntual: [evidencia](auditoria/2026-11-12/t03-aurora-sql67.json). **Estas rutas nuevas no se han desplegado.** Publicación y configuración operativa siguen a cargo de Jean. Esta etapa no accedió a AWS ni a una BD externa.
+Implementación local, 2026-11-12. Requiere SQL 67, ya aplicada en sandbox con autorización puntual: [evidencia](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/t03-aurora-sql67.json). **Estas rutas nuevas no se han desplegado.** Publicación y configuración operativa siguen a cargo de Jean. Esta etapa no accedió a AWS ni a una BD externa.
 
 Se conserva el envelope `{data,error}`. Los errores tienen `data:null` y `error.message`; no encontrado o fuera del alcance devuelve el mismo 404. Falta de permiso de acción devuelve 403. Los identificadores de ruta y filtros de empresa deben ser UUID.
 
@@ -57,6 +57,8 @@ La identidad se deriva de organización, autor y clave (UUIDv5) usando la PK exi
 
 Sin clave se conserva el comportamiento anterior: no se garantiza que un segundo envío sea la misma solicitud. La pantalla T05 siempre envía su clave; los clientes anteriores deben actualizarse para obtener esa protección. Un cambio de empresa asignada no redirige solicitudes históricas ni habilita leerlas desde otra empresa.
 
+Si la cantidad acumulada supera el saldo del pedido, el servidor devuelve HTTP 409 con código `RETURN_BALANCE_EXCEEDED`. El formulario invalida el intento agotado por ese código y conserva el tratamiento e identidad de los demás conflictos 409.
+
 ## Decisiones y auditoría
 
 Se bloquea la solicitud autorizada con `FOR UPDATE OF r`, se actualiza condicionalmente solo desde `pendiente_asignacion` y se registra actor/fecha/motivo en la misma transacción. La bitácora explícita comparte conexión y transacción; si falla, la decisión revierte. Los triggers de auditoría existentes conservan su función.
@@ -85,7 +87,7 @@ Los archivos subidos se conservan en memoria por ID del archivo local para no re
 
 El detalle se consulta por ID autorizado sin reutilizar datos de otra selección. Fotos/videos se abren por ID persistido; sus URLs se retiran al vencer y se pueden renovar tras expiración/error. Una aprobación comercial se presenta separada de la recepción en almacén. No se registran recepciones ni se programa transporte desde esta pantalla.
 
-[Evidencia T05](auditoria/2026-11-12/t05-verificaciones.json): pruebas con API simulada, chequeo de tipos, build local y regresiones backend/SQL. No sustituye QA visual ni E2E real en staging, ni verifica permisos S3 de despliegue.
+[Evidencia T05](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/t05-verificaciones.json): pruebas con API simulada, chequeo de tipos, build local y regresiones backend/SQL. No sustituye QA visual ni E2E real en staging, ni verifica permisos S3 de despliegue.
 
 ## Bandeja Operador T06
 
@@ -99,8 +101,8 @@ Mientras se envía, se bloquean ambas decisiones. Ante resultado incierto se con
 
 Un 409 recarga detalle/bandeja y no presenta un éxito falso. Una respuesta confirmada anuncia la decisión registrada y actualiza detalle y listado; esto no significa mercancía recibida. La bitácora/actor/fecha provienen del backend existente.
 
-[Evidencia T06](auditoria/2026-11-12/t06-verificaciones.json): pruebas frontend/backend y PostgreSQL en memoria, TypeScript y build local. La revisión independiente detectó la pérdida del intento al cerrar el modal; se reprodujo con dos pruebas fallidas, se corrigió elevando su estado y ambas pasaron. La segunda revisión no halló regresiones importantes. Esta etapa no accedió a AWS ni a BD externa, no aplicó migraciones y no publicó código. T07/T08/T09 siguen pendientes.
+[Evidencia T06](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/t06-verificaciones.json): pruebas frontend/backend y PostgreSQL en memoria, TypeScript y build local. La revisión independiente detectó la pérdida del intento al cerrar el modal; se reprodujo con dos pruebas fallidas, se corrigió elevando su estado y ambas pasaron. La segunda revisión no halló regresiones importantes. Esta etapa no accedió a AWS ni a BD externa, no aplicó migraciones y no publicó código. T07/T08/T09 siguen pendientes.
 
 ## Evidencia histórica T04
 
-[Evidencia T04](auditoria/2026-11-12/t04-verificaciones.json). Tests HTTP con dobles de BD/S3, permisos, idempotencia, rechazo de IDs ajenos, rollback de auditoría y perdedor de actualización condicional. SQL real de scopes, paginación, decisión y UNIQUE ejecutado en PostgreSQL 18.6 en memoria con PGlite 0.5.16. Se conserva la suite de SQL 67. No se prueba concurrencia multiconexión ni IAM/RLS/configuración de Aurora con esta suite; eso queda para staging bajo el control de Jean. La revisión independiente fue estática y no reportó hallazgos en el alcance revisado.
+[Evidencia T04](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/t04-verificaciones.json). Tests HTTP con dobles de BD/S3, permisos, idempotencia, rechazo de IDs ajenos, rollback de auditoría y perdedor de actualización condicional. SQL real de scopes, paginación, decisión y UNIQUE ejecutado en PostgreSQL 18.6 en memoria con PGlite 0.5.16. Se conserva la suite de SQL 67. No se prueba concurrencia multiconexión ni IAM/RLS/configuración de Aurora con esta suite; eso queda para staging bajo el control de Jean. La revisión independiente fue estática y no reportó hallazgos en el alcance revisado.

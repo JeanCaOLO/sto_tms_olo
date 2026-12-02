@@ -1,6 +1,6 @@
 # Entrega a Jean: esquema de solicitudes y trazabilidad (T03)
 
-**Actualizacion posterior: SQL 67 aplicada en sandbox por autorizacion explicita del usuario tras dry run correcto.** Ver [evidencia](auditoria/2026-11-12/t03-aurora-sql67.json). No reejecutar por suposicion. Los pasos siguientes documentan la preparacion y el procedimiento reservado para otras ejecuciones; no autorizan nuevos cambios. No se desplegaron aplicaciones; T04/E2E siguen pendientes.
+**Actualizacion posterior: SQL 67 aplicada en sandbox por autorizacion explicita del usuario tras dry run correcto.** Ver [evidencia](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/t03-aurora-sql67.json). No reejecutar por suposicion. Los pasos siguientes documentan la preparacion y el procedimiento reservado para otras ejecuciones; no autorizan nuevos cambios. No se desplegaron aplicaciones; T04/E2E siguen pendientes.
 
 Preparado el 2026-11-12. **Al preparar esta entrega no se habia aplicado a Aurora; el estado posterior figura arriba. Otros cambios y despliegues siguen reservados a Jean.** Esta entrega prepara el esquema; la API de revisión (T04), las pantallas y la integración de Planificación siguen pendientes.
 
@@ -78,4 +78,4 @@ node --test tests/sql/67_roles_solicitudes_devolucion.test.mjs
 
 Por defecto usa ese módulo en Temp; `TMS_T03_PGLITE_MODULE` permite indicar otra ruta local del módulo. La prueba nunca toma esa variable como conexión de BD. Motor observado: **PostgreSQL 18.6, PGlite 0.5.16**; no equivale a verificar la versión/configuración de Aurora. Referencias del motor: [PGlite](https://pglite.dev/docs/) y [API](https://pglite.dev/docs/api).
 
-Resultados y límites: [evidencia T03](auditoria/2026-11-12/t03-verificaciones.json). RED confirmó ausencia de `decided_by`; GREEN comprueba compatibilidad, estados, integridad, idempotencia y rollback. No se realizaron llamadas a AWS ni conexiones a BD externa.
+Resultados y límites: [evidencia T03](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/t03-verificaciones.json). RED confirmó ausencia de `decided_by`; GREEN comprueba compatibilidad, estados, integridad, idempotencia y rollback. No se realizaron llamadas a AWS ni conexiones a BD externa.

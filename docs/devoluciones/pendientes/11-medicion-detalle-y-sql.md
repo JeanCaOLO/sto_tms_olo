@@ -18,7 +18,7 @@ Se ejecutó el serializador real `backend/admin/src/admin_returns.py:get_trip` c
 
 Las cinco llamadas son organización, viaje, devoluciones, secciones y formularios. La firma por fila es una llamada de función; **no equivale a una petición S3 por foto**. Los tiempos excluyen SQL, SDK real y red. La compresión de URL ficticias repetitivas no estima el tamaño comprimido real.
 
-Evidencia portable: [JSON sintético](../auditoria/2026-11-12/p2-detalle-sintetico.json). Script local reproducible: `TMS/.test/integracion_2026-11-12/medir_detalle_sintetico.py`.
+Evidencia portable: [JSON sintético](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/p2-detalle-sintetico.json). Script local reproducible: `TMS/.test/integracion_2026-11-12/medir_detalle_sintetico.py`.
 
 ## Consecuencia para AUD-08
 
