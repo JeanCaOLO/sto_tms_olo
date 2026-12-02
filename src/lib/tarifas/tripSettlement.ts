@@ -29,6 +29,8 @@ export interface TripCalculation {
   trip: TripRecord;
   /** Pedidos del viaje (una guía = un pedido) con su marca. Vacío si no se pudieron leer. */
   orders: TripOrder[];
+  /** Error de lectura: distingue un fallo de una lectura exitosa sin pedidos. */
+  ordersReadError?: string | null;
   /** Perfil de cálculo del transportista, o null si no tiene (se liquida con las reglas del país). */
   partyId: string | null;
   /** Campos a dibujar para lo variable: las variables PER_TRIP activas del perfil. */
@@ -149,8 +151,7 @@ export async function calculateTrip(
   const { rows: orders, failure } = await ordersRequest;
   const cargo: CargoSummary | null = failure ? null : cargoFromOrders(orders);
   const cargoWarning: string | null = failure
-    ? 'No se pudo leer la mercancía del viaje (pedidos de sus guías): no habrá margen de '
-      + `auditoría ni reparto por casa comercial. ${failure instanceof Error ? failure.message : ''}`.trim()
+    ? `No se pudo leer la mercancía del viaje (pedidos de sus guías): no habrá margen de auditoría ni reparto por casa comercial. ${failure instanceof Error ? failure.message : ''}`.trim()
     : null;
   const built = buildCalculateInput(catalog, context, {
     ...(cargo ? { cargo } : {}),
@@ -195,6 +196,7 @@ export async function calculateTrip(
     calculation: {
       trip,
       orders,
+      ordersReadError: cargoWarning,
       partyId,
       customVarFields: buildCustomVarFields(catalog.partyVariables),
       undeclaredVars: missingDeclaredVars(referencedVarKeys(rulesForParty(catalog, partyId)), catalog.partyVariables),

@@ -282,7 +282,8 @@ function ClientRequests({mode='full',company,onCreated,onBusyChange,onDraftChang
     } catch (err) {
       if(generation!==lifecycle.current)return;
       setFormError(err instanceof Error?err.message:'No se pudo enviar la solicitud.');
-      if(err instanceof RequestApiError&&[400,403,404,422].includes(err.status)){
+      if(err instanceof RequestApiError&&([400,403,404,422].includes(err.status)||
+        (err.status===409&&err.code==='RETURN_BALANCE_EXCEEDED'))){
         if(draftKey)drafts.delete(draftKey);
         attempt.current=null;uploaded.current.clear();setPendingConfirmation(false);
         if(err.status===403)void loadAssignment();

@@ -30,7 +30,7 @@ Con muchos camiones cerca (p. ej. todos en el GAM) y el mapa alejado, los ícono
 - Tracking **solo monitorea**: `POST /viajes/{id}/completar` y `/revisar` se eliminaron (detalle en [contrato-api-v2.md](./contrato-api-v2.md#retirado-en-v2)). `tracking_reviews` se conserva sin uso.
 - **El viaje se termina desde Planificación** (completar/cancelar, FR7). Tracking **lee** `plan_trips.status` (solo lectura) y muestra el viaje como completado/anulado, fuera de "Activos". No escribe en Planificación ni Planificación escribe en Tracking.
 - En la web, cerrar la última parada no cierra el viaje (queda "Sin paradas pendientes · se cierra desde Planificación").
-- **Cierre automático** con la última parada: implementado en la app del chofer (`backend/mobile/src/mobile_api/stops.py:116-123`). **Pendiente:** verificar su despliegue y sincronizar con Planificación y Liquidaciones (requiere acuerdo) — ver [pendientes-tunel.md](./pendientes-tunel.md#pendiente-cierre-automático-y-sincronización-entre-módulos).
+- **Cierre automático** con la última parada: implementado en la app del chofer (`backend/mobile/src/mobile_api/stops.py:116-123`). **Pendiente:** verificar su despliegue y sincronizar con Planificación y Liquidaciones (requiere acuerdo) — ver [pendientes de Tracking](./pendientes/README.md).
 
 ### Efecto en otros módulos
 Ninguno: Tracking solo agregó una **lectura** de `plan_trips` (un `LEFT JOIN`). No escribe en `plan_trips`, y Planificación quedó sin cambios.

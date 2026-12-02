@@ -46,6 +46,7 @@ export function getSettlementColumns(
     {
       key: 'number',
       header: 'Nro',
+      cellClassName: 'whitespace-nowrap',
       sortable: true,
       accessor: (s) => s.number,
       render: (s) => (
@@ -59,8 +60,8 @@ export function getSettlementColumns(
         </div>
       ),
     },
-    { key: 'trip', header: 'Viaje', sortable: true, accessor: (s) => s.tripNumber },
-    { key: 'date', header: 'Fecha', sortable: true, accessor: (s) => s.settlementDate },
+    { key: 'trip', header: 'Viaje', sortable: true, cellClassName: 'whitespace-nowrap', accessor: (s) => s.tripNumber },
+    { key: 'date', header: 'Fecha', sortable: true, cellClassName: 'whitespace-nowrap', accessor: (s) => s.settlementDate },
     {
       key: 'carrier',
       header: 'Transportista',
@@ -102,6 +103,7 @@ export function getSettlementColumns(
       accessor: (s) => s.status,
       render: (s) => (
         <select
+          aria-label={`Estado de ${s.number}`}
           value={s.status}
           onChange={(e) => onStatusChange(s, e.target.value as SettlementStatus)}
           disabled={!canEdit || !!s.supersededBy || ESTADOS_DESDE[s.status].length < 2}

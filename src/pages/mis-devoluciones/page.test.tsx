@@ -293,6 +293,18 @@ describe('Cliente T05',()=>{
   expect((screen.getByLabelText(/Código del artículo/) as HTMLInputElement).disabled).toBe(true);
   await act(async()=>{pending.resolve(created);});await screen.findByText(/Recibimos su solicitud/);
  });
+ it('permite corregir cantidad tras rechazo confirmado por saldo sin reintentar el contenido anterior',async()=>{
+  vi.mocked(api.createRequest).mockRejectedValueOnce(new api.RequestApiError(409,'Saldo insuficiente','RETURN_BALANCE_EXCEEDED')).mockResolvedValue(created);
+  await ready();fill();submit();await screen.findByText('Saldo insuficiente');
+  const quantity=await screen.findByLabelText(/Cantidad a devolver/) as HTMLInputElement;
+  await waitFor(()=>expect(quantity.disabled).toBe(false));
+  fireEvent.change(screen.getByLabelText(/Cantidad a devolver/),{target:{value:'1'}});
+  submit();await screen.findByText(/Recibimos su solicitud/);
+  const calls=vi.mocked(api.createRequest).mock.calls;
+  expect(calls).toHaveLength(2);
+  expect(calls[1][0][0].quantity).toBe(1);
+  expect(calls[1][1]).not.toBe(calls[0][1]);
+ });
  it.each([undefined,408,409,500])('conserva clave ante resultado incierto %s; nuevo envio cambia la clave',async(status)=>{
   vi.mocked(api.createRequest).mockRejectedValueOnce(status?new api.RequestApiError(status,'Tiempo agotado'):new Error('Tiempo agotado')).mockResolvedValue(created);
   await ready();fill();submit();await screen.findByText('Tiempo agotado');

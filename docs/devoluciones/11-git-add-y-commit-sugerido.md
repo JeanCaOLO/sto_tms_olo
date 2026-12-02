@@ -50,9 +50,9 @@ TRACKING_TMS no tiene cambios propios nuevos que agregar en esta continuacion. `
 - `docs/devoluciones/PLAN_SOLICITUDES_Y_NOVEDADES_2026-11-12.md`
 - `docs/devoluciones/PROXIMA_SESION_2026-11-12.md`
 - `docs/devoluciones/SOLICITUDES_AUTOMATICAS_Y_NOVEDADES_2026-11-12.md`
-- `docs/devoluciones/auditoria/2026-11-12/continuacion-verificaciones.json`
-- `docs/devoluciones/auditoria/2026-11-12/p2-detalle-sintetico.json`
-- `docs/devoluciones/auditoria/2026-11-12/solicitudes-novedades-verificaciones.json`
+- [auditoría histórica](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/continuacion-verificaciones.json)
+- [auditoría histórica](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/p2-detalle-sintetico.json)
+- [auditoría histórica](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/solicitudes-novedades-verificaciones.json)
 - `docs/devoluciones/pendientes/07-auditoria-rendimiento.md`
 - `docs/devoluciones/pendientes/08-pruebas-auditoria.md`
 - `docs/devoluciones/pendientes/09-dependencias-auditoria.md`

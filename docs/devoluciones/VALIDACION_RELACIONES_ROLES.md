@@ -8,7 +8,7 @@
 - Código vigente de solicitudes, usuarios, scopes, permisos y vínculo móvil guía/pedido.
 - Aurora sandbox de cuenta `758837481569`, región `us-east-2`: catálogos, claves foráneas y **conteos agregados**, en `BEGIN READ ONLY`, `transaction_read_only=on`, con ROLLBACK. No se extrajeron nombres, correos, identificadores de usuarios ni filas de negocio.
 - Túnel SSM temporal cerrado al terminar; no se insertaron datos de prueba.
-- [Evidencia saneada de esquema y conteos](auditoria/2026-11-12/relaciones-roles.json). Script local repetible: `.test/devoluciones/auditar-relaciones-roles.mjs`, requiere túnel y variables locales; no imprimir el archivo de entorno.
+- [Evidencia saneada de esquema y conteos](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/relaciones-roles.json). Script local repetible: `.test/devoluciones/auditar-relaciones-roles.mjs`, requiere túnel y variables locales; no imprimir el archivo de entorno.
 
 La fotografía de datos refleja únicamente este sandbox a esta fecha; no certifica otros ambientes ni impide que se agreguen registros incompatibles después. Los controles deben ejecutarse en cada petición.
 
@@ -99,6 +99,6 @@ No hace falta añadir una relación de empresa paralela a la actual para la opci
 
 ## Resultado T01 y siguiente tarea
 
-**Actualización posterior del 2026-11-12:** T02 ya fue ejecutado y verificado: backend 83, frontend 59, tipos sin errores y build correcto; [evidencia](auditoria/2026-11-12/t02-verificaciones.json). El siguiente párrafo conserva el cierre original de T01. La próxima tarea vigente es T03 en `.test/pendienteCodex.md`.
+**Actualización posterior del 2026-11-12:** T02 ya fue ejecutado y verificado: backend 83, frontend 59, tipos sin errores y build correcto; [evidencia](https://github.com/JeanCaOLO/sto_tms_olo/blob/3aa86378f7ec17d3923603f14bf5b7220c318859/docs/devoluciones/auditoria/2026-11-12/t02-verificaciones.json). El siguiente párrafo conserva el cierre original de T01. La próxima tarea vigente es T03 en `.test/pendienteCodex.md`.
 
 T01 queda **verificado técnicamente**, no como aceptación humana ni como funcionalidad implementada. La evidencia permite pasar a **T02: recuperar una base verificable** (503 sin bucket y configuración/dependencias del chequeo de tipos). Después se preparará el esquema y la API local con estas relaciones, sin tocar el despliegue ni datos de negocio reales.

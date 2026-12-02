@@ -1,6 +1,6 @@
 # Tracking — pendiente por implementar
 
-Todo lo de esta carpeta está **pendiente por implementar** (o por verificar). Cada archivo es una sola cosa, con qué falta, por qué y cómo hacerla. Los pendientes que requieren túnel o AWS siguen también en [`../pendientes-tunel.md`](../pendientes-tunel.md).
+Todo lo de esta carpeta está **pendiente por implementar** (o por verificar). Cada archivo es una sola cosa, con qué falta, por qué y cómo hacerla. Para verificar contra Aurora, consulta la [guía de conexión por SSM](../../guides/tunel-ssm-a-rds.md).
 
 > **Regla para todas las sesiones de Claude:** al alterar un módulo, lo que quede sin hacer y los planes posibles se anotan en `docs/{módulo}/pendientes/*.md` (un archivo por tema). Ver [`.claude/rules/pendientes-por-modulo.md`](../../../.claude/rules/pendientes-por-modulo.md).
 
@@ -19,3 +19,9 @@ Ya resueltos y quitados de aquí: modo mock de la vista del cliente y nota de la
 | 09 | [App del chofer: verificar la devolución contracamión](./09-app-devolucion-contracamion.md) | Pendiente por verificar |
 | 10 | [Auditoría de fricción de la app del chofer](./10-auditoria-friccion-app-chofer.md) | Parcial: rápidos hechos, resto pendiente por implementar |
 | 11 | [Permisos en cadena al primer uso: verificar en teléfono](./11-permisos-primer-uso-verificar.md) | Pendiente por verificar |
+
+## Verificación y datos pendientes
+
+- Verificar que el cierre móvil se refleje en Tracking, Planificación y Liquidaciones en el entorno desplegado. El flujo implementado está descrito en [Módulo Tracking](../MODULO_TRACKING.md).
+- Confirmar las coordenadas de la sede de Costa Rica con quien administra el catálogo. Validar también dónde se configuran las sedes por empresa antes de retirar las referencias de prueba.
+- Confirmar la política de retención de posiciones de Tracking con el responsable de datos.

@@ -11,6 +11,7 @@ export const tripColumns: DataTableColumn<TripRecord>[] = [
   {
     key: 'routeNumber',
     header: 'Viaje',
+    cellClassName: 'whitespace-nowrap',
     sortable: true,
     accessor: (t) => t.routeNumber,
     render: (t) => (
@@ -25,7 +26,7 @@ export const tripColumns: DataTableColumn<TripRecord>[] = [
       </span>
     ),
   },
-  { key: 'routeDate', header: 'Fecha', sortable: true, accessor: (t) => t.routeDate },
+  { key: 'routeDate', header: 'Fecha', sortable: true, cellClassName: 'whitespace-nowrap', accessor: (t) => t.routeDate },
   {
     key: 'progress',
     header: 'Avance',

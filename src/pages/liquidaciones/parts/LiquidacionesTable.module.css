@@ -1,0 +1,9 @@
+/* Adaptación local de DataTable: sus herramientas deben poder saltar de línea. */
+.table > div > div:first-child > div:last-child {
+  flex-wrap: wrap;
+}
+
+/* Conserva identificadores y fechas legibles; el scroll horizontal lo gestiona DataTable. */
+.table > div > div > table {
+  min-width: 48rem;
+}

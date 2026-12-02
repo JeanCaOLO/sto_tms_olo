@@ -173,6 +173,76 @@ def test_sin_permiso_del_modulo_es_403(api, caller_permissions):
     assert decide(app, {"action": "approve", "phaseId": "f1"})["statusCode"] == 403
 
 
+@pytest.mark.parametrize("action", ["approve", "reject"])
+@pytest.mark.parametrize("role", ["Liquidador", "Auditor"])
+@pytest.mark.parametrize("specific_user", [False, True])
+def test_dynamic_approver_can_decide_with_view_without_general_edit(api, caller_permissions, action, role, specific_user):
+    app, db = api(phases=[phase("f1", 1, "aprobada"),
+                         phase("f2", 2, role=role, user="app-user" if specific_user else None)])
+    as_role(caller_permissions, role, modules={"tarifas.proformas": ["view"]})
+    response = decide(app, {"action": action, "phaseId": "f2", "comment": "Revisión QA"})
+    assert response["statusCode"] == 200
+    assert body_of(response)["status"] == ("Aprobado" if action == "approve" else "Borrador")
+    assert db.tx_state == "commit"
+    assert not caller_permissions.value.can("tarifas.proformas", "edit")
+    assert any("tarifas_audit_log" in statement for statement, _ in db.tx_calls)
+    assert any("UPDATE tbl_tarifas_settlements" in statement for statement, _ in db.tx_calls)
+    if action == "reject":
+        assert any("INSERT INTO tbl_tarifas_proforma_claims" in statement for statement, _ in db.tx_calls)
+
+
+@pytest.mark.parametrize("action", ["annul", "skip", "resubmit", "appeal", "restart"])
+def test_phase_assignment_does_not_grant_management_actions(api, caller_permissions, action):
+    app, db = api(phases=[phase("f1", 1, role="Liquidador")])
+    as_role(caller_permissions, "Liquidador", modules={"tarifas.proformas": ["view"]})
+    assert decide(app, {"action": action, "phaseId": "f1", "comment": "QA"})["statusCode"] == 403
+    assert db.tx_calls == []
+
+
+@pytest.mark.parametrize("target", ["f1", "f2"])
+def test_view_only_does_not_bypass_assignee_or_turn(api, caller_permissions, target):
+    app, db = api()
+    as_role(caller_permissions, "Gerente", modules={"tarifas.proformas": ["view"]})
+    assert decide(app, {"action": "approve", "phaseId": target})["statusCode"] == 403
+    assert db.tx_calls == []
+
+
+def test_view_only_cannot_decide_for_another_specific_user(api, caller_permissions):
+    app, db = api(phases=[phase("f1", 1, user="other-user")])
+    as_role(caller_permissions, "Liquidador", modules={"tarifas.proformas": ["view"]})
+    assert decide(app, {"action": "approve", "phaseId": "f1"})["statusCode"] == 403
+    assert db.tx_calls == []
+
+
+@pytest.mark.parametrize("scope", ["country", "carrier"])
+def test_view_only_assignee_is_still_restricted_by_scope(api, caller_permissions, scope):
+    from dataclasses import replace
+    app, db = api(phases=[phase("f1", 1, role="Liquidador")])
+    as_role(caller_permissions, "Liquidador", modules={"tarifas.proformas": ["view"]})
+    values = {"all_countries": False, "country_ids": ("foreign-country",)} if scope == "country" else {"carrier_id": "foreign-carrier"}
+    caller_permissions.set(replace(caller_permissions.value, **values))
+    assert decide(app, {"action": "approve", "phaseId": "f1"})["statusCode"] == 404
+    assert db.tx_calls == []
+
+
+def test_view_only_assignment_is_rechecked_after_lock(api, caller_permissions, monkeypatch):
+    app, db = api(phases=[phase("f1", 1, role="Liquidador")])
+    as_role(caller_permissions, "Liquidador", modules={"tarifas.proformas": ["view"]})
+    original = db.query
+
+    def changed_assignment(statement, params=()):
+        if "FOR UPDATE" in statement:
+            db.phases = [phase("f1", 1, role="Auditor")]
+        return original(statement, params)
+
+    monkeypatch.setattr(pg, "query", changed_assignment)
+    monkeypatch.setattr(db, "query", changed_assignment)
+    response = decide(app, {"action": "approve", "phaseId": "f1"})
+    assert response["statusCode"] == 403
+    assert db.tx_state == "rollback"
+    assert not any(statement.startswith("UPDATE") for statement, _ in db.tx_calls)
+
+
 def test_reenviar_solo_tras_un_rechazo(api, caller_permissions):
     app, db = api(phases=[phase("f1", 1, "rechazada"), phase("f2", 2, "pendiente", role="Gerente")])
     as_role(caller_permissions, "Jefe")

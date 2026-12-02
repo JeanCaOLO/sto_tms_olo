@@ -33,6 +33,15 @@ export function CalculationSidebar({
 }: Props) {
   // Siempre arranca apagado; no se persiste.
   const [verMargen, setVerMargen] = useState(false);
+  const allocationMessage = pending
+    ? 'Cargando cálculo y reparto por casa comercial…'
+    : calculation?.ordersReadError
+      ? 'No se pudieron leer los pedidos del viaje: el reparto no está disponible. Vuelve a cargar el cálculo.'
+      : calculation && calculation.orders.length === 0
+        ? 'El viaje no tiene pedidos cargados: no se puede repartir por casa comercial.'
+        : blocking.length > 0
+          ? 'El reparto no está disponible: revisa los requisitos indicados para calcular el viaje.'
+          : undefined;
   return (
     <div className={simple ? '' : 'lg:sticky lg:top-20'}>
       <div className="space-y-3">
@@ -75,7 +84,10 @@ export function CalculationSidebar({
           </div>
         )}
 
-        {calculation && effectiveResult && <AllocationBlock allocation={effectiveResult.allocation} />}
+        <AllocationBlock
+          allocation={pending ? null : effectiveResult?.allocation ?? null}
+          unavailableMessage={allocationMessage}
+        />
 
         {calculation && totals && !simple && (
           <>

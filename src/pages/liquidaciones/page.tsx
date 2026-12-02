@@ -2,13 +2,11 @@
 // El liquidador consume los viajes COMPLETADOS de guía de despacho.
 
 import { useMemo, useState } from 'react';
-import Card from '../../components/base/Card';
 import TabBar from '../../components/base/TabBar';
 import { tabPanelProps } from '../../components/base/tabPanelProps';
 import Button from '../../components/base/Button';
 import Input from '../../components/base/Input';
 import DataTable from '../../components/base/DataTable';
-import StatCard from '../../components/feature/StatCard';
 import CountryScopeBar from '../../components/feature/CountryScopeBar';
 import LiquidarViajeModal from './components/LiquidarViajeModal';
 import DetalleLiquidacionModal from './components/DetalleLiquidacionModal';
@@ -25,6 +23,7 @@ import { PedidosEmitidos } from './parts/PedidosEmitidos';
 import { LoadMoreBar, TruncatedNotice } from './parts/ListNotices';
 import { ALCANCES, getTabClass } from './parts/pageHelpers';
 import type { SettlementRecord, TripRecord } from '../../lib/tarifas/types';
+import styles from './parts/LiquidacionesTable.module.css';
 
 export default function LiquidacionesPage() {
   const { country: activeCountry, countryId, problem, selectedName, loading: loadingCountries } = useActiveCountry();
@@ -64,28 +63,30 @@ export default function LiquidacionesPage() {
     : getSettlementColumns(numeroDe, canEdit, changeStatus);
 
   return (
-    <div className="p-6 space-y-6">
-      <PageHeader puedeConfigurar={puedeConfigurar} extendida={extendida} onChange={setExtendida} />
+    <div className="min-w-0 p-4 sm:p-6 space-y-5">
+      <PageHeader
+        puedeConfigurar={puedeConfigurar}
+        extendida={extendida}
+        onChange={setExtendida}
+        scope={activeCountry && (
+          <p className="mt-1 text-sm text-slate-600" aria-label="Ámbito de liquidaciones">
+            {activeCountry.name} · {moneda}
+          </p>
+        )}
+      />
 
-      <CountryScopeBar country={activeCountry} problem={problem} selectedName={selectedName} loading={loadingCountries} />
+      {problem && <CountryScopeBar country={activeCountry} problem={problem} selectedName={selectedName} loading={loadingCountries} />}
 
-      {tripsRecortados && <TruncatedNotice />}
+      {tab === 'trips' && tripsRecortados && <TruncatedNotice />}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatCard title="Listos" value={String(listos.length)} icon="ri-route-line" color="teal" />
-        <StatCard title="Incompletos" value={String(incompletos.length)} icon="ri-error-warning-line" color="amber" />
-        <StatCard title={siguiente ? 'Total liquidado (cargadas)' : 'Total liquidado'} value={kpis.total} icon="ri-money-dollar-circle-line" color="emerald" />
-        <StatCard title={siguiente ? 'Sin aprobar (cargadas)' : 'Sin aprobar'} value={kpis.pendiente} icon="ri-time-line" color="amber" />
-      </div>
-
-      <Card>
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+      <section aria-label="Consulta de liquidaciones" className="min-w-0 space-y-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <TabBar<'trips' | 'history'>
             tabs={[{ key: 'trips', label: 'Por Liquidar' }, { key: 'history', label: 'Historial' }]}
             value={tab}
@@ -95,84 +96,96 @@ export default function LiquidacionesPage() {
             className="flex border-b border-slate-200"
             tabClassName={getTabClass}
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid w-full min-w-0 grid-cols-2 gap-3 lg:w-auto">
             <Input label="Desde" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             <Input label="Hasta" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
         </div>
 
         <div {...tabPanelProps('liquidaciones', tab)}>
-        {tab === 'trips' && (
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            {ALCANCES.map((a) => (
-              <button
-                key={a.value}
-                type="button"
-                aria-pressed={alcance === a.value}
-                title={a.hint}
-                onClick={() => setAlcance(a.value)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-full border cursor-pointer transition-colors ${
-                  alcance === a.value
-                    ? 'bg-teal-600 text-white border-teal-600'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-teal-300'}`}
-              >
-                {a.label}
-                <span className="ml-1.5 opacity-80">
-                  {a.value === 'ready' ? listos.length : a.value === 'incomplete' ? incompletos.length : trips.length}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
+          {tab === 'trips' && (
+            <div role="group" aria-label="Viajes por estado" className="flex flex-wrap items-center gap-1 mb-3">
+              {ALCANCES.map((a) => (
+                <button
+                  key={a.value}
+                  type="button"
+                  aria-pressed={alcance === a.value}
+                  title={a.hint}
+                  onClick={() => setAlcance(a.value)}
+                  className={`min-h-10 px-3 py-2 text-sm font-medium rounded-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+                    alcance === a.value
+                      ? 'bg-teal-50 text-teal-800'
+                      : 'text-slate-600 hover:bg-slate-100'}`}
+                >
+                  {a.label}{' '}
+                  <span className="ml-2 tabular-nums">
+                    {a.value === 'ready' ? listos.length : a.value === 'incomplete' ? incompletos.length : trips.length}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
 
-        {tab === 'trips' ? (
-          <TripsTable
-            trips={visibles}
-            loading={loadingTrips}
-            extendida={extendida}
-            canCreate={canCreate}
-            currency={moneda}
-            prefetchProps={prefetchProps}
-            onLiquidar={(t) => setModal({ trip: t, settlement: null })}
-            onLiquidarLote={setLote}
-          />
-        ) : (
-          <div className="space-y-3">
-          <DataTable
-            maxVisibleRows={5}
-            data={settlements}
-            columns={settlementCols}
-            getRowId={(s) => s.id} selectedRowId={emitida}
-            loading={loadingSettlements}
-            columnsKey={`liquidaciones.historial.${extendida ? 'extendida' : 'simple'}`}
-            renderExpanded={(s) => <PedidosEmitidos orders={s.orders} currency={s.currency} />}
-            searchPlaceholder="Buscar por LIQ-, viaje o transportista"
-            exportFileName="liquidaciones_historial"
-            emptyMessage="No hay liquidaciones emitidas"
-            pageSize={25}
-            actions={(s) => (
-              <div className="flex items-center justify-end gap-1">
-                <Button variant="ghost" size="sm" onClick={() => void openFull(s, setDetalle)} title="Ver el desglose">
-                  <i className="ri-eye-line" />
-                </Button>
-                {canEdit && !s.supersededBy && s.status !== 'Anulado' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void openFull(s, (full) => setModal({ trip: null, settlement: full }))}
-                    title="Re-liquidar el viaje"
-                  >
-                    <i className="ri-refresh-line" />
-                  </Button>
+          {tab === 'trips' ? (
+            <TripsTable
+              trips={visibles}
+              loading={loadingTrips}
+              extendida={extendida}
+              canCreate={canCreate}
+              currency={moneda}
+              prefetchProps={prefetchProps}
+              onLiquidar={(t) => setModal({ trip: t, settlement: null })}
+              onLiquidarLote={setLote}
+            />
+          ) : (
+            <div className={`space-y-3 ${styles.table}`}>
+              <dl className="flex flex-wrap gap-x-8 gap-y-3 py-1">
+                <div>
+                  <dt className="text-xs text-slate-600">{siguiente ? 'Total liquidado (cargadas)' : 'Total liquidado'}</dt>
+                  <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{kpis.total}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-600">{siguiente ? 'Sin aprobar (cargadas)' : 'Sin aprobar'}</dt>
+                  <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{kpis.pendiente}</dd>
+                </div>
+              </dl>
+              <DataTable
+                key={extendida ? 'extendida' : 'simple'}
+                maxVisibleRows={8}
+                data={settlements}
+                columns={settlementCols}
+                getRowId={(s) => s.id} selectedRowId={emitida}
+                loading={loadingSettlements}
+                columnsKey={`liquidaciones.historial.${extendida ? 'extendida' : 'simple'}`}
+                renderExpanded={(s) => <PedidosEmitidos orders={s.orders} currency={s.currency} />}
+                searchPlaceholder="Buscar por LIQ-, viaje o transportista"
+                exportFileName="liquidaciones_historial"
+                emptyMessage="No hay liquidaciones emitidas"
+                pageSize={25}
+                actions={(s) => (
+                  <div className="flex items-center justify-end gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => void openFull(s, setDetalle)} title="Ver el desglose" aria-label="Ver el desglose">
+                      <i className="ri-eye-line" />
+                    </Button>
+                    {canEdit && !s.supersededBy && s.status !== 'Anulado' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void openFull(s, (full) => setModal({ trip: null, settlement: full }))}
+                        title="Re-liquidar el viaje"
+                        aria-label="Re-liquidar el viaje"
+                      >
+                        <i className="ri-refresh-line" />
+                      </Button>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
-          />
-          {siguiente && <LoadMoreBar shown={settlements.length} loading={cargandoMas} onLoadMore={() => void loadMore()} />}
-          </div>
-        )}
+              />
+              {siguiente && <LoadMoreBar shown={settlements.length} loading={cargandoMas} onLoadMore={() => void loadMore()} />}
+            </div>
+          )}
         </div>
-      </Card>
+      </section>
 
       <LiquidarViajeModal
         isOpen={!!modal}
