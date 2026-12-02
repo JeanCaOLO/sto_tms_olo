@@ -126,3 +126,9 @@ Carriles nuevos QA-REPARTO-20261202-9AE27FF2: TENDERING 55572b76-4537-4e01-a267-
 Mobile verificado desde cuenta autorizada: entrega 5f5c4c7ea37518e4a121ac48c2ebea4420140508; PR #7 abierto en borrador, base main, head 8d61f8a9e460fb5fe761c5b24ed0972e89bd963a, sin merge. Cuatro documentos de cierre y manifiesto devueltos por blob. Fuente schema.sql SHA256 3b04a217? y blob 58779281?: igualdad exacta al normalizar los 548 CRLF de la fuente; ninguna diferencia textual adicional, sin ejecutar SQL ni modificar el esquema. Evidencia en schema-comparison.json.
 
 QA Gate contin?a bloqueado conforme al acta recibida: NO APTO 64%, R1/R3/R6/P3 abiertos, candidata P2 por revisar; intent/trazabilidad y firmas humanas pendientes. No se recalcul? certificaci?n ni se modific? tracker/cursor. El otro corrector debe reconciliar estos resultados mediante una entrega adicional y conservar sus originales.
+
+
+## Reconciliación del corrector — 2026-12-02T15:34:52.7461109-04:00
+
+- TMS-QA-006 / EXT-LIQ-03 pasó el retest técnico independiente en 28be5a15, sin emisiones. Mobile y schema.sql quedan conciliados. [Evidencia y alcance](RECONCILIACION_RETEST_REPARTO_2026-12-02.md).
+- QA Gate bloqueado por certificación y trazabilidad. Aceptación humana pendiente. Los fixtures y el paquete del probador quedan conservados.
