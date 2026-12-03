@@ -33,3 +33,16 @@
 - Los 26 quedaron DISP/DISP y todos tienen coordenadas del maestro: `020101328` (13), `010201149` (7) y
   `010201153` (6).
 - En eFlow no se escribió nada.
+
+## Prueba del ciclo hasta antes de liberar (y vuelta atrás)
+- Planificación del 2026-12-04: 2 viajes (`20261204-0109-001` con 13 pedidos y 2 clientes,
+  `20261204-0109-002` con 13 pedidos y 1 cliente).
+- `AsignarNumeroViajeWMH`: 26 con `ERROR_PROCESAMIENTO` (conocido); el plan siguió.
+- OMS (solo las pasadas de priorizar y sincronizar, con `OMS_SOURCE=live`): 26 priorizados con prioridad 1,
+  enviada a eFlow con `CambiarPrioridadExpedicion` y leída de vuelta con el GET. No se liberó nada.
+- Hallazgo: `C33-00000100-O` apareció en `GENE` en eFlow sin que el TMS lo liberara (en Aurora sigue sin
+  `oms_processed_at`). Lo liberó alguien por fuera del TMS.
+- Riesgo: hay un barrido del OMS desplegado que corre sobre esta Aurora y habría liberado los 26 en Aurora.
+- Vuelta atrás: se borró el plan del 4-dic con `viajes_liberados.borrar_no_liberado`, se quitó la
+  priorización en Aurora (prioridad 5, sin corrida) y se devolvió la prioridad 5 en eFlow (26 ok, verificado
+  con el GET). Los 26 quedan en la bandeja con fecha 4-dic, sin plan.
