@@ -52,3 +52,14 @@
   El filtro vuelve a ser solo de hoy en adelante.
 - La carga de los 26 pedidos `C33-*` fue una corrida única desde un script local (no versionado) con la
   fecha movida en Aurora; no depende del código del repo.
+
+## Prueba del ciclo completo con liberación (03-dic, mediodía)
+- `C33-00000100-O` se dejó en `GENE` en Aurora, igual que en eFlow (lo liberaron por fuera del TMS), para que
+  no se planificara.
+- Planificación del 2026-12-04: 2 viajes, `20261204-0109-001` (13 pedidos) y `20261204-0109-002` (12).
+  `AsignarNumeroViajeWMH`: 25 con `ERROR_PROCESAMIENTO` (conocido).
+- OMS (mismo flujo que la acción "Liberar pedido", corrida `oms-2026-12-03-154929`): 25 priorizados y
+  liberados, 0 pendientes. En Aurora quedan con prioridad 0, `GENE`, `handoff_status = completado`.
+- eFlow (leído por el API): liberados a las 11:50 (hora CR); a las 11:55 había 8 en `GENE` y 17 en `SOAC`, y a
+  las 12:08 los 25 estaban en `GENE` con prioridad 0. eFlow los pasa en tandas de unos 4 cada 3–4 minutos:
+  el lote completo tardó unos 18 minutos.
