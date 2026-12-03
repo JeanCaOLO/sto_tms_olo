@@ -231,11 +231,3 @@ def test_ingest_lee_la_cola_del_api_con_la_forma_del_sql(api, monkeypatch):
     f = filas[0]
     assert f["FECHA"] == "2999-01-01" and f["TPEXES"] == "DISP" and f["PESOPEDIDO_TOTAL"] is None
     assert f["IDCLIENTE"] == "CLI-1" and f["OBSERVACIONES"] == "Entrega matutina"
-
-
-def test_ingest_acepta_vencidos_solo_con_la_perilla(api, monkeypatch):
-    hoy = date.today().toordinal()
-    api.expediciones = [_exp(1, date.fromordinal(hoy - 1).isoformat()), _exp(2, date.fromordinal(hoy - 5).isoformat())]
-    assert ingest._eflow_api_disp_disp(500) == []
-    monkeypatch.setenv("EFLOW_API_DIAS_VENCIDOS", "2")
-    assert [f["IDEXPEDICION"] for f in ingest._eflow_api_disp_disp(500)] == ["EXP-1"]

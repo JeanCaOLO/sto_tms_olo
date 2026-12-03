@@ -57,19 +57,15 @@ def _eflow_api_disp_disp(limite: int) -> list[dict]:
 
     El API filtra por rango de fechas: se pide una ventana ancha (EFLOW_API_DIAS_ATRAS /
     EFLOW_API_DIAS_ADELANTE, 30 por defecto) y se aplican aquí las mismas reglas que el SQL:
-    sin viaje asignado y fecha planificada de hoy en adelante.
-    EFLOW_API_DIAS_VENCIDOS (0 por defecto) acepta también los de hasta N días atrás: solo para
-    pruebas con pedidos inyectados en QA con fecha ya pasada."""
+    sin viaje asignado y fecha planificada de hoy en adelante."""
     hoy = date.today()
-    # ponytail: perilla de prueba; la regla real para pedidos vencidos la decide negocio.
-    desde = (hoy - timedelta(days=int(os.environ.get("EFLOW_API_DIAS_VENCIDOS", "0")))).isoformat()
     atras = int(os.environ.get("EFLOW_API_DIAS_ATRAS", "30"))
     adelante = int(os.environ.get("EFLOW_API_DIAS_ADELANTE", "30"))
     items = eflow_api.obtener_expediciones(hoy - timedelta(days=atras), hoy + timedelta(days=adelante), "DISP", "DISP")
     filas = []
     for it in items:
         fecha = str(it.get("fechaExpedicionPlanificada") or "")[:10]
-        if not fecha or fecha < desde or it.get("numeroViajeWmh") is not None:
+        if not fecha or fecha < hoy.isoformat() or it.get("numeroViajeWmh") is not None:
             continue
         filas.append({
             "IDCOMPANIA": it["idCompania"], "IDALMACEN": it["idAlmacen"], "IDSUCURSAL": it["idSucursal"],

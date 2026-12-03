@@ -46,3 +46,9 @@
 - Vuelta atrás: se borró el plan del 4-dic con `viajes_liberados.borrar_no_liberado`, se quitó la
   priorización en Aurora (prioridad 5, sin corrida) y se devolvió la prioridad 5 en eFlow (26 ok, verificado
   con el GET). Los 26 quedan en la bandeja con fecha 4-dic, sin plan.
+
+## Se quita `EFLOW_API_DIAS_VENCIDOS`
+- Se decidió no dejar la variable en el código: se elimina de `ingest_orders`, `.env.example` y su prueba.
+  El filtro vuelve a ser solo de hoy en adelante.
+- La carga de los 26 pedidos `C33-*` fue una corrida única desde un script local (no versionado) con la
+  fecha movida en Aurora; no depende del código del repo.
