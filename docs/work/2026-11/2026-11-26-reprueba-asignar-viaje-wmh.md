@@ -27,3 +27,15 @@ Ninguno nuevo. Confirma lo que ya estaba registrado el 23-nov.
 
 - `5600001759-002` quedó en QA con el viaje `8213`. El API no permite quitarlo, así que si molesta hay que pedírselo a ePRAC.
 - Sigue abierta la pregunta a ePRAC: ¿hay que seguir enviando el número de viaje? Es el punto B1 de `docs/wms-eflow/solicitud-eprac-api-v1-faltantes.md`.
+
+## Reprueba 2026-12-07 (límite exacto)
+
+Sobre `VAS001031-M`, por el API:
+
+- ✅ Pasan 1, 3, 7, 100, 2026, 5000 y 8213.
+- ❌ Fallan con `ERROR_PROCESAMIENTO` 8214, 8300, 8500, 9000, 9500, 9999, 10000, 32767, 32768, 65535, 99999,
+  100000, 900018 y 202612070109001.
+
+El corte está justo en 8213 (por lo visto, los viajes de WMH van del 1 al 8213; no se puede verificar sin SQL). No es por el tamaño del número: el endpoint
+solo acepta viajes que ya existen en WMH. Los números de viaje del TMS (`AAAAMMDD…`) nunca existen ahí. El pedido
+quedó con el viaje 2026.
