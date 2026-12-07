@@ -39,3 +39,8 @@ Sobre `VAS001031-M`, por el API:
 El corte está justo en 8213 (por lo visto, los viajes de WMH van del 1 al 8213; no se puede verificar sin SQL). No es por el tamaño del número: el endpoint
 solo acepta viajes que ya existen en WMH. Los números de viaje del TMS (`AAAAMMDD…`) nunca existen ahí. El pedido
 quedó con el viaje 2026.
+
+Cruce por el API (solo lectura, sin SQL): de 5.364 pedidos de QA (2025–2026, todas las situaciones), 3.432 tienen
+viaje y hay 1.779 viajes distintos, del 967 al 8213. Ninguno pasa de 8213. Los últimos que asignó eFlow son de
+mediados de julio de 2026 (8212, del 14-jul). El 8213 solo aparece en `5600001759-002`, que se lo pusimos nosotros.
+Esto cuadra con el corte 8213/8214: WMH QA dejó de crear viajes en julio y el endpoint solo acepta los que ya existen.
