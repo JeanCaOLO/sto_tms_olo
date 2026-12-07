@@ -6,9 +6,8 @@ import StatCard from '../../components/feature/StatCard';
 import DataTable, { type DataTableColumn } from '../../components/base/DataTable';
 import GuideDetailModal from './components/GuideDetailModal';
 import { ESTADOS, planesToGuias, type Guia } from './guia-model';
-import { useAuth } from '../../hooks/useAuth';
 import { usePlanesList } from '../planificacion/use-planes-list';
-import { useCatalogos } from '../planificacion/use-catalogos';
+import { useConductoresNombre } from './use-conductores-nombre';
 import { useZonasNombre } from '../planificacion/use-zonas-nombre';
 import type { PlanStatus } from '../planificacion/planes-types';
 
@@ -16,20 +15,13 @@ import type { PlanStatus } from '../planificacion/planes-types';
 // confirmados/completados (ver guia-model.ts). Filtro por estado + fechas;
 // abrir una guía muestra sus paradas (con artículos) y permite imprimir.
 export default function GuiasPage() {
-  const { appUser } = useAuth();
   const { planes, cargando } = usePlanesList();
-  const { conductores, error: catalogosError } = useCatalogos(appUser);
+  const { conductorNombre, error: catalogosError } = useConductoresNombre();
   const { nombreDe } = useZonasNombre();
   const [filtro, setFiltro] = useState<'all' | 'confirmed' | 'completed'>('all');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [detalle, setDetalle] = useState<Guia | null>(null);
-
-  const conductorNombre = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const c of conductores) m.set(c.id, c.full_name);
-    return m;
-  }, [conductores]);
 
   const guias = useMemo(
     () => planesToGuias(planes, nombreDe, conductorNombre),
