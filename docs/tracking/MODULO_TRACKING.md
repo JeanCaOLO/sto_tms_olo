@@ -6,7 +6,7 @@
 > se marca **no verificado**. No se consultó la BD Aurora: los estados de migraciones se toman de los documentos del
 > repo y de su verificación declarada, y deben reconfirmarse con Intelix.
 > Documentos complementarios (no duplicados aquí): [contrato-api-v2.md](./contrato-api-v2.md) (contrato de endpoints),
-> [decisiones.md](./decisiones.md), [modo-mock.md](./modo-mock.md), [pendientes-tunel.md](./pendientes-tunel.md),
+> [decisiones.md](./decisiones.md), [modo-mock.md](./modo-mock.md),
 > [alternativas-mapas.md](./alternativas-mapas.md), [pendientes/README.md](./pendientes/README.md).
 > Módulo relacionado: [Devoluciones](../devoluciones/pendientes/README.md) (la devolución del chofer llega allí).
 
@@ -216,7 +216,7 @@ posición está a menos de 75 m de las anteriores, con ventana de 60 min, excluy
 
 `origin_coords` aplica el orden: sede fija por empresa (`CUSTOMER_ORIGINS`: FEBECA, SILLACA, BEVAL) > coordenadas de
 la tienda de origen > sede fija del país (`COUNTRY_ORIGINS`: CR). **Estas sedes son de prueba**, hardcodeadas en
-código (comentario `:140-142` y pendiente en [pendientes-tunel.md](./pendientes-tunel.md)). Se usan para detectar la
+código (comentario `:140-142`). Se usan para detectar la
 salida de la sede (> 300 m, `DEPARTURE_RADIUS_M`, `:138`) y para la fase `por_salir` / `en_ruta`.
 
 Fase (`_viaje`, `app.py:257-261`): `en_ruta` si `routes.departed_at` existe, si hay paradas cerradas, o si la última
@@ -472,12 +472,9 @@ Consecuencia: el cierre depende de que el chofer use la **app**. Si la última p
 el viaje queda "Sin paradas pendientes" hasta que Planificación lo complete (que no tiene handler verificado en este repo).
 Ver §10.
 
-### 6.5 Lo que el pendiente documenta vs. el código
+### 6.5 Verificación del cierre entre módulos
 
-[pendientes-tunel.md](./pendientes-tunel.md) lista como pendiente el "cierre automático y sincronización entre
-módulos". El código del móvil ya lo implementa (`CLOSE_ROUTE_SQL`/`CLOSE_PLAN_TRIP_SQL`, `stops.py`). Lo que sigue
-**sin verificar** es que esté desplegado y aplicado en Aurora, y la sincronización de Planificación. Se debe
-actualizar el pendiente.
+El backend móvil implementa el cierre en `CLOSE_ROUTE_SQL` y `CLOSE_PLAN_TRIP_SQL` (`stops.py`). La verificación del despliegue y la sincronización entre módulos se registran en [pendientes de Tracking](./pendientes/README.md).
 
 ---
 

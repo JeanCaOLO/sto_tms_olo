@@ -116,5 +116,8 @@ def test_origin_and_balance_rejections(app, db, monkeypatch, caller_permissions,
     monkeypatch.setattr(db, 'query', query)
     monkeypatch.setattr(pg, 'query', query)
     entries = [item(order_item_id=UUID_B)] if mode == 'manual' else [item(),item()]
-    assert post(app, {'items': entries})['statusCode'] == status
+    response = post(app, {'items': entries})
+    assert response['statusCode'] == status
+    if mode == 'balance':
+        assert body_of(response)['error']['code'] == 'RETURN_BALANCE_EXCEEDED'
     assert not any(s.lstrip().startswith('INSERT') for s, _ in db.calls)

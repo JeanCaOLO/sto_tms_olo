@@ -166,6 +166,12 @@ libre" armado a mano. No emite nada.
 
 ---
 
+### Decisiones y saldos de Proformas
+
+Quien tiene acceso de lectura a Proformas puede aprobar o rechazar una fase si es su turno y la fase está asignada a su rol o usuario. La operación valida el país y la empresa de la proforma. Los permisos de gestión del módulo siguen rigiendo la edición general y las demás acciones.
+
+Las vistas de saldo de Liquidaciones y Proformas muestran un importe en la moneda operativa del país, sin conversiones. Para Venezuela se usa USD. El historial conserva la moneda de cada operación.
+
 ## 6. Cómo ponerlo a funcionar
 
 En un build desplegado el módulo siempre lee y escribe Aurora a través de `backend/tarifas`: no hay variable de entorno para cambiar la fuente. Hay dos formas de tener ese backend (A y B) y, solo para desarrollo, un modo mock sin backend (C):
@@ -191,7 +197,7 @@ Es el modo para probar con datos reales sin desplegar nada.
 
 ### Modo C — Mock sin túnel (solo desarrollo)
 
-Para trabajar el frontend y su CRUD cuando no hay túnel a Aurora. Es el mismo frontend de los otros modos; solo cambia de dónde salen los datos. Contexto completo y lista de lo que falta probar con backend: [`cambios_hechos_para_probar_backend/`](cambios_hechos_para_probar_backend/README.md).
+Para trabajar el frontend y su CRUD cuando no hay túnel a Aurora. Es el mismo frontend de los otros modos; solo cambia de dónde salen los datos.
 
 1. **`.env.local`:** `VITE_MOCK_AUTH=true`. El mock exige además `import.meta.env.DEV`, así que nunca queda activo en un build desplegado (verificado: ni la semilla demo ni el backend simulado aparecen en el JavaScript de `vite build`).
 2. **Front:** `npm run dev` e iniciar sesión con cualquier credencial (el login real falla sin backend y entra el usuario mock). El mock no conserva la sesión al recargar la página: hay que volver a entrar.

@@ -147,6 +147,8 @@ Incluye, entre otros: `number`, `trip_id`, `trip_number`, `settlement_date` (fec
 - Sin lógica de costos para la flota del viaje, o ninguna regla aplicada a un tercero → `catalog-error` con enlace para configurarla (no se inventa un total).
 - Contrato **vencido**: avisa, **no bloquea**.
 
+El reparto informa por separado que el cálculo está cargando, que falló la lectura de pedidos, que la lectura terminó sin pedidos o que falta un requisito del cálculo. La falta de pedidos o un error al leer mercancía no bloquean por sí solos la emisión. Cuando existe un requisito bloqueante, como un viaje de tendering sin adjudicación, se muestra la causa y se impide emitir.
+
 ### 5.2 Margen (auditoría)
 
 `margen = valor de la mercancía − gastos`, `pct = margen / valor`. Estados `OK / WARN / CRITICAL / LOSS` según la política. **No bloquea, no cambia lo que se paga**; sin valor de mercancía no se inventa (`basis = NONE`).

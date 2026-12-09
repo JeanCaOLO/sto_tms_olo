@@ -248,6 +248,29 @@ def test_signed_photo_url_ignores_foreign_keys_and_a_missing_bucket(monkeypatch)
     assert admin_media.signed_photo_url("../secreto.jpg") is None and admin_media.signed_photo_url(None) is None
 
 
+def test_signed_photo_url_uses_configured_bucket_and_recovers_from_signing_failure(monkeypatch):
+    import admin_media
+    key = 'pedidos/PED-1/11111111-1111-4111-8111-111111111111/photo_return-22222222-2222-4222-8222-222222222222.jpg'
+    monkeypatch.setenv('MOBILE_EVIDENCE_BUCKET', 'evidence-test')
+    calls = []
+
+    class S3:
+        def generate_presigned_url(self, operation, **kwargs):
+            calls.append((operation, kwargs))
+            return 'https://evidence.invalid/signed'
+
+    monkeypatch.setattr(admin_media, '_client', lambda: S3())
+    assert admin_media.signed_photo_url(key) == 'https://evidence.invalid/signed'
+    assert calls == [('get_object', {'Params': {'Bucket': 'evidence-test', 'Key': key},
+                                     'ExpiresIn': admin_media.SIGNED_GET_TTL_SECONDS})]
+
+    def unavailable():
+        raise RuntimeError('Simulated signing failure')
+
+    monkeypatch.setattr(admin_media, '_client', unavailable)
+    assert admin_media.signed_photo_url(key) is None
+
+
 def test_receiving_a_return_defaults_to_the_reported_quantity_and_is_audited(app, db, caller_permissions, audit_calls):
     caller_permissions.set(RECEIVER)
     response = call(app, "POST /api/v1/devoluciones/{returnId}/recibir", path={"returnId": RETURN}, body={})

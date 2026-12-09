@@ -87,7 +87,7 @@ describe('CalcBreakdownPanel (caracterización)', () => {
 
 describe('AllocationBlock (caracterización)', () => {
   it('sin pedidos cargados', () => {
-    const { container } = render(<AllocationBlock allocation={null} />);
+    const { container } = render(<AllocationBlock allocation={null} unavailableMessage="El viaje no tiene pedidos cargados: no se puede repartir por casa comercial." />);
     expect(container.innerHTML).toMatchSnapshot();
   });
 
