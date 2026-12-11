@@ -26,3 +26,23 @@
 | Crear el viaje antes de asignar (código y pruebas) | 1.5 |
 | Prueba real del flujo en QA | 0.5 |
 | **Total** | **2** |
+
+# Líneas y totales del pedido desde el API (mismo día)
+
+## Qué
+- Vuelve `planning/src/ingest_items.py`, que se había borrado el 2026-11-23 porque el API no traía líneas.
+  Ahora se alimenta de los `detalles` de `ObtenerExpediciones` v3.5.1.1, sin llamadas extra, y guarda en
+  `tbl_order_items`. Guías y Devoluciones vuelven a tener artículos en los pedidos nuevos.
+- La cola del API llena peso, volumen, monto, cantidad de líneas y dirección.
+- La `ruta` de eFlow ("04", "44" en QA) no se usa como zona: no coincide con las zonas del TMS.
+- El API no trae el nombre del artículo, así que `product_name` queda vacío.
+- La pantalla de Planificación no cambia: sigue sin mostrar artículos.
+
+## Verificación
+- `backend/tests`: 1001 pasan. Hay 2 pruebas nuevas en `test_ingest_lineas_api.py`.
+
+## Estimación
+| Actividad | HH est. |
+|---|---|
+| Líneas y totales desde el API (ingest_items y cola) | 1 |
+| **Total** | **1** |

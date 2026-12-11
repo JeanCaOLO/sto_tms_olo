@@ -9,19 +9,19 @@ hoy en adelante. UPSERT idempotente por la clave de eFlow
 (eflow_id_almacen, eflow_id_compania, eflow_id_sucursal, eflow_id_expedicion):
 re-ingestar NO duplica, actualiza estado/fecha/peso.
 
-Read-only contra eFlow; escribe el UPSERT en `orders`. No se leen líneas ni artículos:
-planificación trabaja solo con la cabecera del pedido.
+Read-only contra eFlow; escribe el UPSERT en `orders` y, en `qa`, las líneas en `tbl_order_items`
+(ingest_items; Guías y Devoluciones las leen).
 
 FLAG `EFLOW_API_MODE` (tms_common.eflow_api): `mock` (default) lee por SQL como siempre;
-`qa` lee la cola por el API REST de eFlow QA (ObtenerExpediciones). El API NO trae peso,
-volumen, líneas, dirección, coordenadas ni ruta: en `qa` esas columnas se CONSERVAN si el
-pedido ya existe (COALESCE) y quedan NULL si es nuevo; no se espeja a sim_expedicionescabecera
-ni se leen líneas (no hay API para eso).
+`qa` lee la cola por el API REST de eFlow QA (ObtenerExpediciones, v3.5.1.1): trae totales, dirección y
+líneas; NO trae coordenadas ni una ruta que sea zona del TMS. Lo que llegue NULL se CONSERVA si el pedido
+ya existe (COALESCE). En `qa` no se espeja a sim_expedicionescabecera.
 """
 import os
 from datetime import date, timedelta
 
 import cliente_retira
+import ingest_items
 import salientes
 import sim_eflow_sync
 from tms_common import eflow_api, eflow_db, pg
@@ -57,7 +57,8 @@ def _eflow_api_disp_disp(limite: int) -> list[dict]:
 
     El API filtra por rango de fechas: se pide una ventana ancha (EFLOW_API_DIAS_ATRAS /
     EFLOW_API_DIAS_ADELANTE, 30 por defecto) y se aplican aquí las mismas reglas que el SQL:
-    sin viaje asignado y fecha planificada de hoy en adelante."""
+    sin viaje asignado y fecha planificada de hoy en adelante. Desde la v3.5.1.1 trae totales, dirección y las
+    líneas (`DETALLES`, para ingest_items). La `ruta` de eFlow ("04", "44") no es la zona del TMS: RUTA va None."""
     hoy = date.today()
     atras = int(os.environ.get("EFLOW_API_DIAS_ATRAS", "30"))
     adelante = int(os.environ.get("EFLOW_API_DIAS_ADELANTE", "30"))
@@ -71,9 +72,12 @@ def _eflow_api_disp_disp(limite: int) -> list[dict]:
             "IDCOMPANIA": it["idCompania"], "IDALMACEN": it["idAlmacen"], "IDSUCURSAL": it["idSucursal"],
             "IDEXPEDICION": it["idExpedicion"], "IDCLIENTE": it.get("idCliente"), "RUTA": None,
             "PRIORIDAD": it.get("prioridad"), "TPEXES": it.get("estado"), "TPEXSI": it.get("situacion"),
-            "FECHA": fecha, "PESOPEDIDO_TOTAL": None, "CUBICAJEPEDIDO_TOTAL": None, "COSTO_TOTAL": None,
-            "OBSERVACIONES": it.get("observaciones"), "CANT_LINEAS": None,
-            "DIRECCIONLARGA": None, "LATITUD": None, "LONGITUD": None})
+            "FECHA": fecha, "PESOPEDIDO_TOTAL": it.get("pesoPedidoTotal"),
+            "CUBICAJEPEDIDO_TOTAL": it.get("cubicajePedidoTotal"), "COSTO_TOTAL": it.get("costoTotal"),
+            "OBSERVACIONES": it.get("observaciones"),
+            "CANT_LINEAS": len(it["detalles"]) if it.get("detalles") is not None else None,
+            "DIRECCIONLARGA": it.get("direccionPedido"), "LATITUD": None, "LONGITUD": None,
+            "DETALLES": it.get("detalles") or []})
     filas.sort(key=lambda r: r["FECHA"])
     return filas[:limite]
 
@@ -215,5 +219,8 @@ def ingest_cr(limite: int = 500, dry_run: bool = False) -> dict:
         PAIS, ORG_CR, {(str(r["IDEXPEDICION"]), str(r["IDCOMPANIA"])) for r in filas})
     # Espejo de la cabecera de eFlow (sim_expedicionescabecera) para el write-back.
     espejadas = 0 if (dry_run or qa) else sim_eflow_sync.sincronizar()
+    # Líneas del pedido: solo el API las trae (v3.5.1.1, `detalles`); por SQL no se leen.
+    lineas = ingest_items.sincronizar(ORG_CR, [str(r["IDEXPEDICION"]) for r in filas],
+                                      [d for r in filas for d in r.get("DETALLES", [])]) if (qa and not dry_run) else 0
     return {"leidos": len(filas), "upserted": upserted, "saltados": len(faltantes), "salidos": salidos, "espejadas": espejadas,
-            "faltantes": faltantes[:20], "dry_run": dry_run, "fuente": eflow_api.modo()}
+            "lineas": lineas, "faltantes": faltantes[:20], "dry_run": dry_run, "fuente": eflow_api.modo()}
