@@ -22,7 +22,7 @@ import recolectas
 import tiempo_salida
 import viajes_liberados
 from ruta_geo import sede_de
-from tms_common import eflow_api, pg
+from tms_common import eflow_api, eflow_wmh, pg
 
 # Coordenadas del punto de entrega por defecto del cliente destino (tbl_delivery_points →
 # tbl_addresses). Respaldo cuando eFlow no trae lat/lng en el pedido: Venezuela carga sus
@@ -213,7 +213,7 @@ def _persistir_viaje(run, plan_id: str, seq: int, viaje: dict, run_id: str, nume
             if eflow_pend is not None:  # EFLOW_API_MODE=qa: se envía al API DESPUÉS de confirmar el plan
                 eflow_pend.append({"idAlmacen": o["eflow_id_almacen"], "idCompania": o["eflow_id_compania"],
                                    "idSucursal": o["eflow_id_sucursal"], "idExpedicion": o["eflow_id_expedicion"],
-                                   "numeroViajeWmh": wmh})
+                                   "viajeTms": numero})
 
 
 def _viaje_retira(pedidos: list[dict], sede) -> dict:
@@ -283,17 +283,33 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
 
 
 def _enviar_viajes_a_eflow(pendientes: list | None) -> None:
-    """EFLOW_API_MODE=qa: AsignarNumeroViajeWMH de los pedidos recién planificados. Va fuera de la
-    transacción del plan (no se llama a un API externo con la BD abierta) y es best-effort: un fallo
-    del API NO revierte el plan; queda en el log y el siguiente replan reenvía (idempotente)."""
-    if not pendientes:
-        return
+    """EFLOW_API_MODE=qa: por cada viaje del TMS, CrearViajeWmh (descripción `TMS <nº>`) y AsignarNumeroViajeWMH
+    de sus pedidos con el journeyId que devuelve WMH (eFlow no acepta números de viaje que no existan en WMH).
+    Va fuera de la transacción del plan y es best-effort: un fallo del API NO revierte el plan; queda en el log.
+    Un replan crea viajes nuevos; WMH anula solo el anterior cuando pierde su último pedido (QA 2026-12-11)."""
+    por_viaje: dict[str, list] = {}
+    for p in pendientes or []:
+        por_viaje.setdefault(p["viajeTms"], []).append(p)
+    for viaje, pedidos in por_viaje.items():
+        _enviar_viaje(viaje, pedidos)
+
+
+def _enviar_viaje(viaje: str, pedidos: list) -> None:
     try:
-        res = eflow_api.asignar_viaje(pendientes)
-        if res.errores or res.no_procesadas:
-            log.warning("eFlow AsignarNumeroViajeWMH: %d ok, %d con error (%s)", len(res.ok), len(res.errores),
-                        "; ".join(f'{e.get("idExpedicion")}: {e.get("code")}' for e in res.errores[:5]))
-        else:
-            log.info("eFlow AsignarNumeroViajeWMH: %d expediciones", len(res.ok))
+        journey = eflow_wmh.crear_viaje(f"TMS {viaje}")
+        if journey is None:  # EFLOW_API_WRITE=off
+            return
+        res = eflow_api.asignar_viaje([{**p, "numeroViajeWmh": journey} for p in pedidos])
     except eflow_api.EflowApiError:
-        log.warning("eFlow AsignarNumeroViajeWMH falló; el plan queda guardado", exc_info=True)
+        log.warning("eFlow: crear/asignar el viaje %s falló; el plan queda guardado", viaje, exc_info=True)
+        return
+    if not res.ok:  # ningún pedido entró: el viaje recién creado no sirve
+        try:
+            eflow_wmh.anular_viaje(journey)
+        except eflow_api.EflowApiError:
+            log.warning("eFlow: no se pudo anular el viaje WMH %s sin pedidos", journey, exc_info=True)
+    if res.errores or res.no_procesadas:
+        log.warning("eFlow viaje %s (WMH %s): %d ok, %d con error (%s)", viaje, journey, len(res.ok), len(res.errores),
+                    "; ".join(f'{e.get("idExpedicion")}: {e.get("code")}' for e in res.errores[:5]))
+    else:
+        log.info("eFlow viaje %s → WMH %s: %d expediciones", viaje, journey, len(res.ok))
