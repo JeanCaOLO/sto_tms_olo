@@ -3,6 +3,10 @@
 > API General eFlow WMS v1.0.0, ambiente QA (`http://10.17.224.224:87/api`, base `EFLOW_OLO_QA_SAP`). Pruebas del
 > 20 y 23 de noviembre de 2026. Las escrituras en QA fueron autorizadas por Jesús. Se probaron **todos** los
 > endpoints del documento.
+>
+> **2026-12-11:** QA ya está en la v3.5.1.1 (`GET /TestConexion`). Esa versión agrega `CrearViajeWmh` y
+> `AnularViajeWmh`, y el GET trae la cabecera completa y las líneas; todavía **no se probaron**. Qué cambió:
+> [solicitud-eprac-api-v1-faltantes.md](solicitud-eprac-api-v1-faltantes.md#qué-respondió-la-v3511-documentación-del-2026-12-09).
 
 ## En corto
 

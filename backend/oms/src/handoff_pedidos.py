@@ -146,6 +146,13 @@ ESTADO_PENDIENTE = "disparo_pendiente"
 ESTADO_COMPLETADO = "completado"
 # Código de situación "generada" en el WMS (EFLOW TPEXSI); es lo que lee Planificación.
 SITUACION_GENERADA = "GENE"
+# Situaciones de eFlow que indican que GenerarAcciones YA corrió (SOAC = solicitud de acciones,
+# el monitor de eFlow la pasa a GENE en ~2 min; luego PREP/EXPA). TERM/CERR/ANUL no hacen falta:
+# el API las rechaza con ESTADO_INVALIDO, así que reintentar no duplica nada.
+SITUACIONES_YA_GENERADAS = ("SOAC", "GENE", "PREP", "EXPA")
+# Días hacia atrás (por fecha de CREACIÓN, que es como filtra el API) en que se busca el pedido.
+# Más ancho que la ventana de la ingesta (EFLOW_API_DIAS_ATRAS=30) para cubrir pendientes viejos.
+VENTANA_GUARDIA_DIAS = 60
 
 
 class PedidoNoIngerido(Exception):
@@ -236,6 +243,21 @@ class EflowApiWriter:
                                f"CambiarPrioridad {pk.id_expedicion}")
         eflow_api.exigir_exito(eflow_api.generar_acciones([item]), f"GenerarAcciones {pk.id_expedicion}")
 
+    def ya_generadas(self, pks: list[PedidoPK]) -> set[PedidoPK]:
+        """De `pks`, los que eFlow ya sacó de DISP (SOAC/GENE/PREP/EXPA): sus acciones ya se
+        generaron. Protección del reintento: `GenerarAcciones` sobre un pedido ya GENE responde
+        OK y lo devuelve a SOAC (probado en QA 2026-11-23), lo que puede generar el picking dos
+        veces. Lanza EflowApiError si no se puede consultar (el llamador no reintenta a ciegas)."""
+        if not pks:
+            return set()
+        from tms_common import eflow_api
+
+        hoy = date.today()
+        llaves = eflow_api.llaves_en_situacion(
+            SITUACIONES_YA_GENERADAS, hoy - timedelta(days=VENTANA_GUARDIA_DIAS), hoy)
+        return {pk for pk in pks
+                if (pk.id_almacen, pk.id_compania, pk.id_sucursal, pk.id_expedicion) in llaves}
+
 
 def _escritor_por_defecto() -> EscritorSituacion:
     """Escritor de escritura 2 por defecto, según el flag EFLOW_API_MODE.
@@ -273,18 +295,36 @@ WHERE eflow_id_almacen = %s AND eflow_id_compania = %s
 def reconciliar_pendientes(limite: int = 100, escritor: EscritorSituacion | None = None) -> int:
     """Re-ejecuta la costura de los pedidos en 'disparo_pendiente'. Devuelve cuántos
     quedaron 'completado'. En mock es no-op (0). Best-effort por pedido: si la costura
-    de uno vuelve a fallar, se salta (queda pendiente) y sigue con el resto."""
+    de uno vuelve a fallar, se salta (queda pendiente) y sigue con el resto.
+
+    Si el escritor sabe consultar eFlow (`ya_generadas`, API real), antes de reintentar se
+    mira qué pedidos ya salieron de DISP: a esos NO se les vuelve a llamar GenerarAcciones
+    (solo se reenvía la prioridad, idempotente). Si esa consulta falla, no se reintenta nada
+    en este barrido: mejor esperar al siguiente que generar el picking dos veces."""
     if not _modo_live():
         return 0
     from tms_common import pg  # import local: el esqueleto corre sin el Layer en tests
 
     escritor = escritor or _escritor_por_defecto()
-    completados = 0
-    for fila in pg.query(RECONCILIAR_SQL, [limite]):
-        pk = PedidoPK(fila["eflow_id_almacen"], fila["eflow_id_compania"],
-                      fila["eflow_id_sucursal"], fila["eflow_id_expedicion"])
+    pendientes = [(PedidoPK(f["eflow_id_almacen"], f["eflow_id_compania"],
+                            f["eflow_id_sucursal"], f["eflow_id_expedicion"]), f["priority"])
+                  for f in pg.query(RECONCILIAR_SQL, [limite])]
+    ya_generadas: set[PedidoPK] = set()
+    consultar = getattr(escritor, "ya_generadas", None)
+    if pendientes and consultar is not None:
         try:
-            escritor.marcar_generada(pk, fila["priority"])
+            ya_generadas = consultar([pk for pk, _ in pendientes])
+        except Exception:  # noqa: BLE001 — sin saber la situación en eFlow no se reintenta
+            _log.warning("reconciliar: no se pudo consultar la situación en eFlow; se reintenta en el "
+                         "próximo barrido (%d pendientes)", len(pendientes), exc_info=True)
+            return 0
+    completados = 0
+    for pk, prioridad in pendientes:
+        try:
+            if pk in ya_generadas:
+                escritor.actualizar_prioridad(pk, prioridad)
+            else:
+                escritor.marcar_generada(pk, prioridad)
         except Exception:  # noqa: BLE001 — sigue con los demás; este queda pendiente
             continue
         pg.query(_COMPLETAR_SQL, [pk.id_almacen, pk.id_compania, pk.id_sucursal, pk.id_expedicion])

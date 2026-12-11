@@ -16,6 +16,13 @@ Uso (desde la raíz del repo):
   python scripts/prueba_flujo_oms.py plan            # planifica la ventana de 3 días
   python scripts/prueba_flujo_oms.py barrido [--hoy YYYY-MM-DD]
   python scripts/prueba_flujo_oms.py todo            # ingest -> plan -> barrido -> estado
+  python scripts/prueba_flujo_oms.py priorizar [--hoy YYYY-MM-DD]  # pasadas 1 y 1b del OMS, SIN liberar
+  python scripts/prueba_flujo_oms.py qa              # ingest -> plan -> priorizar -> estado (sin liberar)
+
+Modo QA (EFLOW_API_MODE=qa en .env.local): eFlow se usa SOLO por el API de QA (EFLOW_QA_HOST/_USER/
+_PASSWORD) y NO se cargan las credenciales SQL (*_EFLOW), que apuntan a producción. En este modo sí se
+escribe en eFlow QA: CambiarPrioridadExpedicion (priorizar) y AsignarNumeroViajeWMH (plan). Con
+EFLOW_API_WRITE=off se envía nada (solo lectura).
 
 Prerrequisitos (ver docs/pruebas-flujo-oms-local.md):
   - Túnel a Aurora en localhost:15432  (AWS_PROFILE=olo-tms)
@@ -48,6 +55,20 @@ def _cargar_env() -> None:
             if s and not s.startswith("#") and "=" in s:
                 k, _, v = s.partition("=")
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    # Planificación/OMS escriben DML -> usar el app user; modo live para leer de la BD.
+    os.environ.setdefault("TMS_DB_USER", "tms_app")
+    os.environ["OMS_SOURCE"] = "live"
+    if os.environ.get("EFLOW_API_MODE", "").strip().lower() == "qa":
+        # Modo QA: eFlow SOLO por el API de QA. Las creds SQL (*_EFLOW) son de PRODUCCIÓN: no se cargan.
+        for k in [k for k in os.environ if k.startswith("EFLOW_CR_")]:
+            del os.environ[k]
+        faltan = [k for k in ("EFLOW_QA_HOST", "EFLOW_QA_USER", "EFLOW_QA_PASSWORD") if not os.environ.get(k)]
+        if faltan or not os.environ["EFLOW_QA_HOST"].lower().startswith("http"):
+            sys.exit(f"Modo QA: faltan {faltan or ['EFLOW_QA_HOST con la URL http del API']} en .env.local")
+        escritura = os.environ.get("EFLOW_API_WRITE", "on")
+        print(f"[eFlow] API de QA {os.environ['EFLOW_QA_HOST']} (escrituras: {escritura}); SQL de producción NO cargado",
+              flush=True)
+        return
     # El código real espera EFLOW_CR_*; si solo están los nombres *_EFLOW, se mapean.
     alias = {"EFLOW_CR_HOST": "Host_EFLOW", "EFLOW_CR_PORT": "Port_EFLOW",
              "EFLOW_CR_USER": "User_EFLOW", "EFLOW_CR_PASSWORD": "Pass_EFLOW",
@@ -134,6 +155,41 @@ def cmd_barrido(hoy: str | None) -> None:
           f"liberados={res['liberados']} pendientes={res['pendientes']}")
 
 
+def cmd_priorizar(hoy: str | None) -> None:
+    """Pasadas 1 (priorizar en orders) y 1b (sincronizar el número a eFlow) del barrido, SIN la
+    pasada 2: no libera, no escribe GENE, no llama GenerarAcciones. Mismo código que app.correr."""
+    _path(TMS_COMMON, OMS)
+    import app
+    import cola_candidatos
+    import handoff_pedidos
+    import reglas_config
+    h = datetime.strptime(hoy, "%Y-%m-%d").date() if hoy else datetime.now(timezone.utc).date()
+    corrida = app._corrida_id(h)
+    print(f"== PRIORIZAR (pasadas 1 y 1b, SIN liberar), hoy={h}, corrida={corrida} ==")
+    pedidos = cola_candidatos.candidatos(limite=1000)
+    resueltos = app._resolver_registros(pedidos, reglas_config.cargar_resolver(), h)
+    a_priorizar = [(p, c, r) for p, c, r in resueltos if c.priorizar]
+    for p, _c, r in a_priorizar:
+        handoff_pedidos.priorizar_pedido(p, r, corrida)
+    a_sync = [(p, c, r) for p, c, r in a_priorizar if r.prioridad != p.priority]
+    sincronizados = app._sincronizar_prioridades(a_sync, corrida)
+    print(f"  en cola={len(pedidos)} priorizados={len(a_priorizar)} (pass-through sin tocar={len(resueltos) - len(a_priorizar)})")
+    print(f"  prioridad cambiada={len(a_sync)} sincronizados a eFlow={sincronizados} fallidos={len(a_sync) - sincronizados}")
+    for p, _c, r in a_sync:
+        print(f"    {p.id_compania}/{p.id_expedicion}: {p.priority} -> {r.prioridad} (salida={p.dispatch_date})")
+
+
+def cmd_qa() -> None:
+    if os.environ.get("EFLOW_API_MODE", "").strip().lower() != "qa":
+        sys.exit("El comando 'qa' exige EFLOW_API_MODE=qa en .env.local")
+    for etapa in ("estado", "ingest", "plan", "priorizar", "estado"):
+        print(f"\n########## {etapa.upper()} ##########", flush=True)
+        r = subprocess.run([sys.executable, __file__, etapa])
+        if r.returncode != 0:
+            print(f"!! etapa {etapa} falló (rc={r.returncode}); se detiene.")
+            sys.exit(r.returncode)
+
+
 def cmd_todo() -> None:
     # Cada etapa en su propio proceso: planning y oms tienen módulos homónimos (app.py).
     for etapa in ("ingest", "plan", "barrido", "estado"):
@@ -157,6 +213,11 @@ def main() -> None:
     elif cmd == "barrido":
         hoy = next((args[i + 1] for i, a in enumerate(args) if a == "--hoy" and i + 1 < len(args)), None)
         cmd_barrido(hoy)
+    elif cmd == "priorizar":
+        hoy = next((args[i + 1] for i, a in enumerate(args) if a == "--hoy" and i + 1 < len(args)), None)
+        cmd_priorizar(hoy)
+    elif cmd == "qa":
+        cmd_qa()
     elif cmd == "todo":
         cmd_todo()
     else:

@@ -68,6 +68,10 @@ por `NUMEROVIAJEWMH = journey_id`. Ver `VIAJES_BASE` en `server/queries.mjs`.
 - **Capacidad de vehículo:** 0 en ambos países (VE: 15/225 con peso, 0 volumen).
 - **`TPEXPE`:** `EXPERP` (ERP/picking, COFERSA) · `EXPCRO` (cross-docking, EPA,
   prioridad 0, sin ruta) · `EXPMAN` (manual) · `EXPTRA` (traslado).
+  **Corrección 2026-12-11:** el tipo es por pedido, no por compañía. EPA (`0029`)
+  tiene pedidos `EXPCRO` y también `EXPERP` (vistos en QA y en la captura del WMS
+  de `scripts/seed-wms-expediciones.mjs`). Importa porque el API de ePRAC no deja
+  liberar (`GenerarAcciones`) los `EXPCRO`: ver `docs/oms/pendientes/04`.
 - **Compañías (CR, `IDCOMPANIA`):** `0109` = COFERSA (el grueso), `0029` = EPA
   (cross-docking), `0085/0102/0110` = comercializadoras.
 

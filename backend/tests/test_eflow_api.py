@@ -216,6 +216,67 @@ def test_writer_propaga_el_rechazo_del_api(api):
         handoff.EflowApiWriter().marcar_generada(PK, 0)
 
 
+# --- reintento de 'disparo_pendiente': no generar acciones dos veces ------------
+
+def test_llaves_en_situacion_junta_las_situaciones_pedidas(api):
+    api.expediciones = [_exp(1, situacion="GENE"), _exp(2, situacion="SOAC"), _exp(3), _exp(4, situacion="CERR")]
+    llaves = eflow_api.llaves_en_situacion(("SOAC", "GENE"), date(2026, 1, 1), date(2026, 12, 31))
+    assert llaves == {("0001", "0109", "0001", "EXP-1"), ("0001", "0109", "0001", "EXP-2")}
+
+
+def _pendientes_en_aurora(monkeypatch, *ids):
+    """OMS en vivo con Aurora falsa: RECONCILIAR_SQL devuelve esos pendientes; el resto, nada."""
+    from tms_common import pg
+
+    completados = []
+
+    def fake_query(sql, params=()):
+        if sql == handoff.RECONCILIAR_SQL:
+            return [{"eflow_id_almacen": "0001", "eflow_id_compania": "0109", "eflow_id_sucursal": "0001",
+                     "eflow_id_expedicion": i, "priority": 0} for i in ids]
+        if sql == handoff._COMPLETAR_SQL:
+            completados.append(params[3])
+        return []
+
+    monkeypatch.setenv("OMS_SOURCE", "live")
+    monkeypatch.setattr(pg, "query", fake_query)
+    return completados
+
+
+def _expediciones_enviadas(api, ruta):
+    return [e["idExpedicion"] for c in api.llamadas if c[0] == "POST" and c[1].endswith(ruta)
+            for e in c[2]["expediciones"]]
+
+
+def test_reintento_no_vuelve_a_generar_acciones_si_ya_salio_de_disp(api, monkeypatch):
+    # EXP-1 ya está GENE en eFlow (la primera vez sí pasó); EXP-2 sigue DISP (la primera vez falló).
+    api.expediciones = [_exp(1, situacion="GENE"), _exp(2)]
+    completados = _pendientes_en_aurora(monkeypatch, "EXP-1", "EXP-2")
+
+    assert handoff.reconciliar_pendientes(escritor=handoff.EflowApiWriter()) == 2
+    assert _expediciones_enviadas(api, "GenerarAcciones") == ["EXP-2"]
+    assert sorted(_expediciones_enviadas(api, "CambiarPrioridadExpedicion")) == ["EXP-1", "EXP-2"]
+    assert sorted(completados) == ["EXP-1", "EXP-2"]
+
+
+def test_reintento_no_hace_nada_si_no_puede_consultar_eflow(api, monkeypatch):
+    completados = _pendientes_en_aurora(monkeypatch, "EXP-1")
+
+    def caido(*a, **k):
+        raise eflow_api.EflowApiError("API caída")
+
+    monkeypatch.setattr(eflow_api, "llaves_en_situacion", caido)
+    assert handoff.reconciliar_pendientes(escritor=handoff.EflowApiWriter()) == 0
+    assert _expediciones_enviadas(api, "GenerarAcciones") == [] and completados == []
+
+
+def test_reintento_con_el_escritor_simulado_no_consulta_eflow(monkeypatch):
+    # SimExpedicionesWriter no tiene `ya_generadas`: se comporta como antes (reintenta marcar_generada).
+    completados = _pendientes_en_aurora(monkeypatch, "EXP-1")
+    assert handoff.reconciliar_pendientes(escritor=handoff.SimExpedicionesWriter()) == 1
+    assert completados == ["EXP-1"]
+
+
 # --- lectura del ingest -------------------------------------------------------
 
 def test_ingest_lee_la_cola_del_api_con_la_forma_del_sql(api, monkeypatch):

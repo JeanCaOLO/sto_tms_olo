@@ -168,6 +168,18 @@ def obtener_expediciones(fecha_inicio: date, fecha_final: date, estado: str = "D
         pagina += 1
 
 
+def llaves_en_situacion(situaciones: tuple[str, ...], fecha_inicio: date, fecha_final: date,
+                        estado: str = "DISP") -> set[tuple[str, str, str, str]]:
+    """Llaves (idAlmacen, idCompania, idSucursal, idExpedicion) de las expediciones que están en
+    alguna de esas situaciones. El API no consulta por llave (pedido A2 a ePRAC) y filtra por
+    fecha de CREACIÓN: se recorre una consulta por situación en el rango dado."""
+    llaves: set[tuple[str, str, str, str]] = set()
+    for situacion in situaciones:
+        for e in obtener_expediciones(fecha_inicio, fecha_final, estado, situacion):
+            llaves.add((str(e["idAlmacen"]), str(e["idCompania"]), str(e["idSucursal"]), str(e["idExpedicion"])))
+    return llaves
+
+
 # --- Escrituras por lote ------------------------------------------------------
 
 @dataclass
