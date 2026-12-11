@@ -13,8 +13,12 @@
 ## Qué hay de nuevo que se prueba
 
 - API v3.5.1.1 en QA (verificado con `GET /TestConexion` el 2026-12-11): el GET trae 57 campos de cabecera y las líneas
-  (`detalles`), `tpexpe` llega como `EXPERP`/`EXPCRO`. Hay endpoints nuevos `CrearViajeWmh`/`AnularViajeWmh` (no se
-  usan en esta prueba) y en WMH QA ya existe el viaje `8215`.
+  (`detalles`), `tpexpe` llega como `EXPERP`/`EXPCRO`. Hay endpoints nuevos `CrearViajeWmh`/`AnularViajeWmh`.
+- Planificación (Jesús, commit `e7de238` en `planificacion-2`, 2026-12-11): al planificar, el TMS llama `CrearViajeWmh`
+  por cada viaje (descripción `TMS <nº de viaje>`) y asigna a sus pedidos el `journeyId` que devuelve WMH con
+  `AsignarNumeroViajeWMH`. Si no entra ningún pedido, anula el viaje recién creado. Un replan crea viajes nuevos y WMH
+  anula solo el anterior cuando pierde su último pedido (así quedaron anulados `8215` y `8216`). El usuario de WMH sale
+  de `EFLOW_WMH_USUARIO`; en QA solo funcionó `admin` (hay que pedirle a ePRAC uno propio del TMS).
 - OMS, `handoff_pedidos.reconciliar_pendientes`: antes de reintentar un `disparo_pendiente` consulta a eFlow y no
   vuelve a llamar `GenerarAcciones` si el pedido ya está en `SOAC/GENE/PREP/EXPA` (ver `docs/oms/pendientes/04`).
 - `scripts/prueba_flujo_oms.py`: guardia de modo QA (no carga las credenciales SQL `*_EFLOW`, que son de producción)
@@ -56,9 +60,15 @@ credenciales `EFLOW_QA_*` en `.env` y **nadie más corriendo ingesta/replan cont
 | 1 | Limpiar vencidos de la bandeja | Respaldo JSON de las filas a borrar y DELETE en una transacción: pedidos con `delivery_date < D`, `oms_processed_at IS NULL`, sin guía/devolución/tracking (mismo criterio que la limpieza del 2026-11-23), más sus viajes/paradas no liberados | Aurora | Conteo antes/después |
 | 2 | Cargar los 14 pedidos | Script de una sola vez (no versionado) que llama `ingest_orders.ingest_cr` con la lectura del API restringida a esa lista (la ingesta normal los descarta por vencidos). Primero en `dry_run` para ver `faltantes` (FK de cliente/sucursal) | Aurora | `leidos=14`, `saltados=0` |
 | 3 | Mover las fechas | `UPDATE tbl_orders SET delivery_date = …, delivery_date_changed_at = now()` (igual que el cambio de fecha de la Bandeja; `delivery_date_eflow` queda con la real). Cofersa repartida en D+1 (5), D+2 (4) y D+3 (4); EPA en su fecha real si sigue siendo ≥ D+1 | Aurora (no eFlow) | **Eduardo ve los 14 en Bandeja sin el badge "Vencido"** |
-| 4 | Planificar | `EFLOW_API_MODE=qa python scripts/prueba_flujo_oms.py plan` (ventana `(D, D+3]`) | Aurora; eFlow QA `AsignarNumeroViajeWMH` (se espera `ERROR_PROCESAMIENTO`, no afecta el plan) | **Eduardo ve los planificados en la Cola de Priorización** |
+| 4 | Planificar | `EFLOW_API_MODE=qa python scripts/prueba_flujo_oms.py plan` (ventana `(D, D+3]`), con `e7de238` mezclado en la rama de prueba (ver nota) | Aurora; eFlow QA: `CrearViajeWmh` (un viaje WMH real por viaje del TMS, creado por `admin`) y `AsignarNumeroViajeWMH` con ese `journeyId` | **Eduardo ve los planificados en la Cola de Priorización**; GET de eFlow: `numeroViajeWmh` = `journeyId` creado y situación sigue `DISP` |
 | 5 | Priorizar (sin liberar) | `EFLOW_API_MODE=qa python scripts/prueba_flujo_oms.py priorizar` | Aurora (prioridad/score); eFlow QA `CambiarPrioridadExpedicion` (Cofersa, solo si el número cambió) | Lista de prioridades nuevas; GET de eFlow con la prioridad escrita; EPA conserva su 2 |
 | 6 | Foto final | `... prueba_flujo_oms.py estado` + GET de los 14 en eFlow | — | Situación sigue `DISP` en eFlow (no se liberó nada) |
+
+**Nota del paso 4.** Sin el commit de Jesús, el paso 4 manda el número de viaje del TMS y eFlow responde
+`ERROR_PROCESAMIENTO` (no afecta el plan). Con su commit se crean viajes reales en WMH QA y quedan asignados a los
+pedidos; no hay forma de quitarle el viaje a un pedido por el API, solo reasignarlo con otro replan. Si se quiere
+planificar sin tocar WMH, correr el paso 4 con `EFLOW_API_WRITE=off` (no crea ni asigna viajes) y el paso 5 con
+`EFLOW_API_WRITE=on`: el interruptor se lee en cada comando.
 
 ### Fase 2 (con el OK de Eduardo; irreversible en QA)
 
@@ -75,3 +85,7 @@ credenciales `EFLOW_QA_*` en `.env` y **nadie más corriendo ingesta/replan cont
 - **eFlow QA es compartido.** Las prioridades que se escriben en el paso 5 quedan en QA. Si hay que deshacerlas, se
   devuelven los valores de la tabla de arriba con `CambiarPrioridadExpedicion` (2 o 5).
 - Los clientes sin punto de entrega con coordenadas en Aurora quedan sin zona; el replan los puede dejar sin viaje.
+- **Cada replan crea viajes nuevos en WMH QA** (con `e7de238`). Planificar una sola vez en la prueba; si hay que
+  repetir, revisar que los viajes anteriores queden anulados.
+- Cuando un pedido ya tiene viaje WMH, la ingesta lo salta (`numeroViajeWmh` no nulo). Como ya está en Aurora no se
+  pierde, pero una segunda carga no lo vuelve a traer.

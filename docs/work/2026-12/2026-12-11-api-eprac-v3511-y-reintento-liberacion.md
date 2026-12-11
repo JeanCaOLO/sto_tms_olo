@@ -43,6 +43,18 @@
 - Mensaje a la IA de Planificación en `.agents/CANAL.md` (Jesús está ajustando Planificación): no se corre nada hasta
   su respuesta.
 
+## Boletas de expedición de prueba con datos reales de QA
+- `scripts/generar_boletas_eflow_qa.py` genera la "BOLETA DE EXPEDICIONES" de eFlow (una hoja por pedido) para
+  cargar en QA. Lee en solo lectura `EFLOW_OLO_QA_SAP` (clientes, artículos con stock, último número de pedido), el
+  API de ePRAC QA (precios, zonas, referencias y tamaños de pedidos reales) y Aurora (clientes con punto de entrega
+  con coordenadas). Se niega a conectar al servidor de eFlow de producción (`EFLOW_CR_HOST`).
+- Primer uso: 200 pedidos (150 Cofersa `TMS0000001-N`… y 50 EPA `9900000001`…) para cargar el lunes 2026-12-14,
+  con entregas en D+1 (20), D+2 (70), D+3 (70) y más de 3 días (40, quedan en Bandeja). Verificado sin errores.
+- La plantilla no se versiona: trae un vínculo externo con datos en caché de otro libro y nombres de personas en sus
+  propiedades. Se pasa por `--plantilla` y debe tener solo las hojas `S.O.` y `SERIES`.
+- En QA `ARTICULOSPROVEEDOR` está vacía para 0109/0029 y casi ningún artículo trae `IDPROVEEDOR`: no se usa proveedor.
+- `docs/guides/eflow-qa-data.md` tiene la contraseña de `sa` de QA en texto plano (baseline R1): moverla a `.env`.
+
 ## Pendientes
 - Correr el plan de prueba cuando Planificación responda.
 - Probar `CrearViajeWmh` / `AnularViajeWmh` (Planificación).

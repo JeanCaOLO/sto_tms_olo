@@ -28,9 +28,11 @@ la protección contra liberar dos veces.
    (`detalles[]`). `_eflow_api_disp_disp` todavía no los mapea; decidir si se aprovechan.
 4. **Número de viaje:** `AsignarNumeroViajeWMH` solo acepta viajes que ya existen en WMH (corte en 8213 en QA).
    **Novedad v3.5.1.1:** hay `POST /api/Wmh/CrearViajeWmh` (devuelve `journeyId`) y `POST /api/Wmh/AnularViajeWmh`
-   (solo si el viaje no tiene órdenes). El camino sería crear el viaje y asignar el `journeyId`. Sigue abierto si hay que
-   mandarlo (Jean: "WMH desaparece"), qué usuario va en `createdBy` y cómo se le quita el viaje a un pedido. Es de
-   Planificación.
+   (solo si el viaje no tiene órdenes). **Implementado por Planificación el 2026-12-11** (Jesús, `e7de238` en
+   `planificacion-2`; todavía no está en `main`): crea el viaje WMH por cada viaje del TMS y asigna su `journeyId`.
+   Probado en QA con el pedido EPA 2200013263 (viaje 8217). Sigue abierto: el usuario de `createdBy` (en QA solo
+   funcionó `admin`; hay que pedirle a ePRAC uno propio del TMS, `EFLOW_WMH_USUARIO`), si hay que mandarlo a futuro
+   (Jean: "WMH desaparece") y cómo se le quita el viaje a un pedido. Es de Planificación.
 5. **Bajada:** el endpoint funciona en QA, pero `eflow_api.asignar_bajada` no la llama nadie. Ojo: en
    `requirements.md` la bajada (FR6.4) está **fuera de alcance** del OMS; cablearla requiere decidir el alcance primero.
 6. **Liberar dos veces — implementado 2026-12-11, pendiente por verificar en QA.** `GenerarAcciones` sobre un pedido
