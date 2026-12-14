@@ -43,10 +43,12 @@ error, lo lista y sale con código 1.
 | `--cofersa` / `--epa` | 150 / 50 | Pedidos por compañía |
 | `--reparto` | `20,70,70,40` | Pedidos con entrega a D+1, D+2, D+3 y a más de 3 días. Tiene que sumar Cofersa + EPA. Cada compañía se reparte en proporción |
 | `--dias-bandeja` | 3 | En cuántos días (sin domingos, desde D+4) se reparte el grupo de más de 3 días, que se queda en Bandeja porque Planificación mira hasta D+3 |
+| `--fechas-entrega` | — | Fechas exactas separadas por comas (`2026-12-16,2026-12-17,...`). Reparte los pedidos parejo entre ellas e ignora `--reparto` y `--dias-bandeja` |
 | `--historia-dias` | 400 | Cuántos días de pedidos reales se leen del API |
 | `--semilla` | La fecha de carga | Con la misma semilla y los mismos datos de QA sale el mismo archivo |
 | `--resumen` | — | TSV con un renglón por pedido (compañía, pedido, cliente, entrega, líneas, unidades, total) |
 | `--sin-aurora` | — | No filtra por Aurora. Algunos pedidos pueden saltarse en la ingesta o quedar sin zona |
+| `--almacen-destino` | `0001` | Valor de "Id Almacén Destino". `''` lo deja vacío |
 | `--sobrescribir` | — | Permite reemplazar un `--salida` que ya existe |
 
 ## Qué genera
@@ -56,7 +58,9 @@ error, lo lista y sale con código 1.
   - "Fecha" es D, "Fecha programada" es la entrega y "Fecha despacho" es igual a la programada.
   - Las tres fechas van como **texto** `2026-12-14 00:00:00`, no como fecha de Excel. Ver "Errores comunes".
   - En Cofersa, la Referencia 1 y 2 salen de los pedidos anteriores del cliente, y la Referencia 3 es el total.
-  - Dua, Contenedor, Factura y Almacén destino van vacíos, como en QA.
+  - "Id Almacén Destino" lleva `0001`, el único almacén de QA (se cambia con `--almacen-destino`). La importación no
+    lo valida, solo lo guarda en `EXPEDICIONESCABECERA.IDALMACENDESTINO`; los pedidos reales de QA lo tienen vacío.
+  - Dua, Contenedor y Factura van vacíos, como en QA.
 - **Número de pedido:**
   - Cofersa `TMS0000001-N` y EPA `9900000001`.
   - Siguen después del último que ya existe en QA con ese formato, así que dos cargas no chocan.
@@ -106,6 +110,7 @@ boleta de expediciones de eFlow que tenga las hojas `S.O.` (cabecera en `P3:P18`
 | `--reparto necesita 4 números que sumen …` | Ajustar `--reparto` a Cofersa + EPA |
 | eFlow: `No se puede almacenar <46370> en la columna FECHAEXPEDICION. El tipo esperado es DateTime` | El importador lee la celda como texto: una fecha de Excel le llega como su número de serie. El script ya escribe las fechas como texto ISO (`yyyy-MM-dd HH:mm:ss`). Si un archivo viejo da este error, hay que regenerarlo |
 | eFlow: `La compañía no existe para el almacen seleccionado` | El importador no lee las cadenas "en línea" que escribe openpyxl: la compañía (y todo el texto) le llega vacía y `SPR_EXPEDICION_IMPORT_EXCEL` no la encuentra en `ALMACENCOMPANIA`. El script ya convierte los textos a cadenas compartidas, como la plantilla original. Si un archivo viejo da este error, hay que regenerarlo (o abrirlo y guardarlo en Excel) |
+| eFlow: `No se puede insertar el valor NULL en la columna 'IDEXPEDICIONLINEA'` | El número de línea es la columna A. La plantilla lo calcula con fórmulas (`=+A20+1`) y openpyxl las guarda sin el resultado, que es lo que lee eFlow: desde la línea 2 llegaba vacío. El script ya escribe la columna A, el total (`Q95`) y la fecha del encabezado (`C18`) como valores fijos, y la verificación falla si queda alguna fórmula. Si un archivo viejo da este error, hay que regenerarlo (o abrirlo y guardarlo en Excel, que recalcula) |
 | `AVISO: D+n cae domingo` | Cofersa casi no entrega en domingo: considerar otra fecha de carga |
 
 ## Datos de QA a tener en cuenta (2026-12-11)

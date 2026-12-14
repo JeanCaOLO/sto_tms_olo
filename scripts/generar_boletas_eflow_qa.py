@@ -251,8 +251,17 @@ def repartir(total: int, pesos: list[int]) -> list[int]:
     return base
 
 
-def plan_de_fechas(d: date, reparto: list[int], dias_bandeja: int, n_cofersa: int) -> list[tuple[str, date, int]]:
-    """[(compañía, fecha de entrega, cantidad)]: D+1..D+3 y el grupo de Bandeja en los días siguientes sin domingo."""
+def plan_de_fechas(d: date, reparto: list[int], dias_bandeja: int, n_cofersa: int, n_total: int,
+                   fechas: list[date] | None = None) -> list[tuple[str, date, int]]:
+    """[(compañía, fecha de entrega, cantidad)]. Con `fechas`, los pedidos se reparten parejo entre esas fechas; si no,
+    D+1..D+3 según `reparto` y el grupo de Bandeja en los días siguientes sin domingo."""
+    if fechas:
+        grupos = list(zip(fechas, repartir(n_total, [1] * len(fechas))))
+        cofersa = repartir(n_cofersa, [n for _, n in grupos])
+        plan = []
+        for (fecha, n), c in zip(grupos, cofersa):
+            plan += [(COFERSA, fecha, c), (EPA, fecha, n - c)]
+        return [x for x in plan if x[2] > 0]
     dias = []
     x = d + timedelta(days=4)
     while len(dias) < dias_bandeja:
@@ -296,7 +305,8 @@ def armar(args, clientes, articulos, ultimo, historia, aurora_ok) -> list[dict]:
             salir(f"solo hay {len(arts[cia])} artículos elegibles de {cia}.")
 
     expediciones, correlativo, i_cofersa = [], dict(ultimo), 0
-    for cia, entrega, cuantos in plan_de_fechas(args.fecha_carga, args.reparto, args.dias_bandeja, args.cofersa):
+    for cia, entrega, cuantos in plan_de_fechas(args.fecha_carga, args.reparto, args.dias_bandeja, args.cofersa,
+                                                args.cofersa + args.epa, args.fechas_entrega):
         for _ in range(cuantos):
             correlativo[cia] += 1
             pedido = NUMERACION[cia][2].format(correlativo[cia])
@@ -344,13 +354,17 @@ def validar_plantilla(wb) -> None:
             salir(f"la plantilla no tiene el formato esperado: {celda} = {ws[celda].value!r}, se esperaba {texto!r}.")
 
 
-def escribir_excel(plantilla_path: Path, salida: Path, d: date, expediciones: list[dict]) -> None:
+def escribir_excel(plantilla_path: Path, salida: Path, d: date, expediciones: list[dict], almacen_destino: str) -> None:
     import openpyxl
 
     wb = openpyxl.load_workbook(plantilla_path)
     validar_plantilla(wb)
     base = wb[HOJA]
-    for r in range(PRIMERA_LINEA, ULTIMA_LINEA + 1):  # quitar las líneas de ejemplo, conservando formatos y fórmulas de A
+    # Sin fórmulas: openpyxl las guarda sin el resultado calculado y el importador de eFlow lee ese resultado. El número
+    # de línea de la columna A (=+A20+1) le llegaba vacío: "No se puede insertar NULL en IDEXPEDICIONLINEA" (QA,
+    # 2026-12-14). Van como valores fijos la columna A, el total (Q95) y la fecha del encabezado (C18).
+    for r in range(PRIMERA_LINEA, ULTIMA_LINEA + 1):
+        base.cell(r, 1).value = r - PRIMERA_LINEA + 1
         for c in range(2, 18):
             base.cell(r, c).value = None
         base.cell(r, 17).value = 0
@@ -364,6 +378,9 @@ def escribir_excel(plantilla_path: Path, salida: Path, d: date, expediciones: li
         entrega = datetime(e["entrega"].year, e["entrega"].month, e["entrega"].day).strftime(FORMATO_FECHA)
         ws.title = e["pedido"]
         ws.print_area = "A1:Q107"
+        ws["C18"].value = fecha_carga
+        ws["C18"].number_format = "@"
+        ws["Q95"].value = round(sum(l["total"] for l in e["lineas"]), 2)
         ws["P6"].value, ws["P7"].value, ws["P8"].value = e["ref1"], e["ref2"], e["ref3"]
         ws["P9"].value = e["pedido"]
         ws["P10"].value, ws["P11"].value, ws["P12"].value = fecha_carga, entrega, entrega
@@ -371,6 +388,8 @@ def escribir_excel(plantilla_path: Path, salida: Path, d: date, expediciones: li
             ws[celda].number_format = "@"
         ws["P13"].value, ws["P14"].value = e["cia"], SUCURSAL
         ws["P15"].value, ws["P16"].value, ws["P17"].value = e["cliente"], e["nombre"], TIPO
+        ws["P18"].value = almacen_destino or None
+        ws["P18"].number_format = "@"
         for i, l in enumerate(e["lineas"]):
             r = PRIMERA_LINEA + i
             ws.cell(r, 2).value = str(l["art"])
@@ -438,7 +457,7 @@ def a_cadenas_compartidas(xlsx: Path) -> None:
             z.writestr(nombre, datos)
 
 
-def verificar(salida: Path, d: date, clientes, articulos, aurora_ok) -> list[str]:
+def verificar(salida: Path, d: date, clientes, articulos, aurora_ok, almacen_destino: str) -> list[str]:
     """Relee el Excel ya guardado y lo valida contra lo leído de QA (no confía en el armado)."""
     import openpyxl
 
@@ -447,6 +466,8 @@ def verificar(salida: Path, d: date, clientes, articulos, aurora_ok) -> list[str
         if "xl/sharedStrings.xml" not in z.namelist() or any(
                 b't="inlineStr"' in z.read(n) for n in z.namelist() if n.startswith("xl/worksheets/")):
             errores.append("el libro tiene cadenas en línea: eFlow las leería vacías")
+        if any(b"<f>" in z.read(n) or b"<f " in z.read(n) for n in z.namelist() if n.startswith("xl/worksheets/")):
+            errores.append("el libro tiene fórmulas: eFlow leería su resultado, que openpyxl no guarda")
     wb = openpyxl.load_workbook(salida)
     fecha_carga = datetime(d.year, d.month, d.day).strftime(FORMATO_FECHA)
     for ws in wb.worksheets:
@@ -460,8 +481,8 @@ def verificar(salida: Path, d: date, clientes, articulos, aurora_ok) -> list[str
             errores.append(f"{ped}: el cliente {cia}/{cli} no está DISP en QA o su nombre no coincide")
         if aurora_ok is not None and (cia, cli) not in aurora_ok:
             errores.append(f"{ped}: el cliente no tiene punto de entrega con coordenadas en Aurora")
-        if ws["P14"].value != SUCURSAL or ws["P17"].value != TIPO:
-            errores.append(f"{ped}: sucursal o tipo de expedición")
+        if ws["P14"].value != SUCURSAL or ws["P17"].value != TIPO or ws["P18"].value != (almacen_destino or None):
+            errores.append(f"{ped}: sucursal, tipo de expedición o almacén destino")
         fechas = [ws[c].value for c in ("P10", "P11", "P12")]
         if (not all(isinstance(f, str) for f in fechas) or fechas[0] != fecha_carga or fechas[1] != fechas[2]
                 or not fechas[1] > fecha_carga):
@@ -474,6 +495,8 @@ def verificar(salida: Path, d: date, clientes, articulos, aurora_ok) -> list[str
                     errores.append(f"{ped}: fila {r} con datos y sin artículo")
                 continue
             n += 1
+            if ws.cell(r, 1).value != r - PRIMERA_LINEA + 1:
+                errores.append(f"{ped}: fila {r} sin número de línea ({ws.cell(r, 1).value!r})")
             a = articulos.get((cia, art))
             q, p, t = ws.cell(r, 15).value, ws.cell(r, 16).value, ws.cell(r, 17).value
             if not a or ws.cell(r, 3).value != a["desc"]:
@@ -492,8 +515,8 @@ def verificar(salida: Path, d: date, clientes, articulos, aurora_ok) -> list[str
             errores.append(f"{ped}: sin líneas")
         if cia == COFERSA and ws["P8"].value != f"{total:.2f}":
             errores.append(f"{ped}: Referencia 3 {ws['P8'].value} != total {total:.2f}")
-        if ws["Q95"].value != f"=SUM(Q{PRIMERA_LINEA}:Q{ULTIMA_LINEA})":
-            errores.append(f"{ped}: se perdió la fórmula del total")
+        if not isinstance(ws["Q95"].value, (int, float)) or abs(ws["Q95"].value - total) > 0.01:
+            errores.append(f"{ped}: total Q95 {ws['Q95'].value!r} != {total:.2f}")
     for (cia, art), q in pedido_por_art.items():
         if q > articulos[(cia, art)]["stock"]:
             errores.append(f"{cia}/{art}: se piden {q} y hay {articulos[(cia, art)]['stock']} en stock")
@@ -511,15 +534,29 @@ def main() -> None:
     p.add_argument("--epa", type=int, default=50)
     p.add_argument("--reparto", default="20,70,70,40", help="pedidos a D+1, D+2, D+3 y a más de 3 días")
     p.add_argument("--dias-bandeja", type=int, default=3, help="días (sin domingo) para el grupo de más de 3 días")
+    p.add_argument("--fechas-entrega", help="fechas exactas (AAAA-MM-DD,...): reparte los pedidos parejo entre ellas "
+                                            "e ignora --reparto y --dias-bandeja")
     p.add_argument("--historia-dias", type=int, default=400, help="días de pedidos reales que se leen del API")
     p.add_argument("--semilla", type=int, help="para repetir el mismo resultado (por defecto, la fecha de carga)")
     p.add_argument("--sin-aurora", action="store_true", help="no filtrar por clientes con punto de entrega en Aurora")
     p.add_argument("--resumen", type=Path, help="TSV con un renglón por pedido")
+    p.add_argument("--almacen-destino", default=ALMACEN,
+                   help=f"valor de 'Id Almacén Destino' (por defecto {ALMACEN}, el almacén de QA); '' lo deja vacío")
     p.add_argument("--sobrescribir", action="store_true", help="permite reemplazar --salida si ya existe")
     args = p.parse_args()
 
     args.reparto = [int(x) for x in args.reparto.split(",")]
-    if len(args.reparto) != 4 or any(x < 0 for x in args.reparto) or sum(args.reparto) != args.cofersa + args.epa:
+    if args.fechas_entrega:
+        try:
+            args.fechas_entrega = sorted({date.fromisoformat(x.strip()) for x in args.fechas_entrega.split(",") if x.strip()})
+        except ValueError:
+            salir("--fechas-entrega debe ser una lista AAAA-MM-DD separada por comas.")
+        if args.fechas_entrega[0] <= args.fecha_carga:
+            salir("todas las --fechas-entrega deben ser posteriores a --fecha-carga.")
+        for f in args.fechas_entrega:
+            if f.weekday() == 6:
+                print(f"AVISO: {f} cae domingo; Cofersa casi no entrega en domingo.")
+    elif len(args.reparto) != 4 or any(x < 0 for x in args.reparto) or sum(args.reparto) != args.cofersa + args.epa:
         salir(f"--reparto necesita 4 números que sumen {args.cofersa + args.epa} (Cofersa + EPA).")
     if args.dias_bandeja < 1:
         salir("--dias-bandeja debe ser al menos 1.")
@@ -533,7 +570,7 @@ def main() -> None:
         salir(f"{args.salida} ya existe; usa --sobrescribir o cambia --salida.")
     if args.fecha_carga < date.today():
         print(f"AVISO: la fecha de carga {args.fecha_carga} ya pasó.")
-    for k in range(1, 4):
+    for k in range(1, 4) if not args.fechas_entrega else ():
         if (args.fecha_carga + timedelta(days=k)).weekday() == 6:
             print(f"AVISO: D+{k} cae domingo; Cofersa casi no entrega en domingo.")
 
@@ -554,9 +591,9 @@ def main() -> None:
         print(f"    {Counter(c for c, _ in aurora_ok)}")
     print("4/5 Armando y escribiendo el Excel...")
     expediciones = armar(args, clientes, articulos, ultimo, historia, aurora_ok)
-    escribir_excel(args.plantilla, args.salida, args.fecha_carga, expediciones)
+    escribir_excel(args.plantilla, args.salida, args.fecha_carga, expediciones, args.almacen_destino)
     print("5/5 Verificando el Excel guardado...")
-    errores = verificar(args.salida, args.fecha_carga, clientes, articulos, aurora_ok)
+    errores = verificar(args.salida, args.fecha_carga, clientes, articulos, aurora_ok, args.almacen_destino)
 
     if args.resumen:
         with open(args.resumen, "w", encoding="utf-8", newline="") as f:
