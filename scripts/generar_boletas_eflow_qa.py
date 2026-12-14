@@ -47,6 +47,7 @@ import random
 import re
 import statistics
 import sys
+import zipfile
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -68,6 +69,10 @@ NUMERACION = {  # compañía: (LIKE para buscar en QA, regex con el correlativo,
     EPA: ("99%", re.compile(r"^99(\d{8})$"), "99{:08d}"),
 }
 ETIQUETAS = {"O9": "No. Pedido", "O10": "Fecha", "O11": "Fecha programada", "O12": "Fecha despacho"}
+# Las fechas van como TEXTO ISO: el importador de eFlow lee la celda como texto y, si es una fecha de Excel, recibe su
+# número de serie ("46370") y falla al guardarlo en FECHAEXPEDICION (DateTime). El ISO lo entiende sin importar el
+# idioma del servidor. Visto al cargar en QA el 2026-12-11.
+FORMATO_FECHA = "%Y-%m-%d %H:%M:%S"
 
 
 def salir(mensaje: str) -> None:
@@ -354,14 +359,16 @@ def escribir_excel(plantilla_path: Path, salida: Path, d: date, expediciones: li
     formato_numero = base.cell(PRIMERA_LINEA, 15).number_format
 
     hojas = [base] + [wb.copy_worksheet(base) for _ in range(len(expediciones) - 1)]
-    fecha_carga = datetime(d.year, d.month, d.day)
+    fecha_carga = datetime(d.year, d.month, d.day).strftime(FORMATO_FECHA)
     for ws, e in zip(hojas, expediciones):
-        entrega = datetime(e["entrega"].year, e["entrega"].month, e["entrega"].day)
+        entrega = datetime(e["entrega"].year, e["entrega"].month, e["entrega"].day).strftime(FORMATO_FECHA)
         ws.title = e["pedido"]
         ws.print_area = "A1:Q107"
         ws["P6"].value, ws["P7"].value, ws["P8"].value = e["ref1"], e["ref2"], e["ref3"]
         ws["P9"].value = e["pedido"]
         ws["P10"].value, ws["P11"].value, ws["P12"].value = fecha_carga, entrega, entrega
+        for celda in ("P10", "P11", "P12"):
+            ws[celda].number_format = "@"
         ws["P13"].value, ws["P14"].value = e["cia"], SUCURSAL
         ws["P15"].value, ws["P16"].value, ws["P17"].value = e["cliente"], e["nombre"], TIPO
         for i, l in enumerate(e["lineas"]):
@@ -382,15 +389,66 @@ def escribir_excel(plantilla_path: Path, salida: Path, d: date, expediciones: li
     wb.active = 0
     salida.parent.mkdir(parents=True, exist_ok=True)
     wb.save(salida)
+    a_cadenas_compartidas(salida)
+
+
+def a_cadenas_compartidas(xlsx: Path) -> None:
+    """Pasa los textos de las hojas de "cadena en línea" (`t="inlineStr"`, lo que escribe openpyxl) a cadenas compartidas
+    (`t="s"` + `xl/sharedStrings.xml`), como la plantilla original. El importador de eFlow no lee las cadenas en línea:
+    le llegaban vacías y la validación respondía "La compañía no existe para el almacen seleccionado"
+    (`SPR_EXPEDICION_IMPORT_EXCEL` con `IDCOMPANIA` nulo). Visto al cargar en QA el 2026-12-11."""
+    celda = re.compile(r'<c ([^>]*?)t="inlineStr"([^>]*)><is><t(?: [^>]*)?>(.*?)</t></is></c>', re.S)
+    cadenas, indice = [], {}
+
+    def compartir(m: re.Match) -> str:
+        texto = m.group(3)  # ya viene escapado como XML: se copia tal cual
+        if texto not in indice:
+            indice[texto] = len(cadenas)
+            cadenas.append(texto)
+        return f'<c {m.group(1)}t="s"{m.group(2)}><v>{indice[texto]}</v></c>'
+
+    with zipfile.ZipFile(xlsx) as z:
+        partes = {n: z.read(n) for n in z.namelist()}
+    if "xl/sharedStrings.xml" in partes:
+        raise RuntimeError("el libro ya trae sharedStrings.xml; no se sabe combinarlo")
+    usos = 0
+    for nombre in [n for n in partes if n.startswith("xl/worksheets/sheet") and n.endswith(".xml")]:
+        xml = partes[nombre].decode("utf-8")
+        usos += len(celda.findall(xml))
+        partes[nombre] = celda.sub(compartir, xml).encode("utf-8")
+        if 't="inlineStr"' in partes[nombre].decode("utf-8"):
+            raise RuntimeError(f"{nombre}: quedó una cadena en línea con un formato que no se reconoce")
+    partes["xl/sharedStrings.xml"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+        f'<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="{usos}" uniqueCount="{len(cadenas)}">'
+        + "".join(f'<si><t xml:space="preserve">{t}</t></si>' for t in cadenas) + "</sst>").encode("utf-8")
+    tipos = partes["[Content_Types].xml"].decode("utf-8")
+    if "/xl/sharedStrings.xml" not in tipos:
+        tipos = tipos.replace("</Types>", '<Override PartName="/xl/sharedStrings.xml" ContentType="application/'
+                              'vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>')
+    partes["[Content_Types].xml"] = tipos.encode("utf-8")
+    rels = partes["xl/_rels/workbook.xml.rels"].decode("utf-8")
+    if "sharedStrings.xml" not in rels:
+        rels = rels.replace("</Relationships>", '<Relationship Id="rIdCadenasCompartidas" Type="http://schemas.'
+                            'openxmlformats.org/officeDocument/2006/relationships/sharedStrings" '
+                            'Target="sharedStrings.xml"/></Relationships>')
+    partes["xl/_rels/workbook.xml.rels"] = rels.encode("utf-8")
+    with zipfile.ZipFile(xlsx, "w", zipfile.ZIP_DEFLATED) as z:
+        for nombre, datos in partes.items():
+            z.writestr(nombre, datos)
 
 
 def verificar(salida: Path, d: date, clientes, articulos, aurora_ok) -> list[str]:
     """Relee el Excel ya guardado y lo valida contra lo leído de QA (no confía en el armado)."""
     import openpyxl
 
-    wb = openpyxl.load_workbook(salida)
     errores, pedidos, pedido_por_art = [], set(), Counter()
-    fecha_carga = datetime(d.year, d.month, d.day)
+    with zipfile.ZipFile(salida) as z:  # eFlow no lee cadenas en línea (ver a_cadenas_compartidas)
+        if "xl/sharedStrings.xml" not in z.namelist() or any(
+                b't="inlineStr"' in z.read(n) for n in z.namelist() if n.startswith("xl/worksheets/")):
+            errores.append("el libro tiene cadenas en línea: eFlow las leería vacías")
+    wb = openpyxl.load_workbook(salida)
+    fecha_carga = datetime(d.year, d.month, d.day).strftime(FORMATO_FECHA)
     for ws in wb.worksheets:
         if ws.title == HOJA_SERIES:
             continue
@@ -404,7 +462,9 @@ def verificar(salida: Path, d: date, clientes, articulos, aurora_ok) -> list[str
             errores.append(f"{ped}: el cliente no tiene punto de entrega con coordenadas en Aurora")
         if ws["P14"].value != SUCURSAL or ws["P17"].value != TIPO:
             errores.append(f"{ped}: sucursal o tipo de expedición")
-        if ws["P10"].value != fecha_carga or ws["P11"].value != ws["P12"].value or not ws["P11"].value > fecha_carga:
+        fechas = [ws[c].value for c in ("P10", "P11", "P12")]
+        if (not all(isinstance(f, str) for f in fechas) or fechas[0] != fecha_carga or fechas[1] != fechas[2]
+                or not fechas[1] > fecha_carga):
             errores.append(f"{ped}: fechas {ws['P10'].value} / {ws['P11'].value} / {ws['P12'].value}")
         n, total = 0, 0.0
         for r in range(PRIMERA_LINEA, ULTIMA_LINEA + 1):

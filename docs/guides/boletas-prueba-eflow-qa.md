@@ -54,6 +54,7 @@ error, lo lista y sale con código 1.
 - **Cabecera:**
   - Compañía y sucursal `0001`, con tipo `EXPERP` (sin Cross Docking).
   - "Fecha" es D, "Fecha programada" es la entrega y "Fecha despacho" es igual a la programada.
+  - Las tres fechas van como **texto** `2026-12-14 00:00:00`, no como fecha de Excel. Ver "Errores comunes".
   - En Cofersa, la Referencia 1 y 2 salen de los pedidos anteriores del cliente, y la Referencia 3 es el total.
   - Dua, Contenedor, Factura y Almacén destino van vacíos, como en QA.
 - **Número de pedido:**
@@ -67,6 +68,13 @@ error, lo lista y sale con código 1.
   - Cofersa: solo artículos con precio en pedidos de QA; el precio es la mediana de esos pedidos.
   - EPA: van sin precio, como en QA.
 - **Cantidades y líneas:** imitan los pedidos reales de cada compañía, con máximo 20 líneas en Cofersa y 30 en EPA. Ningún artículo pasa del 30 % de su stock disponible.
+
+## Cómo lo importa eFlow
+
+La pantalla de carga de expediciones arma un XML con el Excel y llama `SPR_EXPEDICION_IMPORT_EXCEL` con el almacén
+elegido en pantalla. El procedimiento valida, en orden, que la compañía exista para ese almacén (`ALMACENCOMPANIA`),
+que la sucursal exista para la compañía (`SUCURSAL`) y que el cliente exista para la compañía (`CLIENTES`). Por eso el
+archivo debe guardar los textos como cadenas compartidas y las fechas como texto (ver "Errores comunes").
 
 ## Lo que lee y lo que no toca
 
@@ -96,6 +104,8 @@ boleta de expediciones de eFlow que tenga las hojas `S.O.` (cabecera en `P3:P18`
 | `no se pudo leer Aurora … Abre el túnel` | Abrir el túnel o usar `--sin-aurora` |
 | `la plantilla debe tener solo las hojas 'S.O.' y 'SERIES'` | Se pasó un archivo ya generado: usar la plantilla limpia |
 | `--reparto necesita 4 números que sumen …` | Ajustar `--reparto` a Cofersa + EPA |
+| eFlow: `No se puede almacenar <46370> en la columna FECHAEXPEDICION. El tipo esperado es DateTime` | El importador lee la celda como texto: una fecha de Excel le llega como su número de serie. El script ya escribe las fechas como texto ISO (`yyyy-MM-dd HH:mm:ss`). Si un archivo viejo da este error, hay que regenerarlo |
+| eFlow: `La compañía no existe para el almacen seleccionado` | El importador no lee las cadenas "en línea" que escribe openpyxl: la compañía (y todo el texto) le llega vacía y `SPR_EXPEDICION_IMPORT_EXCEL` no la encuentra en `ALMACENCOMPANIA`. El script ya convierte los textos a cadenas compartidas, como la plantilla original. Si un archivo viejo da este error, hay que regenerarlo (o abrirlo y guardarlo en Excel) |
 | `AVISO: D+n cae domingo` | Cofersa casi no entrega en domingo: considerar otra fecha de carga |
 
 ## Datos de QA a tener en cuenta (2026-12-11)
