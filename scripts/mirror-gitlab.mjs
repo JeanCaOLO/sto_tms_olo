@@ -53,7 +53,7 @@ process.chdir(sh(['rev-parse', '--show-toplevel']));
 
 const tokenArg = flag('token');
 const token = (typeof tokenArg === 'string' && tokenArg) || process.env.GITLAB_TOKEN || envLocalToken();
-if (!token) die("Falta el token: 'GITLAB_TOKEN=glpat-...' en .env.local (o --token=... / $GITLAB_TOKEN).");
+if (!token) die("Falta el token: 'GITLAB_TOKEN=<token>' en .env.local (o --token=... / $GITLAB_TOKEN).");
 
 const githubUrl = sh(['remote', 'get-url', 'origin']);
 const gitlabAuthUrl = GITLAB_REPO.replace('https://', `https://oauth2:${token}@`);

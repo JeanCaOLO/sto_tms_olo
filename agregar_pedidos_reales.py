@@ -53,17 +53,17 @@ ef = pytds.connect(server=env['EFLOW_CR_HOST'], port=int(env.get('EFLOW_CR_PORT'
                    database='EFLOW_OLO', user=env['EFLOW_CR_USER'], password=env['EFLOW_CR_PASSWORD'],
                    login_timeout=8, timeout=90)
 efc = ef.cursor()
-efc.execute(f"""
+efc.execute("""
 SELECT TOP 400 cab.IDEXPEDICION, cab.RUTA, cab.PRIORIDAD, cab.PESOPEDIDO_TOTAL, cab.CUBICAJEPEDIDO_TOTAL,
   cab.FACTURA, cab.NUMEROVIAJEWMH, CONVERT(varchar(10),cab.FECHACREACION,120) dcrea,
   CONVERT(VARBINARY(400),cli.NOMBRELARGO) cliente, CONVERT(VARBINARY(1000),cli.DIRECCIONLARGA) direccion,
   cli.LATITUD, cli.LONGITUD
 FROM EXPEDICIONESCABECERA cab JOIN CLIENTES cli ON cli.IDCOMPANIA=cab.IDCOMPANIA AND cli.IDCLIENTE=cab.IDCLIENTE
 WHERE cab.IDCOMPANIA='0109' AND cab.TPEXPE='EXPERP' AND cab.PESOPEDIDO_TOTAL>0
-  AND CONVERT(varchar(10),cab.FECHAEXPEDICIONPLANIFICADA,120)='{fecha}'
+  AND CONVERT(varchar(10),cab.FECHAEXPEDICIONPLANIFICADA,120)=%s
   AND cli.LATITUD IS NOT NULL AND cli.LATITUD<>'' AND cli.LONGITUD IS NOT NULL AND cli.LONGITUD<>''
 ORDER BY cab.FECHACREACION DESC, cab.IDEXPEDICION
-""")
+""", (fecha,))
 cols = [d[0] for d in efc.description]
 cand = [dict(zip(cols, r)) for r in efc.fetchall() if dict(zip(cols, r))['IDEXPEDICION'] not in existentes]
 heads = cand[:cuantos]
@@ -71,11 +71,10 @@ if not heads:
     print(f"No hay pedidos nuevos para {fecha} (todos los disponibles ya estan cargados).")
     sys.exit(0)
 ids = [h['IDEXPEDICION'] for h in heads]
-ph = ','.join(['%s'] * len(ids))
-efc.execute(f"""SELECT d.IDEXPEDICION,d.IDARTICULO,d.UNIDADESPEDIDAS,d.PESOPEDIDO,d.CUBICAJEPEDIDO,d.GUIAFISCAL,
+efc.execute("""SELECT d.IDEXPEDICION,d.IDARTICULO,d.UNIDADESPEDIDAS,d.PESOPEDIDO,d.CUBICAJEPEDIDO,d.GUIAFISCAL,
   CONVERT(VARBINARY(400),a.DESCRIPCIONLARGA) nombre
   FROM EXPEDICIONESDETALLE d LEFT JOIN ARTICULOSGESTION a ON a.IDCOMPANIA=d.IDCOMPANIA AND a.IDARTICULO=d.IDARTICULO
-  WHERE d.IDCOMPANIA='0109' AND d.IDEXPEDICION IN ({ph})""", tuple(ids))
+  WHERE d.IDCOMPANIA='0109' AND d.IDEXPEDICION IN (SELECT value FROM STRING_SPLIT(%s, ','))""", (','.join(ids),))
 det = {}
 for r in efc.fetchall():
     det.setdefault(r[0], []).append(dict(zip(['art', 'u', 'peso', 'cub', 'guia', 'nombre'], r[1:])))

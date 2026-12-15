@@ -44,7 +44,7 @@ export const mockUser = { id: mockAppUser.auth_user_id, email: mockAppUser.email
 
 export const mockSession = {
   user: mockUser,
-  access_token: 'mock-access-token',
+  access_token: 'placeholder-mock-token', // valor ficticio del modo mock, no es credencial
   token_type: 'bearer',
 } as unknown as Session;
 
