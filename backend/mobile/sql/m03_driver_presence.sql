@@ -29,3 +29,8 @@ alter table tracking_events add column if not exists client_id uuid;
 create unique index if not exists ux_tracking_events_client on tracking_events (client_id) where client_id is not null;
 
 commit;
+
+-- ROLLBACK (se pierden la presencia del chofer y los client_id de los eventos):
+--   drop index if exists ux_tracking_events_client;
+--   alter table tracking_events drop column if exists client_id;
+--   drop table if exists driver_presence;

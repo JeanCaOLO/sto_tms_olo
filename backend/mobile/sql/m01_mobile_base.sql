@@ -47,3 +47,10 @@ create table if not exists mobile_refresh_tokens (
 create index if not exists ix_mobile_refresh_user on mobile_refresh_tokens (app_user_id) where revoked_at is null;
 
 commit;
+
+-- ROLLBACK (se pierden consentimientos, refresh tokens, distance_m y el vínculo chofer-usuario):
+--   drop table if exists mobile_refresh_tokens;
+--   drop table if exists tracking_consents;
+--   alter table tracking_events drop column if exists distance_m;
+--   drop index if exists ux_drivers_app_user;
+--   alter table drivers drop column if exists app_user_id;

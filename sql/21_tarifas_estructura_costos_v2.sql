@@ -32,3 +32,5 @@ BEGIN
     DROP TABLE tarifas_own_cost_params;
   END IF;
 END $$;
+
+-- ROLLBACK: sql/21_tarifas_estructura_costos_v2_rollback.sql

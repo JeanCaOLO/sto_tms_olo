@@ -25,3 +25,5 @@ commit;
 -- Validación (debe dar true)
 select pg_get_constraintdef(oid) = 'CHECK (((return_id IS NULL) OR (stop_type = ''collection''::text)))' as check_ok
 from pg_constraint where conname = 'ck_plan_stops_collection_return';
+
+-- ROLLBACK: sql/78_recolecta_v2_sin_return_id_rollback.sql

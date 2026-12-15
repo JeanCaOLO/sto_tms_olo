@@ -201,3 +201,5 @@ select au.id, au.role_id from app_users au
 where not exists (select 1 from user_scopes us where us.app_user_id = au.id);
 
 commit;
+
+-- ROLLBACK: sql/06_fase1_multicountry_foundation_rollback.sql
