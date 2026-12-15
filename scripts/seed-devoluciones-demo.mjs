@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const args=process.argv.slice(2),day=new Date().toISOString().slice(0,10);
 const index=args.indexOf('--batch');
@@ -23,7 +24,7 @@ const key=(table,row)=>keyColumns(table).map(k=>row[k]).join('|');
 const keySql=table=>keyColumns(table).map(k=>`${quote(k)}::text`).join(" || '|' || ");
 const id=()=>crypto.randomUUID();
 const report={at:new Date().toISOString(),batch,mode,ddl:false,scenarios:[],checks:{}};
-const client=new pg.Client({host:process.env.TMS_DB_HOST,port:Number(process.env.TMS_DB_PORT),user:process.env.TMS_DB_USER,password:process.env.TMS_DB_PASSWORD,database:process.env.TMS_DB_NAME,ssl:{rejectUnauthorized:false},connectionTimeoutMillis:10000,application_name:`mock-devoluciones ${batch}`});
+const client=new pg.Client({host:process.env.TMS_DB_HOST,port:Number(process.env.TMS_DB_PORT),user:process.env.TMS_DB_USER,password:process.env.TMS_DB_PASSWORD,database:process.env.TMS_DB_NAME,ssl:auroraSsl(process.env.TMS_DB_HOST||"localhost"),connectionTimeoutMillis:10000,application_name:`mock-devoluciones ${batch}`});
 
 async function context(){
  const authors=(await client.query(`select u.id,u.organization_id,u.customer_id,c.name as customer_name,c.country_id,c.warehouse_id

@@ -12,6 +12,7 @@
 // ligadas a las guías, el script aborta y hay que revisarlas a mano.
 
 import pg from 'pg';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const execute = process.argv.includes('--execute');
 const routeArgs = process.argv.flatMap((a, i, all) => (a === '--route' ? [all[i + 1]] : []));
@@ -23,7 +24,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
 });
 
 // Hijos conocidos, de hoja a raíz. [tabla, columna, de qué id]

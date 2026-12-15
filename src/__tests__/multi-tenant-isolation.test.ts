@@ -14,6 +14,7 @@
 
 import { afterAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { auroraSsl } from '../../scripts/lib/aurora-ssl.mjs';
 
 try {
   process.loadEnvFile(new URL('../../.env.local', import.meta.url));
@@ -27,7 +28,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
   connectionTimeoutMillis: 5000,
 });
 

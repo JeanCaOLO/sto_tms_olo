@@ -18,6 +18,7 @@
 //   opciones: --por-dia 10  --dias 7  --desde 2026-11-02
 
 import pg from 'pg';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const args = process.argv.slice(2);
 const execute = args.includes('--execute');
@@ -87,7 +88,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
   application_name: 'seed-bandeja-mock',
 });
 

@@ -11,6 +11,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const args = process.argv.slice(2);
 const execute = args.includes('--execute');
@@ -32,7 +33,7 @@ const db = new pg.Client({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
   application_name: 'seed-proformas-prueba',
 });
 await db.connect();

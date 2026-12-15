@@ -13,6 +13,7 @@
 // colones, los de Venezuela (country code 'VN' en el catálogo) en USD.
 
 import pg from 'pg';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const execute = process.argv.includes('--execute');
 const reset = process.argv.includes('--reset');
@@ -23,7 +24,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
 });
 
 // ── Helpers de forma ────────────────────────────────────────────────────────────────────────

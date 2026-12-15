@@ -497,17 +497,20 @@ def test_transaccion_agota_los_reintentos(api, monkeypatch):
     assert len(attempts) == 1 + app.TX_RETRIES
 
 
-def test_ssl_valida_el_servidor_solo_con_tms_db_ssl_ca(monkeypatch, tmp_path):
+def test_ssl_siempre_valida_el_certificado_con_el_ca_de_rds(monkeypatch, tmp_path):
     import ssl
     monkeypatch.delenv("TMS_DB_SSL_CA", raising=False)
-    default = pg._ssl_context()
-    assert default.verify_mode == ssl.CERT_NONE and default.check_hostname is False
+    rds = pg._ssl_context("db-tms-olo.cluster-x.us-east-2.rds.amazonaws.com")
+    assert rds.verify_mode == ssl.CERT_REQUIRED and rds.check_hostname is True
+    assert len(rds.get_ca_certs()) > 0                       # bundle CA de RDS empaquetado
+    tunel = pg._ssl_context("localhost")                     # tunel SSM: valida la cadena, no el nombre
+    assert tunel.verify_mode == ssl.CERT_REQUIRED and tunel.check_hostname is False
 
     pem = tmp_path / "ca.pem"
     pem.write_text(TEST_CA)
     monkeypatch.setenv("TMS_DB_SSL_CA", str(pem))
-    strict = pg._ssl_context()
-    assert strict.verify_mode == ssl.CERT_REQUIRED and strict.check_hostname is True
+    propio = pg._ssl_context("db.example")
+    assert propio.verify_mode == ssl.CERT_REQUIRED and len(propio.get_ca_certs()) == 1
 
 
 @pytest.mark.parametrize("body", [{}, {"ops": []}, {"ops": [{"op": "truncate", "table": "tarifas_settlements"}]},

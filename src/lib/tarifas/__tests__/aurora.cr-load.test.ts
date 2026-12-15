@@ -26,6 +26,7 @@ import { calculateTrip } from '../tripSettlement';
 import { listLiquidableTrips } from '../tripsDataSource';
 import { emitSettlement, listTripSettlements, updateSettlementStatus } from '../settlementsDataSource';
 import type { Rule, TripRecord } from '../types';
+import { auroraSsl } from '../../../../scripts/lib/aurora-ssl.mjs';
 
 try {
   process.loadEnvFile(new URL('../../../../.env.local', import.meta.url));
@@ -85,7 +86,7 @@ describe.skipIf(!enabled)('Carga de la estructura de costos de Costa Rica en Aur
       user: process.env.TMS_DB_USER,
       password: process.env.TMS_DB_PASSWORD,
       database: process.env.TMS_DB_NAME ?? 'tms_olo',
-      ssl: { rejectUnauthorized: false },
+      ssl: auroraSsl(process.env.TMS_DB_HOST ?? 'localhost'),
     });
     await client.connect();
     // Una sola transacción para toda la carga: se confirma al final SOLO si las dos pruebas pasaron;

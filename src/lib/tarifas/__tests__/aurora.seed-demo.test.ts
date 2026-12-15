@@ -12,6 +12,7 @@ import { PgDataSource } from './helpers/pgDataSource';
 import { calculateTrip } from '../tripSettlement';
 import { listLiquidableTrips } from '../tripsDataSource';
 import type { TripRecord } from '../types';
+import { auroraSsl } from '../../../../scripts/lib/aurora-ssl.mjs';
 
 try {
   process.loadEnvFile(new URL('../../../../.env.local', import.meta.url));
@@ -32,7 +33,7 @@ describe.skipIf(!enabled)('Datos de prueba del tarifador sobre Aurora', { timeou
       user: process.env.TMS_DB_USER,
       password: process.env.TMS_DB_PASSWORD,
       database: process.env.TMS_DB_NAME ?? 'tms_olo',
-      ssl: { rejectUnauthorized: false },
+      ssl: auroraSsl(process.env.TMS_DB_HOST ?? 'localhost'),
     });
     await client.connect();
     await client.query('BEGIN READ ONLY');

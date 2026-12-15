@@ -21,13 +21,15 @@ APPLICATION_NAME = "tms-mobile-api"
 _connection = None
 
 
-def _ssl_context() -> ssl.SSLContext:
-    ca_file = os.environ.get("DB_SSL_CA")
-    if ca_file:
-        return ssl.create_default_context(cafile=ca_file)
-    context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
+RDS_CA_BUNDLE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "certs", "rds-global-bundle.pem")
+LOCAL_HOSTS = ("localhost", "127.0.0.1")
+
+
+def _ssl_context(host: str) -> ssl.SSLContext:
+    # Siempre valida la cadena contra el bundle CA de RDS (o DB_SSL_CA). Por el tunel SSM el host es
+    # localhost y no coincide con el certificado: ahi se valida la cadena pero no el nombre.
+    context = ssl.create_default_context(cafile=os.environ.get("DB_SSL_CA") or RDS_CA_BUNDLE)
+    context.check_hostname = host not in LOCAL_HOSTS
     return context
 
 
@@ -35,7 +37,7 @@ def connect(cfg: dict | None = None, *, autocommit: bool = True):
     cfg = cfg or db_config()
     connection = pg8000.dbapi.connect(
         host=cfg["host"], port=int(cfg.get("port") or 5432), user=cfg["username"], password=cfg["password"],
-        database=cfg.get("dbname") or "tms_olo", ssl_context=_ssl_context(), timeout=SOCKET_TIMEOUT_SECONDS,
+        database=cfg.get("dbname") or "tms_olo", ssl_context=_ssl_context(cfg["host"]), timeout=SOCKET_TIMEOUT_SECONDS,
         application_name=APPLICATION_NAME)
     connection.autocommit = autocommit
     return connection

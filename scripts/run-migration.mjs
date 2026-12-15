@@ -21,6 +21,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import pg from 'pg';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const [, , filePath, ...flags] = process.argv;
 const execute = flags.includes('--execute');
@@ -63,7 +64,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_ADMIN_USER || process.env.TMS_DB_USER,
   password: process.env.TMS_DB_ADMIN_PASSWORD || process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
   // Origen en audit.tbl_events (sql/16) de lo que cambie una migración.
   application_name: `run-migration ${name}`,
 });

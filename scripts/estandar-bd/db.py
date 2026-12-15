@@ -1,5 +1,6 @@
 """Conexión a tms_olo leyendo .env.local (TMS_DB_*). Nunca imprime credenciales."""
 
+import os
 from pathlib import Path
 
 import psycopg2
@@ -21,8 +22,11 @@ def connect(admin: bool = True, app_name: str = "estandar-bd"):
     e = env()
     user = (e.get("TMS_DB_ADMIN_USER") if admin else None) or e["TMS_DB_USER"]
     pwd = (e.get("TMS_DB_ADMIN_PASSWORD") if admin else None) or e["TMS_DB_PASSWORD"]
+    host = e.get("TMS_DB_HOST", "localhost")
     return psycopg2.connect(
-        host=e.get("TMS_DB_HOST", "localhost"), port=int(e.get("TMS_DB_PORT", "5432")),
+        host=host, port=int(e.get("TMS_DB_PORT", "5432")),
         dbname=e.get("TMS_DB_NAME", "tms_olo"), user=user, password=pwd,
-        sslmode="require", application_name=app_name, connect_timeout=15,
+        sslmode="verify-ca" if host in ("localhost", "127.0.0.1") else "verify-full",
+        sslrootcert=os.environ.get("TMS_DB_SSL_CA") or str(ROOT / "certs" / "rds-global-bundle.pem"),
+        application_name=app_name, connect_timeout=15,
     )

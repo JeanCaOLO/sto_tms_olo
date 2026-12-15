@@ -43,11 +43,12 @@ def _conectar():
     import pg8000.dbapi  # import tardío: deja claro el requisito pip install pg8000
 
     import ssl
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
+    host = os.environ.get("TMS_DB_HOST", "localhost")
+    bundle = ROOT / "certs" / "rds-global-bundle.pem"
+    ctx = ssl.create_default_context(cafile=os.environ.get("TMS_DB_SSL_CA") or str(bundle))
+    ctx.check_hostname = host not in ("localhost", "127.0.0.1")  # tunel SSM: valida cadena, no nombre
     return pg8000.dbapi.connect(
-        host=os.environ.get("TMS_DB_HOST", "localhost"),
+        host=host,
         port=int(os.environ.get("TMS_DB_PORT", "5432")),
         user=os.environ.get("TMS_DB_USER"),
         password=os.environ.get("TMS_DB_PASSWORD"),

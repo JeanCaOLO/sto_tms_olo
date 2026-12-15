@@ -21,15 +21,15 @@ APPLICATION_NAME = "tms-api"  # origen en audit.tbl_events de lo que se escriba 
 _connection = None
 
 
-def _ssl_context() -> ssl.SSLContext:
-    # Por defecto, paridad con server/tms-db.mjs (rejectUnauthorized: false). Con
-    # TMS_DB_SSL_CA (ruta al bundle CA de RDS) se valida cadena y nombre del servidor.
-    ca_file = os.environ.get("TMS_DB_SSL_CA")
-    if ca_file:
-        return ssl.create_default_context(cafile=ca_file)
-    context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
+RDS_CA_BUNDLE = os.path.join(os.path.dirname(__file__), "certs", "rds-global-bundle.pem")
+LOCAL_HOSTS = ("localhost", "127.0.0.1")
+
+
+def _ssl_context(host: str) -> ssl.SSLContext:
+    # Siempre valida la cadena contra el bundle CA de RDS (o TMS_DB_SSL_CA). Por el tunel SSM el host es
+    # localhost y no coincide con el certificado: ahi se valida la cadena pero no el nombre.
+    context = ssl.create_default_context(cafile=os.environ.get("TMS_DB_SSL_CA") or RDS_CA_BUNDLE)
+    context.check_hostname = host not in LOCAL_HOSTS
     return context
 
 
@@ -41,7 +41,7 @@ def _connect():
         user=cfg["username"],
         password=cfg["password"],
         database=cfg.get("dbname") or "tms_olo",
-        ssl_context=_ssl_context(),
+        ssl_context=_ssl_context(cfg["host"]),
         timeout=SOCKET_TIMEOUT_SECONDS,
         application_name=APPLICATION_NAME,
     )

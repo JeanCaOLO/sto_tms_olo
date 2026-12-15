@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { auroraSsl } from '../../../../scripts/lib/aurora-ssl.mjs';
 
 try {
   process.loadEnvFile(new URL('../../../../.env.local', import.meta.url));
@@ -48,7 +49,7 @@ describe.skipIf(!enabled)('Manifiesto del backend contra el esquema de Aurora', 
       user: process.env.TMS_DB_USER,
       password: process.env.TMS_DB_PASSWORD,
       database: process.env.TMS_DB_NAME ?? 'tms_olo',
-      ssl: { rejectUnauthorized: false },
+      ssl: auroraSsl(process.env.TMS_DB_HOST ?? 'localhost'),
     });
     await client.connect();
     await client.query('BEGIN READ ONLY');

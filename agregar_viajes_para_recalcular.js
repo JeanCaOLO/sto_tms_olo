@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { auroraSsl } from './scripts/lib/aurora-ssl.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -44,7 +45,7 @@ const client = new pg.Client({
   database: env.TMS_DB_NAME || 'tms_olo',
   user: env.TMS_DB_USER || 'tms_app',
   password: env.TMS_DB_PASSWORD,
-  ssl: { rejectUnauthorized: false }, // Aurora exige TLS (via tunel SSM)
+  ssl: auroraSsl(env.TMS_DB_HOST || 'localhost'), // Aurora exige TLS (via tunel SSM)
 });
 
 async function main() {

@@ -7,6 +7,7 @@
 //   node --env-file=.env.local scripts/asignar-viajes-demo.mjs --execute DRV-EFLOW-14:CR:SanJose DRV-DEMO-VN-1:VN:Caracas
 
 import pg from 'pg';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const execute = process.argv.includes('--execute');
 const NOTE = 'demo-viajes';
@@ -30,7 +31,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
 });
 
 const one = async (c, sql, p) => (await c.query(sql, p)).rows[0];

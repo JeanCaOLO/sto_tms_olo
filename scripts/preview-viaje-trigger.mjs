@@ -10,6 +10,7 @@
 
 import pg from 'pg';
 import { armarFlota, fechaObjetivo, loadEngine, loadPedidosAlistados, propuestasDelDia } from './lib/plan-viajes.mjs';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const pool = new pg.Pool({
   host: process.env.TMS_DB_HOST || 'localhost',
@@ -17,7 +18,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
 });
 
 async function main() {

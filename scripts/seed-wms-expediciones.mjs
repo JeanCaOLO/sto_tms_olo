@@ -18,6 +18,7 @@
 //   node --env-file=.env.local scripts/seed-wms-expediciones.mjs --execute  (aplica)
 
 import pg from 'pg';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const execute = process.argv.includes('--execute');
 
@@ -27,7 +28,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
 });
 
 // --- Clientes finales EPA (códigos de tienda REALES, ver captura) ---

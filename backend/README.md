@@ -162,6 +162,6 @@ Sin variables `*_SECRET_NAME`, `tms_common.config` lee `.env.local` (`TMS_DB_*`,
 ## Pendientes
 
 - EFLOW corre en modo mock. Para pasar a `live` hace falta la red hacia EFLOW (VPN/peering en us-east-2) y portar el SQL real de `GET /api/catalogos/rutas-dias` (`RUTA_DIA_AB` / `RUTA_PROMESA_AB`), que hoy vive solo en el repo `TMS-Backend`.
-- Las rutas EFLOW son públicas (heredado del Express); protegerlas con el authorizer cuando `eflow-api.ts` mande el token.
-- La conexión a Aurora no valida el certificado CA de RDS (paridad con `rejectUnauthorized: false`).
+- Las rutas EFLOW exigen el authorizer JWT (eflow-api.ts ya manda el token).
+- La conexión a Aurora valida el certificado contra el bundle CA de RDS (sin verificar hostname solo en localhost, por el túnel SSM).
 - Retirar `server/` cuando el deploy en dev esté validado de punta a punta.
