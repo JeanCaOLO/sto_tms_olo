@@ -23,18 +23,20 @@ from env import load_env  # noqa: E402
 load_env()
 from mobile_api import config, db  # noqa: E402
 
+ENV_DEMO = "DEMO_DRIVER_PASSWORD"
+
 MIN_LENGTH = 8
 
 
 def main(argv: list[str]) -> int:
     emails = [a.lower() for a in argv if not a.startswith("--")]
     execute = "--execute" in argv
-    password = os.environ.get("DEMO_DRIVER_PASSWORD", "")
+    password = os.environ.get(ENV_DEMO, "")
     if len(emails) != 1 or not emails[0].endswith("@demo.tms.local"):
         print("Indica UN correo @demo.tms.local.\n" + __doc__)
         return 1
     if len(password) < MIN_LENGTH:
-        print(f"Define DEMO_DRIVER_PASSWORD (mínimo {MIN_LENGTH} caracteres) en esta terminal.")
+        print(f"Define {ENV_DEMO} (mínimo {MIN_LENGTH} caracteres) en esta terminal.")
         return 1
     connection = db.connect(config.admin_db_config(), autocommit=False)
     cursor = connection.cursor()

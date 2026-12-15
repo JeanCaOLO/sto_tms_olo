@@ -101,9 +101,10 @@ for h in heads:
        h['PESOPEDIDO_TOTAL'], h['CUBICAJEPEDIDO_TOTAL'], len(lines), addr, city_of(direccion),
        h['LATITUD'], h['LONGITUD'], dz, (str(h['PRIORIDAD']) if h['PRIORIDAD'] is not None else None), notes))
     for ln in lines:
+        nombre = (dec(ln['nombre']) or f"ART {ln['art']}").lstrip('*').strip()[:200]
         ac.execute("""INSERT INTO order_items (id,order_id,product_code,product_name,quantity,weight,volume,guia_fiscal,created_at)
           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,now())""",
-          (str(uuid.uuid4()), oid, (ln['art'] or '?'), (dec(ln['nombre']) or ('ART ' + str(ln['art']))).lstrip('*').strip()[:200],
+          (str(uuid.uuid4()), oid, (ln['art'] or '?'), nombre,
            int(ln['u'] or 0), ln['peso'], ln['cub'], ln['guia']))
     ins += 1
     print(f"  + {on}  {cli[:34]:34}  ruta {ruta}  {h['PESOPEDIDO_TOTAL']}kg  viaje {trip}")

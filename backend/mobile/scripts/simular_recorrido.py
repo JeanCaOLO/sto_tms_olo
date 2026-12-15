@@ -23,6 +23,8 @@ import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 
+ENV_DEMO = "DEMO_DRIVER_PASSWORD"
+
 PREFIX = "/api/mobile/v1"
 STEP_SECONDS = 30
 
@@ -66,9 +68,9 @@ def main() -> int:
     parser.add_argument("--enviar", action="store_true")
     parser.add_argument("--tiempo-real", action="store_true")
     args = parser.parse_args()
-    password = os.environ.get("DEMO_DRIVER_PASSWORD", "")
+    password = os.environ.get(ENV_DEMO, "")
     if not password:
-        print("Define DEMO_DRIVER_PASSWORD en esta terminal.")
+        print(f"Define {ENV_DEMO} en esta terminal.")
         return 1
 
     status, body = call(args.api, "POST", "/auth/login", {"email": args.email, "password": password})

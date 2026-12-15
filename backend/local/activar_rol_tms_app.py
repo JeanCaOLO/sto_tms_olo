@@ -74,7 +74,7 @@ def _store_secret(password: str) -> None:
             raise SystemExit(f"No se pudo guardar el secreto: {result.stderr.strip()[:300]}")
     finally:
         os.remove(path)
-    print(f"1/4 Secreto {SECRET_NAME} guardado.")
+    print(f"1/4 Credencial de {APP_ROLE} guardada en {SECRET_NAME}.")
 
 
 def _connect_as(user: str, password: str):

@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
+import { auroraSsl } from './lib/aurora-ssl.mjs';
 
 const [, , email, password, fullName] = process.argv;
 if (!email || !password || !fullName) {
@@ -17,7 +18,7 @@ const db = new pg.Client({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
 });
 await db.connect();
 
@@ -41,5 +42,5 @@ await db.query(
   [authUserId, org.id, fullName, email, role.id],
 );
 
-console.log('Usuario creado. Login con:', email, '/', password);
+console.log('Usuario creado:', email, '(la clave es la que pasaste por entorno; no se imprime)');
 await db.end();

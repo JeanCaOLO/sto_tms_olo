@@ -136,7 +136,7 @@ def ensure_network() -> None:
             "--service-name", service, "--subnet-ids", *LAMBDA_SUBNETS, "--security-group-ids", LAMBDA_SG,
             "--private-dns-enabled", "--tag-specifications",
             "ResourceType=vpc-endpoint,Tags=[{Key=Project,Value=TMS},{Key=Name,Value=dev-tms-secretsmanager}]")
-        print("    endpoint de Secrets Manager creado")
+        print("    endpoint VPC de secretsmanager creado")
     print("    OK")
 
 

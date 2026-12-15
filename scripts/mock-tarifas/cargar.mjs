@@ -23,6 +23,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
+import { auroraSsl } from '../lib/aurora-ssl.mjs';
 
 const execute = process.argv.includes('--execute');
 const reset = process.argv.includes('--reset');
@@ -37,7 +38,7 @@ const pool = new pg.Pool({
   user: process.env.TMS_DB_USER,
   password: process.env.TMS_DB_PASSWORD,
   database: process.env.TMS_DB_NAME || 'tms_olo',
-  ssl: { rejectUnauthorized: false },
+  ssl: auroraSsl(process.env.TMS_DB_HOST || 'localhost'),
   max: 1,
 });
 
@@ -127,9 +128,10 @@ async function cargar(client) {
 async function credenciales(client) {
   // --solo-choferes: deja sin clave al usuario de Devoluciones (y a cualquier otro que no sea chofer).
   const users = (data.tables.tbl_app_users ?? []).filter((u) => !process.argv.includes('--solo-choferes') || /^chofer\./.test(u.email));
-  const clave = process.env.MOCK_USER_PASSWORD;
+  const ENV_CLAVE_MOCK = 'MOCK_USER_PASSWORD';
+  const clave = process.env[ENV_CLAVE_MOCK];
   if (!clave) {
-    console.log(`  tbl_auth_credentials: OMITIDO (falta MOCK_USER_PASSWORD): ${users.length} usuarios sin acceso hasta que se definan`);
+    console.log(`  tbl_auth_credentials: OMITIDO (falta ${ENV_CLAVE_MOCK}): ${users.length} usuarios sin acceso hasta que se definan`);
     return;
   }
   const hash = bcrypt.hashSync(clave, 10);
