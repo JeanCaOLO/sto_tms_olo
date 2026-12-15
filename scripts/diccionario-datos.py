@@ -47,7 +47,6 @@ DOMINIOS = [
     ("Pedidos y WMS", {
         "public.tbl_orders": "Pedidos = EFLOW EXPEDICIONESCABECERA (`sql/43`): almacén, sucursal, cliente destino, llave EFLOW, datos del WMS y resultado del OMS.",
         "public.tbl_order_items": "Líneas del pedido = EFLOW EXPEDICIONESDETALLE (`sql/44`).",
-        "public.tbl_wms_expediciones": "Staging de expediciones del WMS/EFLOW (`sql/07`). EN RETIRO: la reemplaza `orders` (`sql/43`); falta migrar a Planificación.",
     }),
     ("Planificación y ejecución de rutas", {
         "public.tbl_route_plans": "Plan de rutas de un día para un país/almacén.",

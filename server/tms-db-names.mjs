@@ -83,8 +83,6 @@ export const PHYSICAL = Object.freeze({
   vehicle_types: "tbl_vehicle_types",
   vehicles: "tbl_vehicles",
   warehouses: "tbl_warehouses",
-  wms_expediciones: "tbl_wms_expediciones",
-  wms_expediciones_detalle: "tbl_wms_expediciones_detalle",
   zones: "tbl_zones",
 });
 const LOGICAL = Object.freeze(Object.fromEntries(Object.entries(PHYSICAL).map(([k, v]) => [v, k])));

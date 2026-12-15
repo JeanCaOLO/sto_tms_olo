@@ -10,7 +10,7 @@ TABLE_MODULES: dict[str, str] = {
     "orders": "pedidos", "order_items": "pedidos",
     "returns": "devoluciones",
     "dispatch_guides": "guias",
-    "routes": "planificacion", "wms_expediciones": "planificacion",
+    "routes": "planificacion",
     "tracking_events": "tracking",
     "rates": "tarifas", "settlements": "tarifas", "tariff_types": "tarifas", "costos_fijos": "tarifas",
     "costos_variables": "tarifas", "depreciacion": "tarifas", "parametros_globales": "tarifas",
@@ -51,12 +51,11 @@ READ_MODULES: dict[str, tuple[str, ...]] = {
     "driver_license_types": ("conductores", "licencias"),
     "vehicles": ("tarifas", "transportistas", "vehiculos"),
     "dispatch_guides": ("dashboard", "guias", "tarifas", "tracking"),
-    # La Cola del OMS lee los pedidos de orders (paso 5 del plan de pedidos EFLOW, antes wms_expediciones).
+    # La Cola del OMS lee los pedidos de orders (paso 5 del plan de pedidos EFLOW).
     "orders": ("dashboard", "devoluciones", "guias", "pedidos", "reportes", *OMS_MODULES),
     "returns": ("dashboard", "devoluciones", "tarifas", "reportes"),
     "routes": ("dashboard", "guias", "tarifas", "reportes", "tracking"),
     "stores": ("tarifas", "paises", "puntos_entrega"),
-    "wms_expediciones": (*OMS_MODULES, "planificacion"),
 }
 
 

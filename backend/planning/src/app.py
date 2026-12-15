@@ -1,16 +1,5 @@
-"""Planificación: pedidos alistados por el OMS listos para armar viajes.
-
-GET /api/v1/planificacion/pedidos?fecha_entrega=YYYY-MM-DD   (o ?dia=manana, el default)
-
-Fuente: wms_expediciones (staging del WMS en Aurora). Alistado = situacion
-'GENE' sin viaje WMH asignado; la fecha de entrega comprometida es
-fecha_planificada (DECIDED: el OMS no escribe fechas, la lee del WMS).
-
-GAP: wms_expediciones es el HEADER de la expedición y no trae peso/volumen;
-esos salen de EXPEDICIONESCABECERA en EFLOW (hoy en modo mock). Se devuelven
-como null con capacity_known = false, nunca como 0, para que el motor de
-capacidad no asigne camiones con datos inventados.
-"""
+"""Planificación: Bandeja de pedidos (cola DISP/DISP de eFlow en `orders`), planes,
+replan, cambio de fecha de entrega y puente a OSRM. Rutas en ROUTES."""
 
 import json
 import re
@@ -27,7 +16,6 @@ import pedido_articulos
 import plan_builder
 import plans_read
 import replan
-from planning_sql import ORDERS_SQL
 from tms_common import permissions, pg
 from tms_common.errors import HttpError
 from tms_common.event import auth_user, path_param, query_params
@@ -35,19 +23,6 @@ from tms_common.handler import tms_handler
 from tms_common.responses import json_response
 
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-TOMORROW = "manana"
-TOMORROW_SQL = "(now() AT TIME ZONE 'America/Costa_Rica')::date + 1"
-
-
-def _date_filter(params: dict) -> tuple[str, list]:
-    raw = params.get("fecha_entrega")
-    if raw is None:
-        if params.get("dia", TOMORROW) != TOMORROW:
-            raise HttpError(400, 'dia solo admite "manana"; para otra fecha usa fecha_entrega=YYYY-MM-DD')
-        return TOMORROW_SQL, []
-    if not ISO_DATE.match(raw):
-        raise HttpError(400, "fecha_entrega debe tener formato YYYY-MM-DD")
-    return "%s::date", [raw]
 
 
 def _app_user(event: dict) -> dict:
@@ -67,13 +42,6 @@ def _warehouse(event: dict) -> str | None:
 
 def _customer(event: dict) -> str | None:
     return (event.get("headers") or {}).get("x-customer-id") or None
-
-
-def list_orders(event: dict) -> dict:
-    permissions.for_event(event).require("planificacion", "view")
-    date_sql, date_params = _date_filter(query_params(event))
-    rows = pg.query(ORDERS_SQL.format(delivery_date=date_sql), [_organization(event), *date_params])
-    return json_response(200, {"data": rows, "error": None})
 
 
 def list_bandeja(event: dict) -> dict:
@@ -169,7 +137,6 @@ def osrm(event: dict) -> dict:
 
 
 ROUTES = {
-    "GET /api/v1/planificacion/pedidos": list_orders,
     "GET /api/v1/planificacion/bandeja": list_bandeja,
     "GET /api/v1/planificacion/pedidos/{id}/articulos": get_articulos,
     "POST /api/v1/planificacion/pedidos/{id}/fecha-entrega": cambiar_fecha_entrega,

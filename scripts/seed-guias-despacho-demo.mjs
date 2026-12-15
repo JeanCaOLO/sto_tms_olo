@@ -31,7 +31,7 @@ const pool = new pg.Pool({
 
 const DEV_NOTE = 'Dato de DESARROLLO (demo) - no es un despacho real de producción.';
 
-// Tiendas EPA reales (mismos códigos/ciudades ya usados en seed-wms-expediciones.mjs).
+// Tiendas EPA reales.
 const EPA_STORES = [
   { code: 'T002', name: 'T002 CURRIDABAT', city: 'Curridabat' },
   { code: 'T003', name: 'T003 ESCAZU', city: 'Escazú' },

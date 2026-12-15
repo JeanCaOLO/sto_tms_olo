@@ -1,7 +1,7 @@
 // Capa de datos de los planes de rutas persistidos (contrato §4, prefijo
 // /api/v1/planificacion). El backend Aurora corre el motor y persiste; si no
 // responde, se cae al store mock (planes-mock.ts) para poder ver/editar la UI
-// sin backend, igual que hace plan-pedidos-api.ts con los pedidos.
+// sin backend.
 //
 //   POST   /planes                 {plan_date}      → arma y persiste draft
 //   GET    /planes?status=&fecha=                    → lista para la pestaña

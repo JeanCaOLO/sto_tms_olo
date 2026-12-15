@@ -67,7 +67,7 @@ cron 5×/día. Lo clave que afirman:
 
 - 1. PRIORIZAR — deja wms_situation = DISP , escribe priority/score , NO estampa oms_processed_at ni escribe GENE . Falla con PedidoNoIngerido si el pedido no está en orders .
 
-- 2. LIBERAR — solo los que cruzan la ventana ( now() >= dispatch_date − dias_prep ): estampa cabecera real de eFlow). Si la 2ª escritura falla, el pedido queda PENDIENTE y un reconciliador lo completa después. oms_processed_at = now() y escribe por la costura a sim_expedicionescabecera (nunca la
+- 2. LIBERAR — solo los que cruzan la ventana ( now() >= dispatch_date − dias_prep ): estampa cabecera real de eFlow). Si la 2ª escritura falla, el pedido queda PENDIENTE y un reconciliador lo completa después. oms_processed_at = now() y escribe a eFlow por el API de ePRAC (nunca por SQL)
 
 - Cliente-retira y los que entran en ventana se liberan aunque no sea su día.
 
