@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: TMS - EFLOW | Lectura read-only de viajes, pedidos y catálogos de EFLOW (WMS/WMH) por país
+Description: TMS - EFLOW | Viajes, pedidos y catálogos de EFLOW desde datos empaquetados (hasta que ePRAC exponga estas lecturas)
 
 Parameters:
   Environment:
@@ -12,20 +12,9 @@ Parameters:
   CommonLayerArn:
     Type: AWS::SSM::Parameter::Value<String>
     Description: Parámetro SSM con el ARN de la versión vigente de la Layer tms_common (lo actualiza scripts/sandbox/deploy_backend.py). Reemplaza el export de common-services, que bloqueaba publicar versiones nuevas.
-  SubnetIds:
-    Type: AWS::SSM::Parameter::Value<List<String>>
-    Description: Subnets con ruta a los SQL Server de EFLOW (on-prem / VPN)
-  SecurityGroupId:
-    Type: AWS::SSM::Parameter::Value<String>
-  EflowMode:
-    Type: String
-    AllowedValues: [mock, live]
-    Default: mock
-    Description: mock = datos fijos sin red a EFLOW; live = SQL Server real (requiere VPC con ruta a EFLOW)
 
 Conditions:
   IsProduction: !Equals [!Ref Environment, prod]
-  IsLive: !Equals [!Ref EflowMode, live]
 
 Resources:
   EflowApiLogGroup:
@@ -38,7 +27,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub ${AWS::StackName}-eflow-api
-      Description: TMS - EFLOW API | SELECT-only parametrizado contra EFLOW CR/VE
+      Description: TMS - EFLOW API | Datos empaquetados de viajes y catálogos (sin SQL a EFLOW)
       CodeUri: src/
       Handler: app.handler
       Runtime: python3.13
@@ -49,21 +38,13 @@ Resources:
         Fn::ImportValue: !Sub ${CommonStackName}-LambdaRoleArn
       Layers:
         - !Ref CommonLayerArn
-      # En modo mock no necesita red privada: se deja fuera de la VPC.
-      VpcConfig: !If
-        - IsLive
-        - SubnetIds: !Ref SubnetIds
-          SecurityGroupIds: [!Ref SecurityGroupId]
-        - !Ref AWS::NoValue
+      # Sin red privada: solo sirve los datos empaquetados (fuera de la VPC).
       LoggingConfig:
         LogFormat: JSON
         LogGroup: !Ref EflowApiLogGroup
       Environment:
         Variables:
           ENVIRONMENT: !Ref Environment
-          EFLOW_MODE: !Ref EflowMode
-          EFLOW_SECRET_NAME:
-            Fn::ImportValue: !Sub ${CommonStackName}-EflowSecretName
 
   EflowApiIntegration:
     Type: AWS::ApiGatewayV2::Integration

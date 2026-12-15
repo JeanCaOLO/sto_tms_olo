@@ -259,8 +259,7 @@ def test_priorizar_live_deja_disp_y_no_estampa_oms_processed_at(monkeypatch):
     assert "wms_situation" not in sql
     assert params == [2, 80.0, handoff.ESTADO_PRIORIZADO, "corrida-1",
                       "0001", "0109", "0001", "P0002002260922"]
-    # Nunca a eFlow real ni a la costura (sim_expedicionescabecera).
-    assert not any("sim_expedicionescabecera" in c[0] for c in llamadas)
+    # Nunca SQL contra eFlow.
     assert not any("EXPEDICIONESCABECERA" in c[0] for c in llamadas)
 
 
@@ -317,7 +316,8 @@ def test_liberar_live_escribe_gene_y_estampa_oms_processed_at(monkeypatch):
     pedido = _pedido(models, fecha=datetime(2026, 10, 2, tzinfo=timezone.utc), exp="P0002002260922")
     registro = models.RegistroPrioridad(pk=pedido.pk, prioridad=2, score=80.0, cliente_retira=False)
 
-    estado = handoff.liberar_pedido(pedido, registro)
+    marcados = []
+    estado = handoff.liberar_pedido(pedido, registro, escritor=_EscritorQueAnota(marcados))
 
     assert estado == handoff.ESTADO_COMPLETADO
     sql, params = llamadas[0]
@@ -325,27 +325,24 @@ def test_liberar_live_escribe_gene_y_estampa_oms_processed_at(monkeypatch):
     assert "UPDATE tbl_orders" in sql and "eflow_id_expedicion" in sql
     assert "oms_processed_at = now()" in sql
     assert params == ["GENE", handoff.ESTADO_PENDIENTE, "0001", "0109", "0001", "P0002002260922"]
-    # Escritura 2 fue a la costura (sim_expedicionescabecera), nunca a eFlow real.
-    assert any("sim_expedicionescabecera" in c[0] for c in llamadas)
+    # Escritura 2 fue a la costura (API de ePRAC), nunca SQL contra eFlow.
+    assert marcados == [(pedido.pk, 2)]
     assert not any("EXPEDICIONESCABECERA" in c[0] for c in llamadas)
 
 
-def test_sim_writer_escribe_a_sim_expedicionescabecera_en_live(monkeypatch):
-    """El writer por defecto (hoy) escribe a sim_expedicionescabecera, NO a eFlow real."""
+class _EscritorQueAnota:
+    """Costura fake: anota (pk, prioridad) de cada liberación."""
+
+    def __init__(self, marcados):
+        self.marcados = marcados
+
+    def marcar_generada(self, pk, prioridad):
+        self.marcados.append((pk, prioridad))
+
+
+def test_el_escritor_por_defecto_es_el_api_de_eprac():
     handoff = load_stack_module("oms", "handoff_pedidos")
-    models = load_stack_module("oms", "models")
-    from tms_common import pg
-
-    llamadas = []
-    monkeypatch.setenv("OMS_SOURCE", "live")
-    monkeypatch.setattr(pg, "query", lambda sql, params=(): llamadas.append((sql, list(params))) or [])
-    pk = models.PedidoPK("0001", "0109", "0001", "1001")
-    handoff.SimExpedicionesWriter().marcar_generada(pk, 2)
-
-    sql, params = llamadas[0]
-    assert "sim_expedicionescabecera" in sql and "'GENE'" in sql
-    assert "EXPEDICIONESCABECERA" not in sql  # nunca eFlow real
-    assert params == ["0001", "0109", "0001", "1001", 2]
+    assert isinstance(handoff._escritor_por_defecto(), handoff.EflowApiWriter)
 
 
 def test_liberar_queda_pendiente_si_falla_la_escritura_2():
@@ -390,16 +387,16 @@ def test_liberar_cofersa_estampa_prioridad_cero_y_la_manda_a_la_costura(monkeypa
     pedido = _pedido(models, fecha=datetime(2026, 10, 2, tzinfo=timezone.utc), exp="1001")
     registro = models.RegistroPrioridad(pk=pedido.pk, prioridad=2, score=80.0, cliente_retira=False)
 
-    estado = handoff.liberar_pedido(pedido, registro, prioridad_liberacion=0)
+    marcados = []
+    estado = handoff.liberar_pedido(pedido, registro, prioridad_liberacion=0, escritor=_EscritorQueAnota(marcados))
 
     assert estado == handoff.ESTADO_COMPLETADO
     sql1, params1 = llamadas[0]
     # Escritura 1 fija priority = 0 (además de GENE + oms_processed_at).
     assert "priority = %s" in sql1
     assert params1 == ["GENE", handoff.ESTADO_PENDIENTE, 0, "0001", "0109", "0001", "1001"]
-    # La costura (eFlow/sim) recibió la PRIORIDAD 0, no la de origen (2).
-    sim = next(c for c in llamadas if "sim_expedicionescabecera" in c[0])
-    assert sim[1][-1] == 0
+    # La costura (API de ePRAC) recibió la PRIORIDAD 0, no la de origen (2).
+    assert marcados == [(pedido.pk, 0)]
 
 
 def test_liberar_pass_through_no_toca_priority_y_conserva_la_de_origen(monkeypatch):
@@ -415,12 +412,12 @@ def test_liberar_pass_through_no_toca_priority_y_conserva_la_de_origen(monkeypat
     pedido = _pedido(models, fecha=datetime(2026, 10, 2, tzinfo=timezone.utc), exp="1001")
     registro = models.RegistroPrioridad(pk=pedido.pk, prioridad=2, score=0.0, cliente_retira=False)
 
-    handoff.liberar_pedido(pedido, registro)  # EPA: sin prioridad_liberacion
+    marcados = []
+    handoff.liberar_pedido(pedido, registro, escritor=_EscritorQueAnota(marcados))  # EPA: sin prioridad_liberacion
 
     sql1, _ = llamadas[0]
     assert "priority = %s" not in sql1  # no se toca orders.priority
-    sim = next(c for c in llamadas if "sim_expedicionescabecera" in c[0])
-    assert sim[1][-1] == 2  # conserva su prioridad de EFLOW
+    assert marcados == [(pedido.pk, 2)]  # conserva su prioridad de EFLOW
 
 
 def test_barrido_libera_con_cero_las_priorizadas_y_conserva_las_pass_through(monkeypatch):
@@ -467,29 +464,6 @@ def test_sincronizar_prioridad_usa_la_costura_sin_liberar():
     handoff.sincronizar_prioridad(pedido, registro, escritor=EscritorFake())
 
     assert actualizados == [(pedido.pk, 2)]
-
-
-def test_sim_writer_actualizar_prioridad_escribe_solo_prioridad_en_disp(monkeypatch):
-    """El writer actualiza SOLO la PRIORIDAD: nace/queda en 'DISP' (nunca 'GENE') y el
-    DO UPDATE no toca "TPEXSI". Nunca eFlow real."""
-    handoff = load_stack_module("oms", "handoff_pedidos")
-    models = load_stack_module("oms", "models")
-    from tms_common import pg
-
-    llamadas = []
-    monkeypatch.setenv("OMS_SOURCE", "live")
-    monkeypatch.setattr(pg, "query", lambda sql, params=(): llamadas.append((sql, list(params))) or [])
-    pk = models.PedidoPK("0001", "0109", "0001", "1001")
-
-    handoff.SimExpedicionesWriter().actualizar_prioridad(pk, 3)
-
-    sql, params = llamadas[0]
-    assert "sim_expedicionescabecera" in sql
-    assert "'GENE'" not in sql and "'DISP'" in sql          # no libera: situación DISP
-    assert 'DO UPDATE SET "PRIORIDAD"' in sql
-    assert '"TPEXSI" = excluded' not in sql                 # al actualizar NO pisa la situación
-    assert "EXPEDICIONESCABECERA" not in sql                # nunca eFlow real
-    assert params == ["0001", "0109", "0001", "1001", 3]
 
 
 def test_barrido_sincroniza_solo_la_prioridad_cambiada_y_no_liberada(monkeypatch):

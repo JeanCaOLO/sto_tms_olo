@@ -50,7 +50,7 @@ Resources:
     Type: AWS::Serverless::LayerVersion
     Properties:
       LayerName: !Sub ${AWS::StackName}-tms-common
-      Description: TMS - COMMON LAYER | tms_common (pg8000, python-tds, PyJWT)
+      Description: TMS - COMMON LAYER | tms_common (pg8000, PyJWT)
       ContentUri: layers/tms_common/
       CompatibleRuntimes: [python3.13]
       CompatibleArchitectures: [x86_64]

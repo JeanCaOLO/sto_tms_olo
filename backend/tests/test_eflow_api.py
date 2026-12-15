@@ -1,5 +1,5 @@
 """Cliente del API REST de eFlow QA (tms_common.eflow_api) contra un servidor FALSO que imita el
-contrato del PDF de ePRAC, más su integración: flag mock/qa, lectura del ingest y costura del OMS."""
+contrato del PDF de ePRAC, más su integración: credenciales, lectura del ingest y costura del OMS."""
 
 import json
 import threading
@@ -14,8 +14,7 @@ from conftest import load_stack_module
 ingest = load_stack_module("planning", "ingest_orders")
 handoff = load_stack_module("oms", "handoff_pedidos")
 models = load_stack_module("oms", "models")
-from tms_common import config as tms_config  # noqa: E402  (el Layer ya está en sys.path por conftest)
-from tms_common import eflow_api  # noqa: E402
+from tms_common import eflow_api  # noqa: E402  (el Layer ya está en sys.path por conftest)
 
 LLAVE = {"idAlmacen": "0001", "idCompania": "0109", "idSucursal": "0001"}
 
@@ -99,7 +98,7 @@ def api(monkeypatch):
     monkeypatch.setenv("EFLOW_QA_HOST", f"http://127.0.0.1:{server.server_port}/api")
     monkeypatch.setenv("EFLOW_QA_USER", "u")
     monkeypatch.setenv("EFLOW_QA_PASSWORD", "pw")
-    monkeypatch.setenv("EFLOW_API_MODE", "qa")
+    monkeypatch.setenv("OMS_SOURCE", "live")
     monkeypatch.delenv("EFLOW_API_WRITE", raising=False)
     eflow_api.reiniciar_token()
     yield FakeEflow
@@ -107,29 +106,31 @@ def api(monkeypatch):
     eflow_api.reiniciar_token()
 
 
-# --- flag ---------------------------------------------------------------------
+# --- configuración -----------------------------------------------------------
 
-def test_flag_default_es_mock(monkeypatch):
-    monkeypatch.delenv("EFLOW_API_MODE", raising=False)
-    assert eflow_api.modo() == "mock" and not eflow_api.activo()
-    monkeypatch.setenv("EFLOW_API_MODE", "QA")
-    assert eflow_api.activo()
-    monkeypatch.setenv("EFLOW_API_MODE", "otra-cosa")
-    assert eflow_api.modo() == "mock"
-
-
-def test_writer_por_defecto_sigue_el_flag(monkeypatch):
-    monkeypatch.setenv("EFLOW_API_MODE", "mock")
-    assert isinstance(handoff._escritor_por_defecto(), handoff.SimExpedicionesWriter)
-    monkeypatch.setenv("EFLOW_API_MODE", "qa")
+def test_writer_por_defecto_es_el_api():
     assert isinstance(handoff._escritor_por_defecto(), handoff.EflowApiWriter)
 
 
-def test_host_http_no_se_confunde_con_sql_server(monkeypatch):
-    for k in ("EFLOW_CR_HOST", "EFLOW_SECRET_NAME"):
+def test_writer_en_mock_no_llama_al_api(monkeypatch):
+    monkeypatch.delenv("OMS_SOURCE", raising=False)
+    handoff.EflowApiWriter().marcar_generada(PK, 0)  # sin credenciales: lanzaría si llamara
+
+
+def test_credenciales_desde_el_secreto(monkeypatch):
+    for k in ("EFLOW_QA_HOST", "EFLOW_QA_USER", "EFLOW_QA_PASSWORD"):
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("EFLOW_QA_HOST", "http://10.0.0.1:87/api")
-    assert tms_config._eflow_from_env("cr") is None
+    monkeypatch.setenv("EFLOW_SECRET_NAME", "/dev/tms/eflow")
+    from tms_common import secrets
+    monkeypatch.setitem(secrets._cache, "/dev/tms/eflow", {"api": {"host": "http://h/api/", "user": "u", "password": "p"}})
+    assert eflow_api._config() == ("http://h/api", "u", "p")
+
+
+def test_sin_credenciales_lanza(monkeypatch):
+    for k in ("EFLOW_QA_HOST", "EFLOW_QA_USER", "EFLOW_QA_PASSWORD", "EFLOW_SECRET_NAME"):
+        monkeypatch.delenv(k, raising=False)
+    with pytest.raises(eflow_api.EflowApiError, match="credenciales"):
+        eflow_api._config()
 
 
 # --- cliente ------------------------------------------------------------------
@@ -226,8 +227,10 @@ def test_ingest_lee_la_cola_del_api_con_la_forma_del_sql(api, monkeypatch):
         _exp(3, "2000-01-01"),                       # fecha vencida: fuera
         _exp(4, "2999-01-03", numeroViajeWmh=555),   # ya tiene viaje: fuera
     ]
-    filas = ingest._eflow_api_disp_disp(500)
+    filas, en_cola = ingest._eflow_api_disp_disp(500)
     assert [f["IDEXPEDICION"] for f in filas] == ["EXP-2", "EXP-1"]  # ordenadas por fecha
+    # en_cola = TODO lo DISP/DISP del API (también vencidos y con viaje): base de los salientes.
+    assert en_cola == {(f"EXP-{n}", "0109") for n in (1, 2, 3, 4)}
     f = filas[0]
     assert f["FECHA"] == "2999-01-01" and f["TPEXES"] == "DISP" and f["PESOPEDIDO_TOTAL"] is None
     assert f["IDCLIENTE"] == "CLI-1" and f["OBSERVACIONES"] == "Entrega matutina"

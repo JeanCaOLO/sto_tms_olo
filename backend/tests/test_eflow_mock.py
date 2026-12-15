@@ -1,17 +1,12 @@
+"""Stack eflow: sirve solo los datos empaquetados (mock_source) hasta que ePRAC exponga estas lecturas."""
+
 import pytest
 
 from conftest import body_of, http_event, load_stack_module
-from tms_common import eflow_db
 
 
 @pytest.fixture
-def mock_app(monkeypatch):
-    monkeypatch.delenv("EFLOW_MODE", raising=False)  # mock es el default
-
-    def never(*_args, **_kwargs):
-        raise AssertionError("En modo mock no se debe tocar EFLOW")
-
-    monkeypatch.setattr(eflow_db, "query", never)
+def mock_app():
     return load_stack_module("eflow")
 
 
@@ -45,7 +40,23 @@ def test_catalogs_filter_by_carrier_and_route_days(mock_app):
     assert {"route_code", "route_name", "day_ids", "promesa_horas"} <= set(days[0])
 
 
-def test_live_mode_route_days_is_not_ported_yet(monkeypatch):
-    monkeypatch.setenv("EFLOW_MODE", "live")
-    app = load_stack_module("eflow")
-    assert app.handler(http_event("GET /api/catalogos/rutas-dias"), None)["statusCode"] == 501
+def test_limit_is_clamped_and_unknown_country_falls_back_to_cr(mock_app, monkeypatch):
+    vistos = []
+    monkeypatch.setattr(mock_app.mock_source, "trips", lambda country, limit: vistos.append((country, limit)) or [])
+    mock_app.handler(http_event("GET /api/viajes", query={"limit": "5000", "pais": "VE"}), None)
+    mock_app.handler(http_event("GET /api/viajes", query={"pais": "mx"}), None)
+    assert vistos == [("ve", 1000), ("cr", 100)]
+
+
+def test_invalid_trip_id_is_400(mock_app):
+    bad = mock_app.handler(http_event("GET /api/viajes/{id}", path={"id": "abc"}), None)
+    assert bad["statusCode"] == 400 and body_of(bad) == {"error": "invalid_id"}
+
+
+def test_failure_maps_to_502(mock_app, monkeypatch):
+    def boom(*_args):
+        raise ConnectionError("x")
+
+    monkeypatch.setattr(mock_app.mock_source, "health", boom)
+    response = mock_app.handler(http_event("GET /api/health"), None)
+    assert response["statusCode"] == 502 and body_of(response)["error"] == "eflow_query_failed"
