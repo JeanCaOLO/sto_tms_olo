@@ -56,17 +56,17 @@ async function cleanUp(client) {
   if (!guideIds.length) return console.log('Nada que limpiar.');
   const own = (await client.query('SELECT id FROM tbl_routes WHERE id = ANY($1::uuid[]) AND route_number LIKE $2', [routeIds, `${PREFIX}-%`])).rows.map((r) => r.id);
   const steps = [
-    ['returns', 'dispatch_guide_id = ANY($1::uuid[])', guideIds],
-    ['tracking_evidences', 'dispatch_guide_id = ANY($1::uuid[])', guideIds],
-    ['tbl_tracking_events', 'dispatch_guide_id = ANY($1::uuid[])', guideIds],
-    ['tbl_tracking_events', 'route_id = ANY($1::uuid[])', own],
-    ['tbl_dispatch_guides', 'id = ANY($1::uuid[])', guideIds],
-    ['tbl_routes', 'id = ANY($1::uuid[])', own],
+    ['returns', "DELETE FROM returns WHERE dispatch_guide_id = ANY($1::uuid[])", guideIds],
+    ['tracking_evidences', "DELETE FROM tracking_evidences WHERE dispatch_guide_id = ANY($1::uuid[])", guideIds],
+    ['tbl_tracking_events', "DELETE FROM tbl_tracking_events WHERE dispatch_guide_id = ANY($1::uuid[])", guideIds],
+    ['tbl_tracking_events', "DELETE FROM tbl_tracking_events WHERE route_id = ANY($1::uuid[])", own],
+    ['tbl_dispatch_guides', "DELETE FROM tbl_dispatch_guides WHERE id = ANY($1::uuid[])", guideIds],
+    ['tbl_routes', "DELETE FROM tbl_routes WHERE id = ANY($1::uuid[])", own],
     // Pedidos creados por este seed para países sin pedidos propios.
-    ['tbl_orders', "notes = $1 AND order_number LIKE 'DEMO-%' AND NOT EXISTS (SELECT 1 FROM tbl_dispatch_guides g WHERE g.order_id = tbl_orders.id)", NOTE],
+    ['tbl_orders', "DELETE FROM tbl_orders WHERE notes = $1 AND order_number LIKE 'DEMO-%' AND NOT EXISTS (SELECT 1 FROM tbl_dispatch_guides g WHERE g.order_id = tbl_orders.id)", NOTE],
   ];
-  for (const [table, where, ids] of steps) {
-    const res = await client.query(`DELETE FROM ${table} WHERE ${where}`, [ids]);
+  for (const [table, sql, ids] of steps) {
+    const res = await client.query(sql, [ids]);
     console.log(`  ${table}: ${res.rowCount} filas`);
   }
   // Viajes abiertos ajenos que solo recibieron paradas demo: se reinician sin borrarlos.

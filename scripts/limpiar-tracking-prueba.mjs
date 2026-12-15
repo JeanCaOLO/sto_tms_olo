@@ -38,6 +38,10 @@ const CHILDREN = [
 ];
 const KNOWN = new Set(CHILDREN.map(([t]) => t));
 
+// Conteo en una tabla descubierta por catálogo con SQL fijo: el servidor cita los nombres (format %I).
+const COUNT_LINKED_SQL = `SELECT (xpath('/row/n/text()', query_to_xml(format(
+  'SELECT count(*) AS n FROM %I WHERE %I = ANY(%L::uuid[])', $1::text, $2::text, $3::uuid[]::text), false, true, '')))[1]::text::int AS n`;
+
 async function foreignKeysTo(client, table) {
   const { rows } = await client.query(
     `SELECT cl.relname AS child_table, att.attname AS child_column
@@ -73,10 +77,7 @@ async function main() {
     for (const [parent, ids] of [['routes', routeIds], ['dispatch_guides', guideIds]]) {
       for (const fk of await foreignKeysTo(client, parent)) {
         if (KNOWN.has(fk.child_table)) continue;
-        const { rows } = await client.query(
-          `SELECT count(*)::int AS n FROM "${fk.child_table}" WHERE "${fk.child_column}" = ANY($1::uuid[])`,
-          [ids],
-        );
+        const { rows } = await client.query(COUNT_LINKED_SQL, [fk.child_table, fk.child_column, ids]);
         if (rows[0].n > 0) {
           throw new Error(`Tabla no prevista ${fk.child_table}.${fk.child_column} tiene ${rows[0].n} fila(s) ligadas; revisar a mano.`);
         }

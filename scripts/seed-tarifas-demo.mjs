@@ -273,11 +273,14 @@ async function main() {
     await client.query('BEGIN');
 
     if (reset) {
-      for (const [t, col] of [
-        ['tarifas_pricing_rules', 'id'], ['tarifas_rate_tables', 'id'], ['tarifas_cost_structures', 'id'],
-        ['tarifas_party_variables', 'id'], ['tarifas_settlement_parties', 'id'],
+      for (const [t, sql] of [
+        ['tarifas_pricing_rules', "DELETE FROM tarifas_pricing_rules WHERE id LIKE 'TEST\\_%'"],
+        ['tarifas_rate_tables', "DELETE FROM tarifas_rate_tables WHERE id LIKE 'TEST\\_%'"],
+        ['tarifas_cost_structures', "DELETE FROM tarifas_cost_structures WHERE id LIKE 'TEST\\_%'"],
+        ['tarifas_party_variables', "DELETE FROM tarifas_party_variables WHERE id LIKE 'TEST\\_%'"],
+        ['tarifas_settlement_parties', "DELETE FROM tarifas_settlement_parties WHERE id LIKE 'TEST\\_%'"],
       ]) {
-        const r = await client.query(`DELETE FROM ${t} WHERE ${col} LIKE 'TEST\\_%'`);
+        const r = await client.query(sql);
         console.log(`reset ${t}: ${r.rowCount}`);
       }
     } else {

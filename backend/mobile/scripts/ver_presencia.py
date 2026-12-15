@@ -25,7 +25,7 @@ SELECT u.email_or_name, d.id AS driver_id, dp.status, dp.last_event, dp.last_see
 FROM tbl_driver_presence dp
 JOIN tbl_drivers d ON d.id = dp.driver_id
 LEFT JOIN (SELECT id, coalesce(email, full_name) AS email_or_name FROM tbl_app_users) u ON u.id = d.app_user_id
-{where}
+WHERE %s::uuid IS NULL OR d.id = %s::uuid
 ORDER BY dp.last_seen_at DESC
 """
 
@@ -61,7 +61,7 @@ def main(argv: list[str]) -> int:
     minutes = int(argv[argv.index("--minutos") + 1]) if "--minutos" in argv else 15
     emails = [a.lower() for a in argv if "@" in a]
     if not emails:
-        show("Presencia de choferes", db.query(PRESENCE_SQL.format(where=""), []))
+        show("Presencia de choferes", db.query(PRESENCE_SQL, [None, None]))
         return 0
     for email in emails:
         drivers = db.query(DRIVER_SQL, [email, email])
@@ -70,7 +70,7 @@ def main(argv: list[str]) -> int:
             continue
         driver_id = str(drivers[0]["id"])
         print(f"\n##### {drivers[0]['full_name']} ({email})")
-        show("Presencia", db.query(PRESENCE_SQL.format(where="WHERE d.id = %s"), [driver_id]))
+        show("Presencia", db.query(PRESENCE_SQL, [driver_id, driver_id]))
         show(f"Posiciones recibidas en los últimos {minutes} min (distinct_ids = n → sin duplicados)",
              db.query(POSITIONS_SQL, [driver_id, minutes]))
         show(f"Eventos de sus viajes en los últimos {minutes} min", db.query(EVENTS_SQL, [driver_id, minutes]))

@@ -117,6 +117,10 @@ SCHEMAS = ("n.nspname not in ('pg_catalog','information_schema','pg_toast') "
            "and n.nspname not like 'pg_temp%%' and n.nspname not like 'pg_toast_temp%%'")
 
 
+# Conteo por tabla con SQL fijo: el nombre lo cita el servidor (format %I), no se arma en Python.
+COUNT_SQL = ("select (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %%I.%%I', %s::text, %s::text),"
+             " false, true, '')))[1]::text::bigint as count")
+
 def leer_env():
     env = {}
     # La conexión vive en .env.local (convención actual); .env queda por compatibilidad.
@@ -186,7 +190,7 @@ def extraer():
         if r["kind"] in ("r", "p") and not r["is_partition"]:
             fq = f'{r["schema"]}.{r["name"]}'
             try:
-                cur.execute(f'select count(*) from "{r["schema"]}"."{r["name"]}"')
+                cur.execute(COUNT_SQL, (r["schema"], r["name"]))
                 d["counts"][fq] = cur.fetchone()["count"]
             except psycopg2.Error:
                 d["counts"][fq] = None
