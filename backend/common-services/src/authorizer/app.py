@@ -30,6 +30,6 @@ def handler(event: dict, _context: object) -> dict:
     try:
         user = verify_token(token, jwt_secret())
     except jwt.InvalidTokenError as err:
-        logger.info("Token rechazado: %s", err)
+        logger.info("Acceso rechazado: %s", type(err).__name__)  # solo el tipo de error, nunca el token
         return {"isAuthorized": False}
     return {"isAuthorized": True, "context": {"sub": user["id"], "email": user["email"] or ""}}

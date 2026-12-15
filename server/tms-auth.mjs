@@ -6,6 +6,9 @@ import { HttpError } from "./tms-schema.mjs";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_TTL = "7d";
+// Mismo emisor y audiencia que tms_common/tokens.py: el token sirve en los dos backends.
+const ISSUER = "tms-api";
+const AUDIENCE = "tms-web";
 
 function requireSecret() {
   if (!JWT_SECRET) throw new Error("Falta JWT_SECRET en .env.local");
@@ -13,7 +16,8 @@ function requireSecret() {
 
 function signSession(authUserId, email) {
   requireSecret();
-  const access_token = jwt.sign({ sub: authUserId, email }, JWT_SECRET, { expiresIn: TOKEN_TTL });
+  const access_token = jwt.sign({ sub: authUserId, email }, JWT_SECRET, {
+    expiresIn: TOKEN_TTL, issuer: ISSUER, audience: AUDIENCE, algorithm: "HS256" });
   return { access_token, token_type: "bearer", user: { id: authUserId, email } };
 }
 
@@ -24,7 +28,7 @@ export function requireAuth(req, res, next) {
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: "no_token" });
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"], issuer: ISSUER, audience: AUDIENCE });
     req.authUser = { id: payload.sub, email: payload.email };
     next();
   } catch {

@@ -57,7 +57,8 @@ export function getPool(pais) {
       user: cfg.user,
       password: cfg.password,
       database: cfg.db.wmh, // BD por defecto; los queries califican con la BD completa
-      options: { encrypt: false, trustServerCertificate: true, readOnlyIntent: true },
+      // Cifrado en tránsito siempre; el certificado se valida salvo EFLOW_SQL_TRUST_CERT=1 (servidor con certificado propio).
+      options: { encrypt: true, trustServerCertificate: process.env.EFLOW_SQL_TRUST_CERT === "1", readOnlyIntent: true },
       pool: { max: 5, min: 0, idleTimeoutMillis: 30000 },
       requestTimeout: 30000,
     })
