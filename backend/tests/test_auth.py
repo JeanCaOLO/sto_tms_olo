@@ -3,10 +3,10 @@ import pytest
 from conftest import body_of, http_event, load_stack_module
 from tms_common import pg
 
-# Token firmado con jsonwebtoken (el que usaba server/tms-auth.mjs), secreto "test-secret".
+# Token firmado con jsonwebtoken como server/tms-auth.mjs (iss tms-api, aud tms-web), secreto "test-secret".
 NODE_TOKEN = (
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0yMjIyLTMzMzMtNDQ0NC01NTU1NTU1NTU1NTUiLCJlbWFpbCI6ImRl"
-    "dkBvbG8uY29tIiwiZXhwIjo0MTAyNDQ0ODAwLCJpYXQiOjE3OTAxODA4NzB9.nDFLxHZiC6753NegE3jXKWll_bjVOxMnzIh-B06ocss"
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMTExMTExMS0yMjIyLTMzMzMtNDQ0NC01NTU1NTU1NTU1NTUiLCJlbWFpbCI6I"
+    "mRldkBvbG8uY29tIiwiZXhwIjo0MTAyNDQ0ODAwLCJpYXQiOjE3OTAxODA4NzAsImF1ZCI6InRtcy13ZWIiLCJpc3MiOiJ0bXMtYXBpIn0.dep0d8o7zSul6Dp0PdZFXT8LlgGdvtGTbyaFAgTEkvQ"
 )
 # Hash de bcryptjs para "secreto123".
 BCRYPTJS_HASH = "$2b$10$PZW41BhX61L9M22yjRmf6O/i017qXqIPm4Xi3aeaMooAwqHTkLqgu"

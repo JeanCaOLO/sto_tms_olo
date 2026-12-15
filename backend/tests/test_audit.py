@@ -2,6 +2,7 @@
 navegador, y consulta con filtros."""
 
 import json
+from datetime import datetime, timezone
 
 import pytest
 
@@ -126,8 +127,10 @@ def test_list_applies_filters_and_returns_a_cursor(admin_app):
     body = body_of(response)
     assert body["data"] == [{"id": 30}, {"id": 29}] and body["next_cursor"] == 29
     sql, params = calls[0]
-    assert "occurred_at >= %s AND actor_email ILIKE %s AND module_key = %s AND id < %s" in sql
-    assert params[1:] == ["%ops%", "clientes", 31, 3]
+    assert "COALESCE(%s::timestamptz" in sql and "ops" not in sql  # SQL fijo: filtros solo como parametros
+    assert params[0] == datetime(2026, 9, 24, tzinfo=timezone.utc)
+    assert params[1:] == [None, None, None, None, None, None, "%ops%", "%ops%", None, None,
+                          "clientes", "clientes", None, None, None, None, 31, 31, 3]
 
 
 @pytest.mark.parametrize("query, message", [
@@ -162,8 +165,8 @@ def test_list_defaults_to_the_last_three_months(admin_app):
     app, calls, _ = admin_app
     app.handler(_event("GET /api/v1/admin/audit"), None)
     app.handler(_event("GET /api/v1/admin/audit", query={"from": "2025-01-01T00:00:00Z"}), None)
-    assert "occurred_at >= now() - interval '3 months'" in calls[0][0]
-    assert "interval '3 months'" not in calls[1][0]
+    assert calls[0][1][0] is None  # COALESCE(NULL, now() - 3 meses)
+    assert calls[1][1][0] == datetime(2025, 1, 1, tzinfo=timezone.utc)
 
 
 def test_maintenance_creates_the_next_months(monkeypatch):

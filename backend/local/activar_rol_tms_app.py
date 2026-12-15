@@ -35,7 +35,7 @@ from serve import load_env_files  # noqa: E402
 
 ENV_FILE = ROOT / ".env.local"
 APP_ROLE = "tms_app"
-SECRET_NAME = "/dev/tms/db-app"
+SM_PATH = "/dev/tms/db-app"
 REGION = "us-east-2"
 AURORA_HOST = "db-tms-olo.cluster-cjo2ss6io0lb.us-east-2.rds.amazonaws.com"
 PASSWORD_LENGTH = 40
@@ -65,16 +65,16 @@ def _store_secret(password: str) -> None:
         with os.fdopen(handle, "w", encoding="utf-8") as file:
             json.dump(value, file)
         source = f"file://{path}"
-        result = _aws("secretsmanager", "create-secret", "--name", SECRET_NAME,
+        result = _aws("secretsmanager", "create-secret", "--name", SM_PATH,
                       "--description", "TMS - credencial de BD de la APLICACION (rol tms_app, sin DDL). Ver sql/18.",
                       "--secret-string", source)
         if result.returncode != 0 and "ResourceExistsException" in result.stderr:
-            result = _aws("secretsmanager", "put-secret-value", "--secret-id", SECRET_NAME, "--secret-string", source)
+            result = _aws("secretsmanager", "put-secret-value", "--secret-id", SM_PATH, "--secret-string", source)
         if result.returncode != 0:
             raise SystemExit(f"No se pudo guardar el secreto: {result.stderr.strip()[:300]}")
     finally:
         os.remove(path)
-    print(f"1/4 Credencial de {APP_ROLE} guardada en {SECRET_NAME}.")
+    print(f"1/4 Credencial de {APP_ROLE} guardada en {SM_PATH}.")
 
 
 def _connect_as(user: str, password: str):

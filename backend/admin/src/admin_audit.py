@@ -14,26 +14,31 @@ MODULE = "auditoria"
 DEFAULT_LIMIT, MAX_LIMIT = 50, 200
 CLIENT_ACTIONS = frozenset({"view", "export", "print", "download"})
 MAX_METADATA_BYTES = 4096
-# Sin "from": últimos 3 meses (acceso rápido: solo se leen esas particiones, sql/17).
-DEFAULT_WINDOW = "occurred_at >= now() - interval '3 months'"
-
-LIST_COLUMNS = ("id, occurred_at, actor_type, app_user_id, actor_email, role_name, source, action, module_key, "
-                "entity_table, entity_id, changes, request_id, ip")
+# Consulta fija: cada filtro opcional va como parámetro (`%s IS NULL OR ...`), sin armar texto SQL.
+# Sin "from": últimos 3 meses (solo se leen esas particiones, sql/17).
+LIST_EVENTS_SQL = """
+SELECT id, occurred_at, actor_type, app_user_id, actor_email, role_name, source, action, module_key,
+       entity_table, entity_id, changes, request_id, ip
+FROM audit.tbl_events
+WHERE occurred_at >= COALESCE(%s::timestamptz, now() - interval '3 months')
+  AND (%s::timestamptz IS NULL OR occurred_at < %s::timestamptz)
+  AND (%s::text IS NULL OR actor_type = %s::text)
+  AND (%s::uuid IS NULL OR app_user_id = %s::uuid)
+  AND (%s::text IS NULL OR actor_email ILIKE %s::text)
+  AND (%s::text IS NULL OR action = %s::text)
+  AND (%s::text IS NULL OR module_key = %s::text)
+  AND (%s::text IS NULL OR entity_table = %s::text)
+  AND (%s::text IS NULL OR entity_id = %s::text)
+  AND (%s::bigint IS NULL OR id < %s::bigint)
+ORDER BY id DESC LIMIT %s
+"""
 EVENT_SQL = "SELECT * FROM audit.tbl_events WHERE id = %s"
 MODULE_EXISTS_SQL = "SELECT 1 FROM tbl_app_modules WHERE key = %s"
 
-# parámetro de consulta → (condición SQL, cómo se transforma el valor)
+# parámetro de consulta → cómo se transforma el valor, en el orden de LIST_EVENTS_SQL
 FILTERS = {
-    "from": ("occurred_at >= %s", "datetime"),
-    "to": ("occurred_at < %s", "datetime"),
-    "actor_type": ("actor_type = %s", "text"),
-    "app_user_id": ("app_user_id = %s::uuid", "text"),
-    "email": ("actor_email ILIKE %s", "like"),
-    "action": ("action = %s", "text"),
-    "module": ("module_key = %s", "text"),
-    "table": ("entity_table = %s", "text"),
-    "entity_id": ("entity_id = %s", "text"),
-    "before_id": ("id < %s", "int"),
+    "from": "datetime", "to": "datetime", "actor_type": "text", "app_user_id": "text", "email": "like",
+    "action": "text", "module": "text", "table": "text", "entity_id": "text", "before_id": "int",
 }
 
 
@@ -54,16 +59,10 @@ def _value(name: str, raw: str, kind: str) -> object:
     return f"%{raw}%" if kind == "like" else raw
 
 
-def _where(params: dict) -> tuple[str, list]:
-    clauses, args = [], []
-    for name, (clause, kind) in FILTERS.items():
-        raw = params.get(name)
-        if raw not in (None, ""):
-            clauses.append(clause)
-            args.append(_value(name, str(raw), kind))
-    if params.get("from") in (None, ""):
-        clauses.insert(0, DEFAULT_WINDOW)
-    return (" WHERE " + " AND ".join(clauses)) if clauses else "", args
+def _query_args(params: dict, limit: int) -> list:
+    """Parámetros de LIST_EVENTS_SQL: "from" una vez; cada otro filtro dos veces (el IS NULL y la condición)."""
+    values = [None if params.get(n) in (None, "") else _value(n, str(params[n]), kind) for n, kind in FILTERS.items()]
+    return [values[0], *[v for value in values[1:] for v in (value, value)], limit]
 
 
 def _limit(params: dict) -> int:
@@ -78,9 +77,8 @@ def list_events(event: dict) -> dict:
     Sin `from` mira los últimos 3 meses; para más atrás hay que pedir `from`."""
     perms.for_event(event).require(MODULE, "view")
     params = query_params(event)
-    where, args = _where(params)
     limit = _limit(params)
-    rows = pg.query(f"SELECT {LIST_COLUMNS} FROM audit.tbl_events{where} ORDER BY id DESC LIMIT %s", [*args, limit + 1])
+    rows = pg.query(LIST_EVENTS_SQL, _query_args(params, limit + 1))
     page = rows[:limit]
     next_cursor = page[-1]["id"] if len(rows) > limit else None
     return _ok(page, next_cursor=next_cursor)
