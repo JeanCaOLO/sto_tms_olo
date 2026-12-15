@@ -18,7 +18,7 @@ def test_la_cola_del_api_trae_totales_y_lineas(api):
     ingest = load_stack_module("planning", "ingest_orders")
     api.expediciones = [_exp(1, pesoPedidoTotal=25.0, cubicajePedidoTotal=1.2, costoTotal=500.0, ruta="04",
                              direccionPedido="Golfito centro", detalles=[_linea(1, 1), _linea(1, 2)])]
-    fila = ingest._eflow_api_disp_disp(500)[0]
+    fila = ingest._eflow_api_disp_disp(500)[0][0]
     totales = (fila["PESOPEDIDO_TOTAL"], fila["CUBICAJEPEDIDO_TOTAL"], fila["COSTO_TOTAL"], fila["CANT_LINEAS"])
     assert totales == (25.0, 1.2, 500.0, 2)
     assert fila["DIRECCIONLARGA"] == "Golfito centro" and fila["RUTA"] is None  # la ruta de eFlow no es zona TMS
