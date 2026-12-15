@@ -79,9 +79,17 @@ export function formDocumentHtml(detail: FormView, draft: FormDraft, formNumber:
 export function printFormDocument(html: string): boolean {
   const win = window.open('', '_blank');
   if (!win) return false;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
+  // DOMParser no ejecuta scripts; el estilo va por CSSOM para que la CSP sin 'unsafe-inline' no lo bloquee.
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  const style = parsed.querySelector('style');
+  style?.remove();
+  const doc = win.document;
+  doc.replaceChild(doc.importNode(parsed.documentElement, true), doc.documentElement);
+  if (style) {
+    const sheet = new (win as Window & typeof globalThis).CSSStyleSheet();
+    sheet.replaceSync(style.textContent ?? '');
+    doc.adoptedStyleSheets = [sheet];
+  }
   win.focus();
   win.print();
   return true;

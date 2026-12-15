@@ -1,5 +1,6 @@
 // Íconos Leaflet cacheados: un divIcon por combinación, para no recrearlos (ni llamar setIcon) en cada refresco.
-import L from 'leaflet';
+import type L from 'leaflet';
+import { cspDivIcon } from '../../../../lib/cspDivIcon';
 import type { StopState } from '../../types';
 import { STOP_COLOR_HEX } from '../../tracking-logic';
 
@@ -14,7 +15,7 @@ function cached(key: string, build: () => L.DivIcon): L.DivIcon {
 export function truckIcon(color: string, selected: boolean, alert: boolean): L.DivIcon {
   return cached(`truck|${color}|${selected}|${alert}`, () => {
     const size = selected ? 38 : 30;
-    return L.divIcon({
+    return cspDivIcon({
       className: '',
       html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};color:#fff;
         position:relative;display:flex;align-items:center;justify-content:center;font-size:${selected ? 20 : 16}px;
@@ -32,7 +33,7 @@ export function stopIcon(sequence: number, state: StopState, next: boolean): L.D
     const color = STOP_COLOR_HEX[state];
     const inner = state === 'delivered' ? '<i class="ri-check-line" aria-hidden="true"></i>' : state === 'failed' ? '<i class="ri-close-line" aria-hidden="true"></i>' : String(sequence);
     const ring = next ? `<span class="animate-ping" style="position:absolute;inset:-6px;border-radius:9999px;border:3px solid #2dd4bf;opacity:.8"></span>` : '';
-    return L.divIcon({
+    return cspDivIcon({
       className: '',
       html: `<div style="position:relative;width:30px;height:30px;">${ring}<div style="position:relative;width:30px;height:30px;border-radius:9999px;
         background:${color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;
@@ -44,7 +45,7 @@ export function stopIcon(sequence: number, state: StopState, next: boolean): L.D
 }
 
 export function originIcon(): L.DivIcon {
-  return cached('origin', () => L.divIcon({
+  return cached('origin', () => cspDivIcon({
     className: '',
     html: `<div style="width:30px;height:30px;border-radius:8px;background:#0f172a;color:#fff;display:flex;align-items:center;
       justify-content:center;font-size:16px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);"><i class="ri-building-2-fill" aria-hidden="true"></i></div>`,
@@ -56,7 +57,7 @@ export function originIcon(): L.DivIcon {
 /** Burbuja de un grupo de camiones: el número; borde rojo si alguno tiene alerta. */
 export function clusterIcon(count: number, alert: boolean): L.DivIcon {
   const label = count > 99 ? '99+' : String(count);
-  return cached(`cluster|${label}|${alert}`, () => L.divIcon({
+  return cached(`cluster|${label}|${alert}`, () => cspDivIcon({
     className: '',
     html: `<div style="width:40px;height:40px;border-radius:9999px;background:#0f766e;color:#fff;display:flex;
       align-items:center;justify-content:center;font-size:14px;font-weight:700;border:3px solid ${alert ? '#dc2626' : '#fff'};

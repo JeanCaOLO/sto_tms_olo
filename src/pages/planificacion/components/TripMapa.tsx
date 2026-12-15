@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
 import type { Map as LeafletMap } from 'leaflet';
 import L from 'leaflet';
+import { cspDivIcon } from '../../../lib/cspDivIcon';
 import 'leaflet/dist/leaflet.css';
 import { obtenerGeometriaRutaPorLeg, type Leg } from '../route-geometry';
 
@@ -27,7 +28,7 @@ const COLOR = '#0d9488'; // teal (entrega)
 const GEOMETRY_DEBOUNCE_MS = 350;
 
 const iconoParada = (numero: number, color: string = COLOR) =>
-  L.divIcon({
+  cspDivIcon({
     className: '',
     html: `<div style="width:22px;height:22px;border-radius:9999px;background:${color};color:#fff;
       display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
