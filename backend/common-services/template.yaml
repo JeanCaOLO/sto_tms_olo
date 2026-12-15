@@ -16,9 +16,9 @@ Parameters:
     Type: String
     Description: Nombre del secreto de EFLOW por país ({"cr":{...},"ve":{...}})
   CorsAllowOrigin:
-    Type: String
-    Default: "*"
-    Description: Origen permitido por CORS (en qa/prod, el dominio del frontend en Amplify)
+    Type: CommaDelimitedList
+    Default: "https://sandbox.d1q6tzcx0ew3rk.amplifyapp.com"
+    Description: Orígenes permitidos por CORS, separados por coma (dominios del frontend). Nunca "*".
 
 Conditions:
   IsProduction: !Equals [!Ref Environment, prod]
@@ -31,7 +31,7 @@ Resources:
       Description: TMS - HTTP API | API compartida por todos los módulos del TMS
       ProtocolType: HTTP
       CorsConfiguration:
-        AllowOrigins: [!Ref CorsAllowOrigin]
+        AllowOrigins: !Ref CorsAllowOrigin
         AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
         AllowHeaders: [Authorization, Content-Type, X-Warehouse-Id, X-Customer-Id]
         MaxAge: 600

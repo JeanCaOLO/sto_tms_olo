@@ -16,6 +16,7 @@ parameter_overrides = [
   "SubnetIds=/dev/tms/network/subnets",
   "SecurityGroupId=/dev/tms/network/lambda-sg",
   "AlertFrom=jalvarez@ologistics.com",
+  "SesIdentity=jalvarez@ologistics.com",
   "AlertTo=jbonilla@ologistics.com",
   "AlertCc=rperez@ologistics.com",
   "AppUrl=https://sandbox.d1q6tzcx0ew3rk.amplifyapp.com"
@@ -35,6 +36,7 @@ parameter_overrides = [
   "SubnetIds=/qa/tms/network/subnets",
   "SecurityGroupId=/qa/tms/network/lambda-sg",
   "AlertFrom=jalvarez@ologistics.com",
+  "SesIdentity=jalvarez@ologistics.com",
   "AlertTo=jbonilla@ologistics.com",
   "AlertCc=rperez@ologistics.com"
 ]
@@ -53,6 +55,7 @@ parameter_overrides = [
   "SubnetIds=/prod/tms/network/subnets",
   "SecurityGroupId=/prod/tms/network/lambda-sg",
   "AlertFrom=jalvarez@ologistics.com",
+  "SesIdentity=jalvarez@ologistics.com",
   "AlertTo=jbonilla@ologistics.com",
   "AlertCc=rperez@ologistics.com"
 ]

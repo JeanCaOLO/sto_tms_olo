@@ -48,7 +48,7 @@ function broadcast(obj) {
 
 const server = http.createServer((req, res) => {
   // CORS para que el fetch/XHR del trigger desde el navegador no se bloquee.
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', process.env.LOCAL_ORIGIN || 'http://localhost:5173');
   if (req.url.startsWith('/trigger')) {
     broadcast({ type: 'pedidos-nuevos', at: new Date().toISOString() });
     res.writeHead(200, { 'content-type': 'application/json' });

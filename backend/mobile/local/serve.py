@@ -34,6 +34,8 @@ if not os.environ.get("EVIDENCE_BUCKET"):
     EVIDENCE_DIR = dev_evidence.install()
 
 DEFAULT_PORT = 4100
+# CORS del servidor local: solo el cliente de desarrollo (Expo web por defecto), nunca "*".
+LOCAL_ORIGIN = os.environ.get("LOCAL_ORIGIN", "http://localhost:8081")
 
 # Una Lambda atiende una petición a la vez y `db.py` usa UNA conexión global por contenedor. Este servidor es multihilo,
 # así que sin este candado dos peticiones en paralelo mezclan BEGIN/COMMIT en la misma conexión y un error deja la
@@ -73,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(response["statusCode"])
         for name, value in (response.get("headers") or {}).items():
             self.send_header(name, value)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", LOCAL_ORIGIN)
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
@@ -81,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
     def _reply(self, status: int, message: str) -> None:
         payload = message.encode("utf-8")
         self.send_response(status)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", LOCAL_ORIGIN)
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
@@ -90,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self) -> None:  # noqa: N802 - preflight CORS (solo web/dev)
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", LOCAL_ORIGIN)
         self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()

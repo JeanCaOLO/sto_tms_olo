@@ -12,7 +12,7 @@ parameter_overrides = [
   "DbSecretName=/dev/tms/db",
   "JwtSecretName=/dev/tms/jwt",
   "EflowSecretName=/dev/tms/eflow",
-  "CorsAllowOrigin=*"
+  "CorsAllowOrigin=https://sandbox.d1q6tzcx0ew3rk.amplifyapp.com,https://dev.d200vkxzilg7v5.amplifyapp.com,http://localhost:5173"
 ]
 tags = ["Project=TMS", "Environment=DEV", "Name=dev-tms-common-services"]
 
@@ -27,7 +27,8 @@ parameter_overrides = [
   "DbSecretName=/qa/tms/db",
   "JwtSecretName=/qa/tms/jwt",
   "EflowSecretName=/qa/tms/eflow",
-  "CorsAllowOrigin=*"
+  # CAMBIAR al dominio de Amplify de QA antes de desplegar (CORS cerrado: nunca "*").
+  "CorsAllowOrigin=https://cambiar-dominio-frontend-qa.invalid"
 ]
 tags = ["Project=TMS", "Environment=QA", "Name=qa-tms-common-services"]
 
@@ -42,6 +43,7 @@ parameter_overrides = [
   "DbSecretName=/prod/tms/db",
   "JwtSecretName=/prod/tms/jwt",
   "EflowSecretName=/prod/tms/eflow",
-  "CorsAllowOrigin=*"
+  # CAMBIAR al dominio de Amplify de producción antes de desplegar (CORS cerrado: nunca "*").
+  "CorsAllowOrigin=https://cambiar-dominio-frontend-prod.invalid"
 ]
 tags = ["Project=TMS", "Environment=PROD", "Name=prod-tms-common-services"]

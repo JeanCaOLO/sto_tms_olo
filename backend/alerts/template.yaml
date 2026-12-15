@@ -23,6 +23,9 @@ Parameters:
   AlertFrom:
     Type: String
     Description: Remitente del correo (identidad VERIFICADA en SES).
+  SesIdentity:
+    Type: String
+    Description: Identidad SES verificada que autoriza el envío (el correo de AlertFrom o su dominio).
   AlertTo:
     Type: String
     Description: Destinatarios (separados por coma).
@@ -163,7 +166,8 @@ Resources:
                 Resource: !GetAtt AlertsDigestFunction.Arn
               - Effect: Allow
                 Action: ses:SendEmail
-                Resource: "*"
+                # Solo la identidad SES verificada del remitente, no cualquier identidad de la cuenta.
+                Resource: !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${SesIdentity}"
                 Condition:
                   StringEquals: { "ses:FromAddress": !Ref AlertFrom }
       Tags:
