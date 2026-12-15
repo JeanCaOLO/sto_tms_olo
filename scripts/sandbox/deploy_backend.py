@@ -111,9 +111,9 @@ def ensure_secrets() -> None:
         _create_secret(f"/{ENV}/tms/mobile-jwt", {"jwt_secret": jwt}, "TMS - clave de sesiones de la app del chofer (sandbox)")
         print("    /dev/tms/mobile-jwt creado")
     if not _secret_exists(f"/{ENV}/tms/eflow"):
-        # EflowMode=mock en el sandbox: el valor no se usa hasta que haya red hacia EFLOW.
-        _create_secret(f"/{ENV}/tms/eflow", {"cr": {}, "ve": {}}, "TMS - EFLOW por país (sandbox en modo mock)")
-        print("    /dev/tms/eflow creado (placeholder, EFLOW en mock)")
+        # Credenciales del API de ePRAC en la clave `api` ({host, user, password}); vacío en el sandbox.
+        _create_secret(f"/{ENV}/tms/eflow", {"api": {}}, "TMS - API de ePRAC (eFlow); sandbox sin credenciales")
+        print("    /dev/tms/eflow creado (placeholder, sin credenciales del API de ePRAC)")
     print("    OK")
 
 

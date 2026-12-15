@@ -1,12 +1,12 @@
 """Driver de PRUEBA del flujo OMS end-to-end en LOCAL (contra Aurora por el túnel).
 
 Flujo real (usa el MISMO código que producción, no mocks):
-  EFLOW (read-only) --ingest--> orders (bandeja)
+  EFLOW (API de ePRAC) --ingest--> orders (bandeja)
       -> Planificación (ventana 3 días, por fecha de ENTREGA)
       -> OMS barrido: PRIORIZA (dias_hasta_salida) + LIBERA (ventana por fecha de SALIDA)
 
 Módulos reales que invoca:
-  - backend/planning/src/ingest_orders.py :: ingest_cr()        (extracción EFLOW -> orders)
+  - backend/planning/src/ingest_orders.py :: ingest_cr()        (cola del API de ePRAC -> orders)
   - backend/planning/src/replan.py        :: replanificar_todo() (planifica (hoy, hoy+3])
   - backend/oms/src/app.py                :: correr()            (barrido ADR-013)
 
@@ -19,10 +19,10 @@ Uso (desde la raíz del repo):
 
 Prerrequisitos (ver docs/pruebas-flujo-oms-local.md):
   - Túnel a Aurora en localhost:15432  (AWS_PROFILE=olo-tms)
-  - VPN/red interna hacia EFLOW (Host_EFLOW = 10.17.224.20)
-  - .env / .env.local con TMS_DB_* y las creds EFLOW (Host_EFLOW/Port_EFLOW/BD_EFLOW/User_EFLOW/Pass_EFLOW
-    o las estándar EFLOW_CR_*). EFLOW se toca SOLO LECTURA.
-  - Python con pytds + pg8000 instalados.
+  - VPN/red interna hacia el API de ePRAC (eFlow QA)
+  - .env / .env.local con TMS_DB_* y EFLOW_QA_HOST/_USER/_PASSWORD (API de ePRAC; nunca SQL).
+    EFLOW_API_WRITE=off para no escribir en eFlow.
+  - Python con pg8000 instalado.
 """
 import os
 import subprocess
@@ -48,13 +48,6 @@ def _cargar_env() -> None:
             if s and not s.startswith("#") and "=" in s:
                 k, _, v = s.partition("=")
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
-    # El código real espera EFLOW_CR_*; si solo están los nombres *_EFLOW, se mapean.
-    alias = {"EFLOW_CR_HOST": "Host_EFLOW", "EFLOW_CR_PORT": "Port_EFLOW",
-             "EFLOW_CR_USER": "User_EFLOW", "EFLOW_CR_PASSWORD": "Pass_EFLOW",
-             "EFLOW_CR_DB_SAP": "BD_EFLOW"}
-    for estandar, viejo in alias.items():
-        if not os.environ.get(estandar) and os.environ.get(viejo):
-            os.environ[estandar] = os.environ[viejo]
     # Planificación/OMS escriben DML -> usar el app user; modo live para leer de la BD.
     os.environ.setdefault("TMS_DB_USER", "tms_app")
     os.environ["OMS_SOURCE"] = "live"
@@ -106,7 +99,7 @@ def cmd_ingest(dry_run: bool, limite: int) -> None:
     print(f"== INGEST EFLOW -> orders (dry_run={dry_run}, limite={limite}) ==")
     res = ingest_orders.ingest_cr(limite=limite, dry_run=dry_run)
     print(f"  leidos={res['leidos']} upserted={res['upserted']} saltados={res['saltados']} "
-          f"espejadas={res['espejadas']}")
+          f"salidos={res['salidos']}")
     if res["faltantes"]:
         print("  faltantes (FK sin resolver):")
         for f in res["faltantes"]:

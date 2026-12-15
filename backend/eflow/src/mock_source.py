@@ -1,7 +1,7 @@
-"""Fuente EFLOW simulada (EFLOW_MODE=mock), mientras no haya red hacia los SQL
-Server de EFLOW desde AWS.
+"""Datos empaquetados del stack eflow, mientras ePRAC no exponga lecturas de viajes,
+pedidos por viaje y catálogos (eFlow no se consulta por SQL).
 
-Mismas formas de fila que live_source. Los datos (mock_data.json) salen de los
+Los datos (mock_data.json) salen de los
 fallbacks del frontend (src/pages/planificacion/fallback-*.ts): catálogo real
 de EFLOW QA más paradas sintéticas en la GAM. El mismo dataset sirve para
 cualquier país.

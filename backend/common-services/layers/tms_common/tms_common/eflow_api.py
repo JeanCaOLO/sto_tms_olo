@@ -1,16 +1,15 @@
-"""Cliente del API REST de eFlow WMS (ePRAC) — ambiente QA.
+"""Cliente del API REST de eFlow WMS (ePRAC): ÚNICA vía de lectura y escritura a eFlow
+(nunca SQL contra eFlow).
 
 Contrato: `docuemntacion_api_eflow/ePRAC - 158- OLO -API proyecto TMS-OMS.pdf` (v1.0.0).
 Autenticación JWT Bearer (6 días); 1 lectura (ObtenerExpediciones, paginada) y 4 escrituras
 por lote (GenerarAcciones, CambiarPrioridadExpedicion, AsignarNumeroViajeWMH,
 AsignarNumeroBajada; máx. 100 por petición, aislamiento por expediente).
 
-FLAG: `EFLOW_API_MODE`
-  - `mock` (default): NO se llama al API. El sistema se comporta como antes (lectura de la
-    cola vía SQL de EFLOW si hay credenciales, escritura simulada en sim_expedicionescabecera).
-  - `qa`: lectura y escrituras van al API de QA (EFLOW_QA_HOST / _USER / _PASSWORD).
-  `EFLOW_API_WRITE=off` deja el modo `qa` en SOLO LECTURA: las escrituras se registran en el
-  log y no se envían (útil para mirar datos sin tocar eFlow).
+Credenciales: EFLOW_QA_HOST / _USER / _PASSWORD (local) o, en AWS, la clave `api`
+({host, user, password}) del secreto EFLOW_SECRET_NAME.
+`EFLOW_API_WRITE=off` deja el cliente en SOLO LECTURA: las escrituras se registran en el
+log y no se envían (útil para mirar datos sin tocar eFlow).
 
 Solo stdlib (urllib): corre igual en el Layer de Lambda y en el servidor local.
 """
@@ -47,16 +46,7 @@ class EflowApiError(Exception):
         self.errores = errores or []
 
 
-# --- Flag ---------------------------------------------------------------------
-
-def modo() -> str:
-    """`qa` si EFLOW_API_MODE=qa; cualquier otro valor (o ausente) = `mock`."""
-    return "qa" if os.environ.get("EFLOW_API_MODE", "mock").strip().lower() == "qa" else "mock"
-
-
-def activo() -> bool:
-    return modo() == "qa"
-
+# --- Configuración -------------------------------------------------------------
 
 def escritura_habilitada() -> bool:
     return os.environ.get("EFLOW_API_WRITE", "on").strip().lower() not in ("off", "0", "false", "no")
@@ -65,8 +55,15 @@ def escritura_habilitada() -> bool:
 def _config() -> tuple[str, str, str]:
     base = (os.environ.get("EFLOW_QA_HOST") or "").strip().rstrip("/")
     user, password = os.environ.get("EFLOW_QA_USER"), os.environ.get("EFLOW_QA_PASSWORD")
+    secreto = os.environ.get("EFLOW_SECRET_NAME")
+    if not (base and user and password) and secreto:
+        from .secrets import secret_json  # import tardío: boto3 solo en Lambda
+
+        api = secret_json(secreto).get("api") or {}
+        base, user, password = (api.get("host") or "").strip().rstrip("/"), api.get("user"), api.get("password")
     if not (base and user and password):
-        raise EflowApiError("Faltan EFLOW_QA_HOST / EFLOW_QA_USER / EFLOW_QA_PASSWORD para el API de eFlow QA")
+        raise EflowApiError("Faltan las credenciales del API de eFlow (EFLOW_QA_HOST / _USER / _PASSWORD "
+                            "o la clave `api` del secreto EFLOW_SECRET_NAME)")
     return base, user, password
 
 

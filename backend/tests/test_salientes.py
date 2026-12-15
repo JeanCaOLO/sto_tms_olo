@@ -1,9 +1,12 @@
-"""Pedidos que salieron de la cola de eFlow: dejan la bandeja con el estado real de eFlow."""
+"""Pedidos que salieron de la cola de eFlow (según el API de ePRAC): dejan la bandeja."""
+
+import subprocess
+from pathlib import Path
 
 from conftest import load_stack_module
 
 
-def _preparar(monkeypatch, en_bandeja, en_eflow):
+def _preparar(monkeypatch, en_bandeja):
     sal = load_stack_module("planning", "salientes")
     updates = []
 
@@ -13,32 +16,27 @@ def _preparar(monkeypatch, en_bandeja, en_eflow):
             return []
         return [{"exp": e, "cia": c} for e, c in en_bandeja]
 
-    class Nombres:
-        db_sap = "EFLOW_OLO"
-
     monkeypatch.setattr(sal.pg, "query", query)
-    monkeypatch.setattr(sal.eflow_db, "db_names", lambda pais: Nombres)
-    monkeypatch.setattr(sal.eflow_db, "query", lambda pais, sql, params: en_eflow)
     return sal, updates
 
 
-def _fila(exp, cia, es, si):
-    return {"IDEXPEDICION": exp, "IDCOMPANIA": cia, "TPEXES": es, "TPEXSI": si}
-
-
-def test_copia_el_estado_de_eflow_a_los_que_salieron_de_la_cola(monkeypatch):
-    sal, updates = _preparar(monkeypatch, [("A", "0109"), ("B", "0109"), ("C", "0029")],
-                             [_fila("B", "0109", "DESP", "CERR"), _fila("C", "0029", "DISP", "DISP")])
-    n = sal.refrescar("cr", "org", {("A", "0109")})
-    # A sigue en la cola: no se consulta; B cambió; C sigue DISP/DISP en eFlow (vencido real): no se toca.
+def test_marca_fuera_los_que_el_api_ya_no_devuelve(monkeypatch):
+    sal, updates = _preparar(monkeypatch, [("A", "0109"), ("B", "0109"), ("C", "0029")])
+    n = sal.refrescar("org", {("A", "0109"), ("C", "0029"), ("Z", "0109")})
+    # A y C siguen en la cola del API: no se tocan; B ya no viene: sale de la bandeja.
     assert n == 1
-    assert updates == [["DESP", "CERR", "org", "B", "0109"]]
+    assert updates == [["FUERA", "org", "B", "0109"]]
 
 
-def test_no_toca_la_misma_expedicion_de_otra_compania(monkeypatch):
-    sal, updates = _preparar(monkeypatch, [("B", "0109")], [_fila("B", "0029", "DESP", "CERR")])
-    assert sal.refrescar("cr", "org", set()) == 0
-    assert updates == []
+def test_la_misma_expedicion_de_otra_compania_no_cuenta_como_en_cola(monkeypatch):
+    sal, updates = _preparar(monkeypatch, [("B", "0109")])
+    assert sal.refrescar("org", {("B", "0029")}) == 1
+    assert updates == [["FUERA", "org", "B", "0109"]]
+
+
+def test_cola_vacia_no_rompe_y_bandeja_vacia_no_escribe(monkeypatch):
+    sal, updates = _preparar(monkeypatch, [])
+    assert sal.refrescar("org", set()) == 0 and updates == []
 
 
 def test_liberados_por_el_oms_no_se_tocan():
@@ -49,9 +47,21 @@ def test_liberados_por_el_oms_no_se_tocan():
     assert ing._UPSERT.rstrip().endswith("WHERE orders.oms_processed_at IS NULL")
 
 
-def test_sync_del_espejo_no_pisa_el_gene_del_oms(monkeypatch):
-    sync = load_stack_module("planning", "sim_eflow_sync")
-    sqls = []
-    monkeypatch.setattr(sync.pg, "query", lambda sql, params=(): sqls.append(sql))
-    sync._upsert({"IDALMACEN": "1", "IDCOMPANIA": "0109", "IDSUCURSAL": "1", "IDEXPEDICION": "A", "TPEXSI": "DISP"})
-    assert sqls[0].endswith("WHERE sim_expedicionescabecera.\"TPEXSI\" IS DISTINCT FROM 'GENE'")
+def test_ingesta_pasa_la_cola_completa_del_api_a_salientes(monkeypatch):
+    ing = load_stack_module("planning", "ingest_orders")
+    visto = {}
+    monkeypatch.setattr(ing, "_eflow_api_disp_disp", lambda limite: ([], {("X", "0109")}))
+    monkeypatch.setattr(ing.pg, "query", lambda sql, params=(): [])
+    monkeypatch.setattr(ing.salientes, "refrescar", lambda org, en_cola: visto.setdefault("cola", en_cola) and 3)
+    assert ing.ingest_cr()["salidos"] == 3 and visto["cola"] == {("X", "0109")}
+    assert ing.ingest_cr(dry_run=True)["salidos"] == 0
+
+
+def test_sin_simulacion_de_eflow_ni_sql_contra_eflow_en_el_codigo():
+    """eFlow solo por el API de ePRAC: ni el espejo, ni el simulador, ni drivers SQL Server."""
+    repo = Path(__file__).resolve().parents[2]
+    patron = r"sim_expediciones|eflow_db|pytds|pymssql|eflow-sim|EFLOW_API_MODE|tbl_wms_expediciones"
+    salida = subprocess.run(["git", "grep", "-l", "-i", "-E", patron, "--", "backend", "server", "src",
+                             ":!backend/tests/test_salientes.py", ":!*.pem"],  # base64 de certificados
+                            cwd=repo, capture_output=True, text=True).stdout
+    assert salida.strip() == "", salida
