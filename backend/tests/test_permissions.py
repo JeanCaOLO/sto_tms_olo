@@ -235,5 +235,5 @@ def test_planning_orders_need_planificacion_view(monkeypatch, caller_permissions
     monkeypatch.setattr(pg, "query", lambda sql, params=(): [{"organization_id": "org"}])
     app = load_stack_module("planning")
     caller_permissions.set(make_permissions({"tracking": ["view"]}))
-    denied = app.handler(http_event("GET /api/v1/planificacion/pedidos", user=USER), None)
+    denied = app.handler(http_event("GET /api/v1/planificacion/bandeja", user=USER), None)
     assert denied["statusCode"] == 403

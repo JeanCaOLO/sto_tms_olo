@@ -123,7 +123,7 @@ Resources:
           TERCEROS_UNA_VUELTA: !Ref TercerosUnaVuelta
           TMS_DB_SECRET_NAME:
             Fn::ImportValue: !Sub ${CommonStackName}-DbSecretName
-          # Ingesta de pedidos y artículos del pedido leen eFlow en vivo (eflow_db).
+          # La ingesta lee eFlow por el API de ePRAC: credenciales en la clave `api` de este secreto.
           EFLOW_SECRET_NAME:
             Fn::ImportValue: !Sub ${CommonStackName}-EflowSecretName
       # Sin reintentos async: una ingesta fallida (eFlow sin credenciales) no se repite
@@ -171,17 +171,6 @@ Resources:
         - arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/*
         - ApiId:
             Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
-
-  PlanningOrdersRoute:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId:
-        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
-      RouteKey: GET /api/v1/planificacion/pedidos
-      AuthorizationType: CUSTOM
-      AuthorizerId:
-        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
-      Target: !Sub integrations/${PlanningApiIntegration}
 
   PlanningOsrmRoute:
     Type: AWS::ApiGatewayV2::Route

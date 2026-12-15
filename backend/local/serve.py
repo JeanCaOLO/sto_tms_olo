@@ -37,10 +37,9 @@ STACKS = {
     "oms": BACKEND / "oms" / "src",
     "tracking": BACKEND / "tracking" / "src",
     "alerts": BACKEND / "alerts" / "src",
-    "eflow_sim": BACKEND / "eflow-sim" / "src",
 }
 AUTHORIZER = BACKEND / "common-services" / "src" / "authorizer" / "app.py"
-PUBLIC_STACKS = {"eflow", "eflow_sim"}
+PUBLIC_STACKS = {"eflow"}
 # El callback de Google llega sin sesión del TMS (la identidad va en `state`, firmado), como en API Gateway.
 PUBLIC_ROUTES = {"POST /api/auth/login", "GET /api/tarifas-mail/google/callback"}
 DEFAULT_PORT = 4000
@@ -58,7 +57,6 @@ def load_env_files() -> None:
             key, sep, value = line.partition("=")
             if sep and not key.strip().startswith("#"):
                 os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
-    os.environ.setdefault("EFLOW_MODE", "mock")
     os.environ.setdefault("TRACKING_BUCKET", "local-dev")  # sin esto el detalle de tracking fallaba al firmar evidencias
     # Las evidencias de la app del chofer viven en SU bucket (backend/mobile). Sin este valor, tracking firma la lectura
     # en TRACKING_BUCKET y el enlace de la foto no abre. Se toma del .env del backend móvil para no repetirlo.
@@ -164,7 +162,7 @@ def main() -> None:
     port = int(os.environ.get("EFLOW_API_PORT") or DEFAULT_PORT)
     print(
         f"Lambdas locales en http://localhost:{port} ({len(ApiHandler.routes)} rutas, "
-        f"EFLOW_MODE={os.environ['EFLOW_MODE']}, OMS_SOURCE={os.environ.get('OMS_SOURCE', 'mock')})"
+        f"OMS_SOURCE={os.environ.get('OMS_SOURCE', 'mock')})"
     )
     ThreadingHTTPServer(("127.0.0.1", port), ApiHandler).serve_forever()
 

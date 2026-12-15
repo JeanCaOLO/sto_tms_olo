@@ -46,7 +46,6 @@ genera `tbl_mi_tabla_pkey` o `tbl_mi_tabla_customer_id_fkey`, que no cumplen el 
 
 ## Excepciones (no se tocan)
 
-- `sim_expedicionescabecera`: es la tabla de **simulación**, espejo de eFlow. Sus columnas siguen en MAYÚSCULAS, igual que en eFlow.
 - `schema_migrations` y `mobile_migrations`: los historiales de los runners de migración.
 - Los objetos de PostGIS (`spatial_ref_sys`, sus funciones).
 - Las funciones que ya existían (`set_updated_at`, `audit.capture_row_change`, `assign_zones_by_map`, etc.) conservan

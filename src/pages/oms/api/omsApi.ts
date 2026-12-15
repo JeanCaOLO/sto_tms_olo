@@ -1,5 +1,5 @@
 // Capa de API del OMS. La Cola de Priorización (getQueue) ya lee datos REALES
-// de orders (= EFLOW EXPEDICIONESCABECERA, sql/43; antes wms_expediciones) y ya
+// de orders (= EFLOW EXPEDICIONESCABECERA, sql/43) y ya
 // las prioriza con el Motor de Prioridad real (Fase 6, ../engine/priorityEngine.ts:
 // regla T-1 + cliente retira). El resto (rutas, alertas, catálogo de reglas,
 // auditoría) sigue en mock — todavía no tienen tabla real detrás. El catálogo de
@@ -89,7 +89,7 @@ function isOmsDemo(): boolean {
 }
 
 // Pedidos de la Cola: public.orders (= EFLOW EXPEDICIONESCABECERA, sql/43), con sus
-// maestros. Reemplaza a wms_expediciones (paso 5 del plan de pedidos EFLOW).
+// maestros (paso 5 del plan de pedidos EFLOW).
 const QUEUE_SELECT = `
   *,
   customer:customers(code, external_code),
