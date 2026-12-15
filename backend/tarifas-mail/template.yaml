@@ -160,7 +160,7 @@ Resources:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
       RouteKey: GET /api/tarifas-mail/google/callback
-      AuthorizationType: NONE
+      # Sin authorizer (ruta pública por diseño): la identidad viaja en `state` firmado.
       Target: !Sub integrations/${TarifasMailIntegration}
 
   GoogleDisconnectRoute:

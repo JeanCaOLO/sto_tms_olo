@@ -66,15 +66,16 @@ Resources:
         - ApiId:
             Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
 
-  # Rutas publicas (AuthorizationType NONE), igual que el modulo eflow: el
-  # cliente del frontend las consume sin token.
+  # Todas las rutas exigen el JWT del TMS (authorizer de common-services).
   GetCabeceraRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
       RouteKey: GET /api/eflow-sim/expediciones-cabecera
-      AuthorizationType: NONE
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
       Target: !Sub integrations/${EflowSimApiIntegration}
 
   GetDetalleRoute:
@@ -83,7 +84,9 @@ Resources:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
       RouteKey: GET /api/eflow-sim/expediciones-detalle
-      AuthorizationType: NONE
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
       Target: !Sub integrations/${EflowSimApiIntegration}
 
   PostCabeceraRoute:
@@ -92,7 +95,9 @@ Resources:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
       RouteKey: POST /api/eflow-sim/expediciones-cabecera
-      AuthorizationType: NONE
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
       Target: !Sub integrations/${EflowSimApiIntegration}
 
   PostDetalleRoute:
@@ -101,7 +106,9 @@ Resources:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
       RouteKey: POST /api/eflow-sim/expediciones-detalle
-      AuthorizationType: NONE
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
       Target: !Sub integrations/${EflowSimApiIntegration}
 
 Outputs:

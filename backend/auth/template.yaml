@@ -90,7 +90,7 @@ Resources:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
       RouteKey: POST /api/auth/login
-      AuthorizationType: NONE
+      # Sin authorizer (ruta pública por diseño): quien llama todavía no tiene sesión.
       Target: !Sub integrations/${AuthApiIntegration}
 
   AuthSignupRoute:
@@ -206,7 +206,7 @@ Resources:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
       RouteKey: POST /api/auth/google
-      AuthorizationType: NONE
+      # Sin authorizer (ruta pública por diseño): quien llama todavía no tiene sesión.
       Target: !Sub integrations/${GoogleLoginIntegration}
 
 Outputs:
