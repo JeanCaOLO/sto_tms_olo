@@ -42,8 +42,15 @@ Parameters:
   SecurityGroupId:
     Type: AWS::SSM::Parameter::Value<String>
 
+  CorridasProgramadas:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: false = apaga el barrido programado (priorizar + liberar) en dev mientras se prueba local.
+
 Conditions:
   IsProduction: !Equals [!Ref Environment, prod]
+  CorridasActivas: !Equals [!Ref CorridasProgramadas, "true"]
 
 Resources:
   OmsApiLogGroup:
@@ -90,7 +97,7 @@ Resources:
           Properties:
             Schedule: !Ref BarridoSchedule
             Description: Barrido OMS (priorizar + liberar, ADR-013)
-            Enabled: true
+            Enabled: !If [CorridasActivas, true, false]
 
   OmsApiIntegration:
     Type: AWS::ApiGatewayV2::Integration

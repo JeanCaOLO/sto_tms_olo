@@ -16,7 +16,8 @@ parameter_overrides = [
   "SubnetIds=/dev/tms/network/subnets",
   "SecurityGroupId=/dev/tms/network/lambda-sg",
   "OmsSource=live",
-  "BarridoSchedule=rate(3 hours)"
+  "BarridoSchedule=rate(3 hours)",
+  "CorridasProgramadas=false"
 ]
 tags = ["Project=TMS", "Environment=DEV", "Name=dev-tms-oms"]
 

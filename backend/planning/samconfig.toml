@@ -20,7 +20,8 @@ parameter_overrides = [
   "CommonStackName=dev-tms-common-services",
   "CommonLayerArn=/dev/tms/common-layer-arn",
   "SubnetIds=/dev/tms/network/subnets",
-  "SecurityGroupId=/dev/tms/network/lambda-sg"
+  "SecurityGroupId=/dev/tms/network/lambda-sg",
+  "CorridasProgramadas=false"
 ]
 tags = ["Project=TMS", "Environment=DEV", "Name=dev-tms-planning"]
 
