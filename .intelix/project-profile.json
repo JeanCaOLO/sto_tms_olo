@@ -16,5 +16,10 @@
     "mode": "flags",
     "complete": true
   },
-  "createdAt": "2026-10-28T14:06:19.543Z"
+  "createdAt": "2026-10-28T14:06:19.543Z",
+  "components": {
+    "frontend": true,
+    "api": true,
+    "database": "propia"
+  }
 }
