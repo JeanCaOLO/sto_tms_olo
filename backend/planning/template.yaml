@@ -67,8 +67,15 @@ Parameters:
     Default: ""
     Description: URL del OSRM propio dentro de la VPC (ej. http://172.31.x.x:5000, output del stack osrm). Vacío = distancias en línea recta.
 
+  CorridasProgramadas:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: false = apaga la ingesta y el replan programados (dev mientras se prueba local, para que no choquen con la corrida manual).
+
 Conditions:
   IsProduction: !Equals [!Ref Environment, prod]
+  CorridasActivas: !Equals [!Ref CorridasProgramadas, "true"]
 
 Resources:
   PlanningApiLogGroup:
@@ -133,6 +140,7 @@ Resources:
             ScheduleExpression: cron(0/10 5-16 ? * MON-FRI *)
             ScheduleExpressionTimezone: America/Costa_Rica
             Input: '{"accion": "ingesta_bandeja"}'
+            State: !If [CorridasActivas, ENABLED, DISABLED]
         ReplanHorario:
           Type: ScheduleV2
           Properties:
@@ -142,6 +150,7 @@ Resources:
             ScheduleExpression: cron(0 5-16 ? * MON-FRI *)
             ScheduleExpressionTimezone: America/Costa_Rica
             Input: '{"accion": "replan_programado"}'
+            State: !If [CorridasActivas, ENABLED, DISABLED]
 
   PlanningApiIntegration:
     Type: AWS::ApiGatewayV2::Integration

@@ -33,6 +33,7 @@ class FakeEflow(BaseHTTPRequestHandler):
     logins = 0
     rechazar_token_una_vez = False
     errores_por_id: dict = {}
+    ultimo_viaje = 8215          # journeyId correlativo de WMH
 
     def log_message(self, *a):
         pass
@@ -62,6 +63,13 @@ class FakeEflow(BaseHTTPRequestHandler):
             return self._send(401, {"success": False, "message": "expired", "errors": [{"code": "UNAUTHORIZED", "message": "x"}]})
         if not self._auth_ok():
             return self._send(401, {"success": False, "message": "no auth", "errors": []})
+        if ruta == "/api/Wmh/CrearViajeWmh":
+            FakeEflow.ultimo_viaje += 1
+            return self._send(200, {"success": True, "message": "ok", "errors": [],
+                                    "data": {**cuerpo, "journeyId": FakeEflow.ultimo_viaje}})
+        if ruta == "/api/Wmh/AnularViajeWmh":
+            return self._send(200, {"success": True, "message": "ok", "errors": [],
+                                    "data": {"journeyId": cuerpo["journeyId"], "situation": "INVALIDATED"}})
         items = cuerpo["expediciones"]
         if len(items) > 100:
             return self._send(400, {"success": False, "message": "validación", "data": None,
@@ -93,7 +101,7 @@ class FakeEflow(BaseHTTPRequestHandler):
 @pytest.fixture
 def api(monkeypatch):
     FakeEflow.expediciones, FakeEflow.llamadas, FakeEflow.logins = [], [], 0
-    FakeEflow.rechazar_token_una_vez, FakeEflow.errores_por_id = False, {}
+    FakeEflow.rechazar_token_una_vez, FakeEflow.errores_por_id, FakeEflow.ultimo_viaje = False, {}, 8215
     server = HTTPServer(("127.0.0.1", 0), FakeEflow)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setenv("EFLOW_QA_HOST", f"http://127.0.0.1:{server.server_port}/api")
@@ -187,6 +195,42 @@ def test_sin_red_da_error_claro(monkeypatch):
     eflow_api.reiniciar_token()
     with pytest.raises(eflow_api.EflowApiError, match="No se pudo conectar"):
         eflow_api.test_conexion()
+
+
+# --- planificación: crear el viaje en WMH y asignar su journeyId (API v3.5.1.1) --
+
+def _pend(n, viaje="20261120-0109-001"):
+    return {**LLAVE, "idExpedicion": f"EXP-{n}", "viajeTms": viaje}
+
+
+def test_plan_crea_el_viaje_en_wmh_y_asigna_su_journey_id(api, monkeypatch):
+    monkeypatch.delenv("EFLOW_WMH_USUARIO", raising=False)
+    pb = load_stack_module("planning", "plan_builder")
+    pb._enviar_viajes_a_eflow([_pend(1), _pend(2), _pend(3, "20261120-0109-002")])
+    creados = [c[2] for c in api.llamadas if c[1].endswith("CrearViajeWmh")]
+    assert creados == [{"description": "TMS 20261120-0109-001", "createdBy": "admin", "situation": "DISP"},
+                       {"description": "TMS 20261120-0109-002", "createdBy": "admin", "situation": "DISP"}]
+    asignados = [c[2]["expediciones"] for c in api.llamadas if c[1].endswith("AsignarNumeroViajeWMH")]
+    assert asignados == [[{**LLAVE, "idExpedicion": "EXP-1", "numeroViajeWmh": 8216},
+                          {**LLAVE, "idExpedicion": "EXP-2", "numeroViajeWmh": 8216}],
+                         [{**LLAVE, "idExpedicion": "EXP-3", "numeroViajeWmh": 8217}]]
+    api.llamadas.clear()
+    pb._enviar_viajes_a_eflow(None)  # modo mock: nada que enviar
+    assert api.llamadas == []
+
+
+def test_plan_anula_el_viaje_wmh_si_ningun_pedido_entra(api, monkeypatch):
+    monkeypatch.setenv("EFLOW_WMH_USUARIO", "tms")
+    api.errores_por_id = {"EXP-1": "ESTADO_INVALIDO"}
+    load_stack_module("planning", "plan_builder")._enviar_viajes_a_eflow([_pend(1)])
+    assert next(c[2] for c in api.llamadas if c[1].endswith("CrearViajeWmh"))["createdBy"] == "tms"
+    assert [c[2] for c in api.llamadas if c[1].endswith("AnularViajeWmh")] == [{"journeyId": 8216}]
+
+
+def test_plan_con_escritura_apagada_no_crea_ni_asigna(api, monkeypatch):
+    monkeypatch.setenv("EFLOW_API_WRITE", "off")
+    load_stack_module("planning", "plan_builder")._enviar_viajes_a_eflow([_pend(1)])
+    assert not [c for c in api.llamadas if c[0] == "POST" and "Autenticacion" not in c[1]]
 
 
 # --- costura del OMS ----------------------------------------------------------
