@@ -74,10 +74,6 @@ FOREIGN_KEYS: tuple[tuple[str, str, str], ...] = (
     ("user_scopes", "country_id", "countries"),
     ("user_scopes", "warehouse_id", "warehouses"),
     ("user_scopes", "customer_id", "customers"),
-    # Fase 5 — staging del WMS real (sql/07_wms_expediciones_staging.sql).
-    ("wms_expediciones", "organization_id", "organizations"),
-    ("wms_expediciones", "warehouse_id", "warehouses"),
-    ("wms_expediciones", "final_customer_id", "final_customers"),
     # Zonas (sql/09): route_types se renombró a zones (la vista de compatibilidad se retiró en sql/11).
     ("zones", "organization_id", "organizations"),
     ("zones", "country_id", "countries"),
@@ -101,7 +97,6 @@ TABLES = frozenset({
     "vehicle_types", "vehicles", "v_costo_fijo_mensual", "v_costo_variable_por_km",
     "warehouses", "final_customers", "delivery_points", "addresses", "contacts",
     "driver_license_types", "driver_licenses", "user_scopes",
-    "wms_expediciones",
     "zones",  # ex route_types (sql/09)
     "branches",  # sucursales EFLOW (sql/40)
     "oms_logs",  # bitácora del OMS (sql/49)

@@ -19,7 +19,7 @@ Es una suite de módulos (catálogos, planificación de rutas, liquidación/tari
 | i18n | i18next + react-i18next |
 | Backend (API TMS) | **Python 3.13 + AWS Lambda + API Gateway HTTP + SAM**, en [`backend/`](backend/README.md) (estándar Intelix). El Express de `server/` queda solo para desarrollo local hasta validar el deploy |
 | Base de datos | **AWS Aurora PostgreSQL** (`tms_olo`), vía túnel SSM en local |
-| Fuente WMS | SQL Server **EFLOW** (QA, solo lectura) — alimenta `/planificacion` |
+| Fuente WMS | **eFlow**, SOLO por el API REST de ePRAC (nunca SQL) — alimenta la Bandeja de `/planificacion` y recibe las escrituras del OMS |
 | Deploy frontend | AWS Amplify (hosting SPA) |
 | Backend serverless (EFLOW) | Además existen Lambdas EFLOW en el repo `olo/tms/TMS-Backend` (se solapan con `backend/eflow`; pendiente definir la fuente única) |
 
@@ -31,7 +31,7 @@ Es una suite de módulos (catálogos, planificación de rutas, liquidación/tari
 
 - **Node.js 20+** (el server usa `node --env-file`, nativo desde Node 20).
 - **npm** o **pnpm**. El repo tiene `pnpm-lock.yaml` (pnpm es el gestor de CI/Amplify), pero `npm` también funciona para desarrollo local. Ojo: hay **dos lockfiles versionados**; las versiones que se despliegan salen de `pnpm-lock.yaml` (`amplify.yml` instala con `--frozen-lockfile`). `package-lock.json` puede quedar desfasado: para reproducir lo que corre en CI, instala con `pnpm install --frozen-lockfile`. Al agregar o actualizar una dependencia, hazlo con pnpm.
-- Para datos reales: acceso a la BD Aurora (túnel SSM) y/o credenciales de EFLOW QA. Sin eso, se trabaja en **modo mock** (ver abajo).
+- Para datos reales: acceso a la BD Aurora (túnel SSM) y/o credenciales del API de ePRAC (eFlow QA). Sin eso, se trabaja en **modo mock** (ver abajo).
 
 ---
 
@@ -52,13 +52,13 @@ npm run dev            # o: pnpm dev
 - El frontend arranca en **http://localhost:3000** (si el puerto está ocupado, Vite usa el siguiente libre, p. ej. 3001).
 - Vite proxya `/api/*` → `http://localhost:4000` (el backend Express local).
 
-### Backend API local (opcional, para datos reales de EFLOW en Planificación)
+### Backend API local (opcional)
 
 ```bash
 npm run server         # o: pnpm server  → http://localhost:4000
 ```
 
-Requiere credenciales `EFLOW_*` en `.env.local`. Sin ellas, las llamadas a EFLOW responden `502` y `/planificacion` cae a sus datos mock. Detalle del server: [`server/README.md`](server/README.md).
+Requiere `TMS_DB_*` en `.env.local`. No sirve viajes ni catálogos de eFlow (los sirve el stack `eflow` de `npm run api:local`). Detalle del server: [`server/README.md`](server/README.md).
 
 > **Recomendado: `npm run api:local`** en lugar de `npm run server`. Corre las Lambdas Python de `backend/` en el mismo puerto `:4000`, incluida la administración de usuarios y roles (Configuración), que el Express no tiene. Requiere `pip install -r backend/requirements-dev.txt` y el túnel a Aurora (`scripts/tunel-aurora.ps1`). El login es siempre con usuarios reales. Detalle: [`backend/README.md`](backend/README.md#desarrollo-local).
 
@@ -99,7 +99,7 @@ Nunca commitear credenciales. `.env` y `.env.local` están en `.gitignore`. Plan
 |----------|----------|
 | `VITE_MOCK_AUTH` | `true` para saltar el login (modo mock) |
 | `VITE_API_BASE` | Base del API desplegado. Vacío en dev (usa el proxy de Vite) |
-| `EFLOW_CR_*` / `EFLOW_VE_*` / `EFLOW_QA_*` | Credenciales SQL Server de EFLOW (WMS), por país |
+| `EFLOW_QA_*` / `EFLOW_API_WRITE` | Credenciales del API REST de ePRAC (eFlow) y su interruptor de solo lectura |
 | `EFLOW_API_PORT` | Puerto del server Express (default 4000) |
 | `GITLAB_TOKEN` | Token para los scripts de mirror de repos |
 
@@ -153,7 +153,6 @@ El `server/` (Express) queda solo para desarrollo local hasta que el deploy de `
 ┌──────────────────────────┐        ┌─────────────────────────────┐
 │  server/ (Express :4000)  │──pg──▶ │  AWS Aurora PostgreSQL       │
 │  motor de queries genérico │        │  (tms_olo, vía túnel SSM)    │
-│                            │──mssql▶│  SQL Server EFLOW QA (RO)    │
 └──────────────────────────┘        └─────────────────────────────┘
 ```
 

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useZonasNombre } from '../use-zonas-nombre';
 import { hayPendientesCarca, isoDe, viajesDeCelda, zonasPresentes } from '../calendario';
 import type { RoutePlan } from '../planes-types';
+import TotalesDia from './TotalesDia';
 
 interface Props {
   planes: RoutePlan[];
@@ -36,8 +37,9 @@ export default function VistaTabla({ planes, dias, onAbrirCelda }: Props) {
         const zonas = zonasPresentes(planes, [fechaISO]);
         return (
           <div key={fechaISO} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-700 capitalize">
-              {format(d, "EEEE d 'de' MMMM", { locale: es })}
+            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-slate-700 capitalize">{format(d, "EEEE d 'de' MMMM", { locale: es })}</span>
+              <TotalesDia planes={planes} fechaISO={fechaISO} className="text-xs text-slate-600" />
             </div>
             <ul className="divide-y divide-slate-100">
               {zonas.map((zona) => {

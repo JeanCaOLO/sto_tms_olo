@@ -1,7 +1,7 @@
 """Cron local de la bandeja: corre la misma ingesta que el Scheduler de AWS cada 10 min.
 
 En el sandbox el secreto de eFlow está vacío (la cuenta no es de Intelix), así que la
-ingesta real se corre desde esta PC con las credenciales EFLOW_CR_* de .env.local.
+ingesta real se corre desde esta PC con las credenciales del API de ePRAC (EFLOW_QA_*) de .env.local.
 Cada corrida deja su fila en el historial del Panel del OMS (tbl_oms_logs).
 
     python backend/local/ingesta_bandeja.py            # cada 10 min hasta Ctrl+C

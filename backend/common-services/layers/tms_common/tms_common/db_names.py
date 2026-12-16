@@ -86,8 +86,6 @@ PHYSICAL: dict[str, str] = {
     'vehicle_types': 'tbl_vehicle_types',
     'vehicles': 'tbl_vehicles',
     'warehouses': 'tbl_warehouses',
-    'wms_expediciones': 'tbl_wms_expediciones',
-    'wms_expediciones_detalle': 'tbl_wms_expediciones_detalle',
     'zones': 'tbl_zones',
 }
 LOGICAL: dict[str, str] = {v: k for k, v in PHYSICAL.items()}

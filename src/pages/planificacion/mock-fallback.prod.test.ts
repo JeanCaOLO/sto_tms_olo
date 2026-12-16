@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchConductores, fetchPedidosDeViaje, fetchTransportistas } from './eflow-api';
-import { fetchPedidosParaPlanificar } from './plan-pedidos-api';
-import { getFallbackPedidosParaPlanificar } from './fallback-pedidos';
 import { FALLBACK_CONDUCTORES, FALLBACK_TRANSPORTISTAS } from './fallback-catalogos';
 import { mockFallbackEnabled } from './mock-fallback';
 
@@ -23,26 +21,6 @@ describe('sin datos de ejemplo en producción (DEV=false)', () => {
 
   it('mockFallbackEnabled es false', () => {
     expect(mockFallbackEnabled()).toBe(false);
-  });
-
-  it('pedidos a planificar: lanza si el backend no responde', async () => {
-    vi.stubGlobal('fetch', failing());
-    await expect(fetchPedidosParaPlanificar('2026-11-01')).rejects.toThrow(/No se pudo conectar/);
-  });
-
-  it('pedidos a planificar: lanza con HTTP no ok y menciona el status', async () => {
-    vi.stubGlobal('fetch', http502());
-    await expect(fetchPedidosParaPlanificar('2026-11-01')).rejects.toThrow(/HTTP 502/);
-  });
-
-  it('pedidos a planificar: lanza si la respuesta no es una lista', async () => {
-    vi.stubGlobal('fetch', ok({ data: null }));
-    await expect(fetchPedidosParaPlanificar('2026-11-01')).rejects.toThrow(/No se pudieron cargar/);
-  });
-
-  it('pedidos a planificar: un día real sin pedidos devuelve [] y no mock', async () => {
-    vi.stubGlobal('fetch', ok({ data: [] }));
-    expect(await fetchPedidosParaPlanificar('2026-11-01')).toEqual([]);
   });
 
   it('pedidos de un viaje: lanza si /api falla', async () => {
@@ -70,16 +48,6 @@ describe('con datos de ejemplo en desarrollo (DEV=true)', () => {
   beforeEach(() => {
     vi.stubEnv('DEV', true);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-  });
-
-  it('pedidos a planificar cae al ejemplo si el backend falla', async () => {
-    vi.useFakeTimers();
-    try {
-      vi.stubGlobal('fetch', failing());
-      expect(await fetchPedidosParaPlanificar('2026-11-01')).toEqual(getFallbackPedidosParaPlanificar('2026-11-01'));
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it('catálogos caen al ejemplo si /api falla', async () => {

@@ -92,6 +92,18 @@ def cerrar_viaje(zona: str, veh: dict | None, pedidos: list[dict], peso: float, 
     return viaje(zona, veh, ordenar_por_ruta(pedidos, sede.deposito), peso, volumen, sede)
 
 
+def viajes_sin_camion(zona: str, pedidos: list[dict], sede: Sede = SEDE_CR) -> list[dict]:
+    """Se acabaron los camiones: los pedidos que sobran salen igual en viajes SIN camión
+    (tope de paradas) para que tengan nº de viaje y el OMS los libere; transporte asigna
+    el camión después (reunión 2026-12-15)."""
+    viajes = []
+    for i in range(0, len(pedidos), MAX_PARADAS):
+        parte = pedidos[i:i + MAX_PARADAS]
+        viajes.append(cerrar_viaje(zona, None, parte, round(sum(o["weight"] or 0.0 for o in parte), 2),
+                                   round(sum(o["volume"] or 0.0 for o in parte), 2), sede))
+    return viajes
+
+
 def motor_activo() -> str:
     return MOTOR_ORTOOLS if os.environ.get("MOTOR_RUTEO", "").strip().lower() == MOTOR_ORTOOLS else MOTOR_HEURISTICO
 
@@ -177,6 +189,7 @@ def heuristico(pedidos: list[dict], flota: list[dict], sede: Sede = SEDE_CR,
     for zona, ped_zona in sorted(agrupar_por_zona(pedidos).items()):
         empacados, resto = _empacar(ped_zona, siguiente)
         viajes += [cerrar_viaje(zona, e["veh"], e["pedidos"], e["peso"], e["volumen"], sede) for e in empacados]
+        viajes += viajes_sin_camion(zona, resto, sede)
         sin_camion += resto
     if informe is not None:
         informe["sin_camion"] = [o["id"] for o in sin_camion]

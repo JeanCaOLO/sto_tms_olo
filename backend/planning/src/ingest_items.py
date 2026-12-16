@@ -1,6 +1,6 @@
 """Líneas del pedido desde el API de ePRAC v3.5.1.1 → Aurora `tbl_order_items`.
 
-`ObtenerExpediciones` trae las líneas en `detalles`: corre dentro de `ingest_orders.ingest_cr` (EFLOW_API_MODE=qa),
+`ObtenerExpediciones` trae las líneas en `detalles`: corre dentro de `ingest_orders.ingest_cr`,
 después del UPSERT de cabeceras, sin llamadas extra al API. Guarda las líneas de los pedidos NO liberados por el OMS
 (liberado = se congelan) y de los que aún no tienen líneas. UPSERT por (order_id, line_number) que solo escribe si
 algo cambió y borra las líneas que eFlow ya no trae. El API no trae el nombre del artículo: `product_name` va NULL.

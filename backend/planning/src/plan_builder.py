@@ -124,11 +124,6 @@ def usos_del_dia(run, org: str, warehouse: str, fecha: str) -> dict:
 
 # dispatch_date = salida = delivery_date - lead_time_days; lead nunca es NULL, siempre hay salida.
 _UPD_ORDER = "UPDATE tbl_orders SET numero_viaje=%s, lead_time_days=%s, dispatch_date=(delivery_date - make_interval(days => %s))::date, planning_run_id=%s, updated_at=now() WHERE id=%s"
-# Write-back del nº de viaje a la tabla espejo de eFlow. UPDATE (no insert): solo sobre
-# la fila ya espejada (no crea parciales). NUMEROVIAJEWMH es bigint (nº de viaje sin guion).
-_UPD_SIM = """
-UPDATE sim_expedicionescabecera SET "NUMEROVIAJEWMH"=%s, planning_run_id=%s, escrito_en=now()
-WHERE "IDALMACEN"=%s AND "IDCOMPANIA"=%s AND "IDSUCURSAL"=%s AND "IDEXPEDICION"=%s"""
 _INS_TRIP = """
 INSERT INTO tbl_plan_trips (plan_id, vehicle_id, delivery_zone, sequence_order, total_weight, total_volume,
   vehicle_plate, vehicle_capacity_weight, vehicle_capacity_volume, is_owned, status, numero_viaje, lead_time_days)
@@ -195,8 +190,8 @@ def registrar_corrida(run, contexto: dict, pedidos: list[dict], flota: list[dict
 def _persistir_viaje(run, plan_id: str, seq: int, viaje: dict, run_id: str, numero: str,
                      eflow_pend: list | None = None) -> None:
     """Inserta un viaje del motor (paradas ya en orden de visita) y estampa el
-    resultado en orders + eFlow sim."""
-    veh = viaje["veh"]  # None = viaje de cliente-retira (sin camión)
+    resultado en orders; el nº de viaje a eFlow se junta en `eflow_pend` (API ePRAC)."""
+    veh = viaje["veh"]  # None = cliente retira, o se acabó la flota (transporte asigna después)
     zona, lead = viaje["zona"], viaje["lead"]
     wmh = int(numero.replace("-", ""))  # NUMEROVIAJEWMH es bigint (nº de viaje sin guion)
     propio = veh is not None and veh.get("propio", True)  # un tercero (fase 6) no es flota propia
@@ -207,11 +202,8 @@ def _persistir_viaje(run, plan_id: str, seq: int, viaje: dict, run_id: str, nume
         run(_INS_STOP, [trip_id, o["id"], i, o["order_number"], o["customer_name"], o["delivery_city"],
                         o["delivery_zone"], o["lat"], o["lng"], o["weight"], o["volume"], o["es_cliente_retira"]])
         run(_UPD_ORDER, [numero, lead, lead, run_id, o["id"]])  # denormaliza al pedido para el OMS (lead dos veces: col + intervalo)
-        if o["eflow_id_expedicion"]:  # write-back simulado del nº de viaje a eFlow
-            run(_UPD_SIM, [wmh, run_id, o["eflow_id_almacen"], o["eflow_id_compania"],
-                           o["eflow_id_sucursal"], o["eflow_id_expedicion"]])
-            if eflow_pend is not None:  # EFLOW_API_MODE=qa: se envía al API DESPUÉS de confirmar el plan
-                eflow_pend.append({"idAlmacen": o["eflow_id_almacen"], "idCompania": o["eflow_id_compania"],
+        if o["eflow_id_expedicion"] and eflow_pend is not None:  # se envía al API DESPUÉS de confirmar el plan
+            eflow_pend.append({"idAlmacen": o["eflow_id_almacen"], "idCompania": o["eflow_id_compania"],
                                    "idSucursal": o["eflow_id_sucursal"], "idExpedicion": o["eflow_id_expedicion"],
                                    "viajeTms": numero})
 
@@ -247,7 +239,7 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
     cia = pg.query("SELECT external_code FROM tbl_customers WHERE id = %s", [customer])[0]["external_code"]
     prefijo = f"{fecha.replace('-', '')}-{cia or '0000'}"  # ponytail: '0000' si la compañía no tiene código eFlow (VE aún no)
 
-    eflow_pend: list | None = [] if eflow_api.activo() else None
+    eflow_pend: list = []
 
     def trabajo(run):
         viajes_liberados.borrar_no_liberado(run, org, warehouse, customer, fecha, created_by)
@@ -261,8 +253,8 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
         inicio = time.monotonic()
         viajes = motor_ruteo.asignar_y_ordenar(normales, flota, sede, usos, informe=informe, costos=costos_flota)
         tiempo_salida.ajustar(viajes, sede, informe)  # T-n por carretera si TN_MODO=carretera (fase 5)
-        if informe.get("sin_camion"):  # PROPIOS_UNA_VUELTA sin terceros suficientes: el próximo replan reintenta
-            log.warning("plan %s %s: %s pedidos sin camión disponible", customer, fecha, len(informe["sin_camion"]))
+        if informe.get("sin_camion"):  # se acabó la flota: van en viajes sin camión, transporte los asigna
+            log.warning("plan %s %s: %s pedidos en viajes sin camión", customer, fecha, len(informe["sin_camion"]))
         duracion_ms = round((time.monotonic() - inicio) * 1000)
         for viaje in viajes:
             seq += 1
@@ -283,7 +275,7 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
 
 
 def _enviar_viajes_a_eflow(pendientes: list | None) -> None:
-    """EFLOW_API_MODE=qa: por cada viaje del TMS, CrearViajeWmh (descripción `TMS <nº>`) y AsignarNumeroViajeWMH
+    """Por cada viaje del TMS, CrearViajeWmh (descripción `TMS <nº>`) y AsignarNumeroViajeWMH
     de sus pedidos con el journeyId que devuelve WMH (eFlow no acepta números de viaje que no existan en WMH).
     Va fuera de la transacción del plan y es best-effort: un fallo del API NO revierte el plan; queda en el log.
     Un replan crea viajes nuevos; WMH anula solo el anterior cuando pierde su último pedido (QA 2026-12-11)."""

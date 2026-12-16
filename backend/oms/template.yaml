@@ -6,11 +6,10 @@ Description: TMS - OMS | Motor de reglas de priorizacion (esqueleto 1a entrega, 
 # Lambda + Layer tms_common + rutas HTTP API, MAS:
 #   W1 - EventBridge Schedule que invoca el barrido (correr()) 5x/dia.
 #   W2 - ruta HTTP de la accion manual "Procesar a Eflow".
-#   W3 - escritura a sim_expedicionescabecera: NO es IAM a nivel de tabla (la
-#        Lambda autentica a Aurora con el secreto del Layer); es un GRANT de
-#        Postgres sobre la tabla al usuario de la app (ver abajo y sql).
+#   W3 - escritura 2 a eFlow SOLO por el API de ePRAC (eflow_api); credenciales en la
+#        clave `api` del secreto EFLOW_SECRET_NAME. Nunca SQL contra eFlow.
 # OMS_SOURCE es un parametro (mock | live): el sandbox se despliega con live para
-# leer public.orders y escribir a sim_expedicionescabecera. eFlow real = read-only.
+# leer public.orders y escribir a eFlow por el API de ePRAC.
 # Despliegue: SOLO Intelix.
 
 Parameters:
@@ -29,7 +28,7 @@ Parameters:
     Default: mock
     Description: >
       mock = datos fijos, no toca Aurora/eFlow (tests/demo).
-      live = lee public.orders y escribe a sim_expedicionescabecera.
+      live = lee public.orders y escribe a eFlow por el API de ePRAC.
       El sandbox se despliega con OmsSource=live.
   BarridoSchedule:
     Type: String
@@ -86,6 +85,9 @@ Resources:
           OMS_SOURCE: !Ref OmsSource
           TMS_DB_SECRET_NAME:
             Fn::ImportValue: !Sub ${CommonStackName}-DbSecretName
+          # Escritura 2 (W3): credenciales del API de ePRAC en la clave `api` de este secreto.
+          EFLOW_SECRET_NAME:
+            Fn::ImportValue: !Sub ${CommonStackName}-EflowSecretName
       # W1 - Trigger programado del barrido (ADR-013, BARRIDO_VECES_POR_DIA=5).
       # EventBridge invoca la funcion con un "Scheduled Event"; app.handler lo
       # detecta y corre correr() (priorizar + liberar). Horas en UTC (CR = UTC-6):
@@ -168,13 +170,9 @@ Resources:
         Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
       Target: !Sub integrations/${OmsApiIntegration}
 
-  # W3 - Escritura a sim_expedicionescabecera (destino de la costura EscritorSituacion
-  # mientras no exista el endpoint EPRAC; eFlow real = read-only). NO es un permiso IAM
-  # a nivel de tabla: la Lambda autentica a Aurora con el secreto del Layer
-  # (TMS_DB_SECRET_NAME) y tiene red por VpcConfig. El permiso de ESCRITURA es un GRANT
-  # de Postgres, y YA ESTA: el rol de la app (tms_app, sql/18) tiene INSERT/UPDATE sobre
-  # sim_expedicionescabecera y oms_logs (grant general en public + trigger de auto-grant
-  # en tablas nuevas). Verificado en el sandbox 2026-10-21. No requiere accion extra.
+  # W3 - Escritura 2 (costura EscritorSituacion) por el API de ePRAC. El rol IAM comun
+  # ya puede leer el secreto de eFlow; la Lambda necesita red (VpcConfig) hacia el host
+  # del API.
 
 Outputs:
   OmsApiFunctionArn:

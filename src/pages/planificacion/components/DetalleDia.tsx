@@ -3,6 +3,7 @@ import { useZonasNombre } from '../use-zonas-nombre';
 import PlanTripCard from './PlanTripCard';
 import { viajesDeCelda, viajesDeFecha } from '../calendario';
 import type { RoutePlan } from '../planes-types';
+import TotalesDia from './TotalesDia';
 
 interface Props {
   planes: RoutePlan[];
@@ -39,19 +40,22 @@ export default function DetalleDia({ planes, fechaISO, zonaCodigo, onRecargar }:
       : 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]';
 
   return (
-    <div className={layout}>
-      {viajes.map((trip, i) => (
-        <PlanTripCard
-          key={trip.id}
-          trip={trip}
-          indice={i}
-          zonaNombre={nombreDe(trip.delivery_zone)}
-          editable={false}
-          destinos={[]}
-          onMover={() => {}}
-          onViajeActualizado={onRecargar}
-        />
-      ))}
+    <div className="space-y-3">
+      {!zonaCodigo && <TotalesDia planes={planes} fechaISO={fechaISO} className="block text-sm text-slate-700" />}
+      <div className={layout}>
+        {viajes.map((trip, i) => (
+          <PlanTripCard
+            key={trip.id}
+            trip={trip}
+            indice={i}
+            zonaNombre={nombreDe(trip.delivery_zone)}
+            editable={false}
+            destinos={[]}
+            onMover={() => {}}
+            onViajeActualizado={onRecargar}
+          />
+        ))}
+      </div>
     </div>
   );
 }

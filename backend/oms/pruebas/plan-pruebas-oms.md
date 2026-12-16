@@ -4,7 +4,7 @@ Lógica para probar en LOCAL el lado OMS del contrato de columnas en `public.ord
 contra el Aurora del sandbox por el túnel SSM. **Creada, no ejecutada aún.**
 
 > Corregida respecto al plan de Planificación (2026-10-21): **no existe `oms.pedidos`**
-> (el OMS escribe en `public.orders` + `sim_expedicionescabecera`); **priorizar deja
+> (el OMS escribe en `public.orders` + eFlow por el API de ePRAC); **priorizar deja
 > `DISP`** (no `GENE`, no `oms_processed_at`); **liberar** pone `GENE` + `oms_processed_at`
 > solo dentro de la ventana `dispatch_date − dias_prep_picking`; `oms_processed_at` =
 > LIBERADO (no priorizado).
@@ -36,7 +36,7 @@ El barrido también se puede correr suelto con `python backend/oms/run_local.py`
 | liberado ⇒ priorizado | no hay `oms_processed_at` sin `prioritization_run_id` |
 | liberado ⇒ GENE | todo `oms_processed_at` tiene `wms_situation='GENE'` |
 | fuera de ventana no liberado | nada liberado con `dispatch_date > hoy+1` |
-| espejo | cada liberado tiene fila `GENE` en `sim_expedicionescabecera` (por llave EFLOW) |
+| escritura 2 | cada liberado quedó `completado` (escritura al API de ePRAC confirmada) |
 | trazabilidad | existe `oms_logs` |
 
 ## Mapeo al plan de Planificación
@@ -45,8 +45,8 @@ El barrido también se puede correr suelto con `python backend/oms/run_local.py`
 |---|---|---|
 | T6 cola | ✅ igual | — |
 | T7 "OMS procesa: prioridad + generada + marca procesado" | se parte en **priorizar** (deja DISP) y **liberar** (GENE + `oms_processed_at`) | `oms.pedidos`→`public.orders`; no marca procesado al priorizar |
-| T8 escritura 2 GENE (stub, disparo_pendiente) | la costura escribe al espejo `sim_expedicionescabecera` y deja `completado` | `disparo_pendiente` solo si la costura falla |
-| T9 idempotencia | UPSERT por llave EFLOW en `orders` y en el espejo (no duplica) | no es `oms.pedidos` |
+| T8 escritura 2 GENE (stub, disparo_pendiente) | la costura escribe al API de ePRAC y deja `completado` | `disparo_pendiente` solo si la costura falla |
+| T9 idempotencia | UPDATE por llave EFLOW en `orders`; el API aísla por expediente (no duplica) | no es `oms.pedidos` |
 | T10 replan limpia | lo valida Planificación (nulea markers); el OMS verifica que salen de la cola | — |
 | T11 write-back nº viaje | al espejo, nunca al eFlow real | — |
 | T12 trazabilidad | `oms_logs` + pestaña de Auditoría | — |
@@ -54,6 +54,4 @@ El barrido también se puede correr suelto con `python backend/oms/run_local.py`
 
 ## Fuera de alcance (igual que el plan)
 
-- APIs reales de Iflow/EPRAC (no entregadas): hoy se simula contra Aurora/espejo.
-- Escritura al WMS/EFLOW real: `sim_expedicionescabecera` es el espejo temporal.
-- eFlow real = solo lectura, jamás se escribe.
+- eFlow se escribe SOLO por el API de ePRAC (nunca SQL); `EFLOW_API_WRITE=off` lo deja en solo lectura.

@@ -61,21 +61,3 @@ export function getFallbackPedidos(routeTypeId: string): Pedido[] {
     ...stop,
   }));
 }
-
-// Pedidos a planificar para el día objetivo (por defecto mañana). Simula lo que
-// el OMS deja en la base intermedia: pedidos ya alistados con fecha de entrega
-// comprometida. Reparte los MOCK_STOPS en varias zonas para que el motor tenga
-// algo real que agrupar. Reemplazable por el endpoint real (ver CANAL.md).
-export function getFallbackPedidosParaPlanificar(deliveryDate: string = offsetDayIso(1)): Pedido[] {
-  return MOCK_STOPS.map((stop, i) => ({
-    id: `mock-plan-${i}`,
-    order_number: `ORD-${String(i + 1).padStart(4, '0')}`,
-    customer_id: `mock-customer-${i}`,
-    store_id: 'mock-store-1',
-    status: 'alistado',
-    order_date: offsetDayIso(-1),
-    delivery_date: deliveryDate,
-    tipo: undefined,
-    ...stop,
-  }));
-}

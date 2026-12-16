@@ -211,7 +211,8 @@ def test_con_una_vuelta_un_propio_no_repite_y_lo_que_no_cabe_queda_sin_camion(cs
     informe = {}
     pedidos = [_pedido(i, f"Z{i}", dlat=0.05 * (i + 1)) for i in range(3)]  # tres zonas = tres viajes
     viajes = mo.asignar_y_ordenar(pedidos, flota, informe=informe, costos=cs.por_vehiculo(flota, "CR"))
-    assert sorted(v["veh"]["id"] for v in viajes) == ["P1", "P2"]
+    # El tercer viaje sale igual, sin camión: tiene nº de viaje y transporte le asigna camión después.
+    assert sorted(v["veh"]["id"] if v["veh"] else "-" for v in viajes) == ["-", "P1", "P2"]
     assert len(informe["sin_camion"]) == 1
     # Con un tercero, el tercer viaje va en el tercero y nadie se queda sin camión.
     flota.append(_camion("T", 2500, False, "C-FIJO"))
@@ -231,7 +232,7 @@ def test_con_una_vuelta_la_heuristica_tambien(monkeypatch):
     viajes = mr.heuristico([_pedido(i, f"Z{i}") for i in range(3)], flota, usos_previos={"P1": 0}, informe=informe)
     assert [v["veh"]["id"] for v in viajes] == ["P1", "T", "T"] and informe["sin_camion"] == []
     viajes = mr.heuristico([_pedido(i, f"Z{i}") for i in range(3)], flota[:1], informe=informe)
-    assert [v["veh"]["id"] for v in viajes] == ["P1"] and len(informe["sin_camion"]) == 2
+    assert [v["veh"] and v["veh"]["id"] for v in viajes] == ["P1", None, None] and len(informe["sin_camion"]) == 2
 
 
 def test_el_viaje_trae_su_duracion_estimada(mo):
@@ -262,9 +263,17 @@ def test_con_una_vuelta_para_terceros_tampoco_repiten(cs, mo, monkeypatch):
     pedidos = [_pedido(i, f"Z{i}", dlat=0.05 * (i + 1)) for i in range(3)]  # tres zonas = tres viajes
     informe = {}
     viajes = mo.asignar_y_ordenar(pedidos, flota, informe=informe, costos=cs.por_vehiculo(flota, "CR"))
-    assert sorted(v["veh"]["id"] for v in viajes) == ["P1", "T"] and len(informe["sin_camion"]) == 1
+    assert sorted(v["veh"]["id"] if v["veh"] else "-" for v in viajes) == ["-", "P1", "T"] and len(informe["sin_camion"]) == 1
     # La heurística igual.
     mr = load_stack_module("planning", "motor_ruteo")
     viajes = mr.heuristico(pedidos, flota, informe=informe)
-    assert [v["veh"]["id"] for v in viajes] == ["P1", "T"] and len(informe["sin_camion"]) == 1
+    assert [v["veh"] and v["veh"]["id"] for v in viajes] == ["P1", "T", None] and len(informe["sin_camion"]) == 1
 
+
+
+def test_sin_camiones_los_pedidos_salen_en_viajes_sin_camion_con_tope_de_paradas():
+    mr = load_stack_module("planning", "motor_ruteo")
+    pedidos = [_pedido(i, "Z") for i in range(mr.MAX_PARADAS + 1)]
+    viajes = mr.viajes_sin_camion("Z", pedidos)
+    assert [len(v["pedidos"]) for v in viajes] == [mr.MAX_PARADAS, 1]
+    assert all(v["veh"] is None and v["zona"] == "Z" for v in viajes)

@@ -12,14 +12,14 @@ Decisión y cambios de comportamiento: [`docs/decisions/0002-backend-lambdas-pyt
 backend/
   secrets/          Template aparte con los 3 secretos (valores se cargan en consola)
   common-services/  API Gateway HTTP compartido + Lambda authorizer JWT + Layer tms_common + rol IAM
-    layers/tms_common/tms_common/   Código compartido: pg (Aurora), eflow_db (SQL Server), tokens, config, responses
+    layers/tms_common/tms_common/   Código compartido: pg (Aurora), eflow_api (API REST de ePRAC), tokens, config, responses
     src/authorizer/                 Valida "Authorization: Bearer <jwt>"
   auth/             /api/auth/login | signup | session | logout
   data/             /api/data/{table}   CRUD genérico (lista blanca de tablas y columnas)
   context/          /api/v1/...         Jerarquía país → almacén → cliente, filtrada por scope
-  eflow/            /api/health, /api/viajes..., /api/catalogos/...   Lectura de EFLOW por país (modo mock por defecto)
+  eflow/            /api/health, /api/viajes..., /api/catalogos/...   Viajes y catálogos de EFLOW desde datos empaquetados (sin lecturas en ePRAC aún)
   admin/            /api/v1/admin/users|roles|permissions, /api/v1/me/permissions   Usuarios, roles y matriz de permisos
-  planning/         /api/v1/planificacion/pedidos   Pedidos alistados por fecha de entrega (insumo de Planificación)
+  planning/         /api/v1/planificacion/*   Bandeja (cola de eFlow por el API de ePRAC), planes y replan
   mobile/           /api/mobile/v1/...   API de la app del chofer (HTTP API y JWT PROPIOS, sin Layer); ver mobile/README.md
   local/            serve.py (Lambdas locales en :4000) y create_admin.py (primer administrador)
   tests/            pytest (sin AWS ni BD: todo con dobles)
@@ -36,7 +36,7 @@ Cada módulo es un stack SAM propio (`template.yaml` + `samconfig.toml` con dev/
 | `POST /api/auth/signup`, `GET /session`, `POST /logout` | `auth` | JWT |
 | `tms-routes.mjs` `/api/data/:table` (GET/POST/PATCH/DELETE) + `tms-select`/`tms-mutations`/`tms-relations`/`tms-schema` | `data` | JWT |
 | `tms-context-routes.mjs` + `domain/context/*` (`/api/v1/*`) | `context` | JWT |
-| `index.mjs` + `queries.mjs` + `db.mjs` (EFLOW) | `eflow` | pública (igual que antes) |
+| (EFLOW: el Express ya no lee eFlow por SQL) | `eflow` (datos empaquetados) | pública (igual que antes) |
 | — (nuevo) Configuración → Usuarios / Roles | `admin` | JWT + rol administrador |
 
 ## Usuarios, roles y login (siempre datos reales)
@@ -57,21 +57,13 @@ Cada módulo es un stack SAM propio (`template.yaml` + `samconfig.toml` con dev/
 
   Pide la contraseña por consola (o `ADMIN_PASSWORD`), crea el rol si no existe y le da alcance GLOBAL.
 
-## EFLOW: modo mock (por ahora)
+## EFLOW: solo por el API de ePRAC
 
-Mientras no haya red desde AWS hacia los SQL Server de EFLOW, el stack `eflow` se despliega con `EflowMode=mock` (default en `eflow/samconfig.toml`). En ese modo la Lambda:
+eFlow **nunca** se consulta por SQL: lectura y escritura van solo por el API REST de ePRAC (`tms_common/eflow_api.py`). La ingesta de la Bandeja lee la cola DISP/DISP con `ObtenerExpediciones`; el nº de viaje y la escritura 2 del OMS van por `AsignarNumeroViajeWMH`, `CambiarPrioridadExpedicion` y `GenerarAcciones`. `EFLOW_API_WRITE=off` deja el cliente en solo lectura. Credenciales: `EFLOW_QA_HOST/_USER/_PASSWORD` en local, o la clave `api` (`{host, user, password}`) del secreto `/<env>/tms/eflow` en AWS.
 
-- sirve datos fijos de `eflow/src/mock_data.json`, con las mismas formas de fila que la fuente real. Los datos salen de los fallbacks del frontend (`src/pages/planificacion/fallback-*.ts`): catálogo real de EFLOW QA más 20 paradas sintéticas en la GAM, agrupadas en 4 viajes;
-- queda **fuera de la VPC** y no lee el secreto de EFLOW;
-- responde también `GET /api/catalogos/rutas-dias`.
+ePRAC no tiene endpoints de viajes, pedidos por viaje ni catálogos: el stack `eflow` sirve solo los datos empaquetados de `eflow/src/mock_data.json` (catálogo real de EFLOW QA más 20 paradas sintéticas en la GAM), fuera de la VPC, hasta que ePRAC exponga esas lecturas. `GET /api/health` devuelve `"mode": "mock"`.
 
-`GET /api/health` devuelve `"mode": "mock"`. Para pasar a datos reales: `EflowMode=live` en el samconfig del ambiente, con las subnets con ruta a EFLOW y el secreto `/<env>/tms/eflow` cargado. En modo live, `rutas-dias` responde 501 hasta que se porte su SQL.
-
-> **Mock solo para EFLOW.** El login y los datos de Aurora (`auth`, `data`, `context`) son siempre reales.
-
-## Planificación: pedidos a planificar
-
-`GET /api/v1/planificacion/pedidos?fecha_entrega=YYYY-MM-DD` (sin parámetro = mañana, hora de Costa Rica). Devuelve los pedidos de `wms_expediciones` con `situacion = 'GENE'` (alistados por el OMS), sin viaje WMH, cuya `fecha_planificada` (fecha de entrega comprometida) es esa fecha. `delivery_zone` = código de ruta del WMS. **Gap:** `wms_expediciones` no trae peso ni volumen (vienen de `EXPEDICIONESCABECERA` en EFLOW): se devuelven `null` con `capacity_known: false`, nunca 0. Dirección y coordenadas salen del punto de entrega por defecto del cliente final, si existe.
+> **Datos empaquetados solo en el stack `eflow`.** El login y los datos de Aurora (`auth`, `data`, `context`) son siempre reales.
 
 ## Puntos de entrega
 
@@ -151,7 +143,7 @@ npm run api:local                           # Lambdas locales en :4000
 npm run dev                                 # frontend
 ```
 
-Sin variables `*_SECRET_NAME`, `tms_common.config` lee `.env.local` (`TMS_DB_*`, `JWT_SECRET`, `EFLOW_*`). EFLOW corre en mock salvo `EFLOW_MODE=live`. `npm run server` (Express) sigue existiendo pero **no** tiene la administración de usuarios; usar `api:local`.
+Sin variables `*_SECRET_NAME`, `tms_common.config` lee `.env.local` (`TMS_DB_*`, `JWT_SECRET`); el API de ePRAC usa `EFLOW_QA_*`. El stack `eflow` sirve sus datos empaquetados. `npm run server` (Express) sigue existiendo pero **no** tiene la administración de usuarios; usar `api:local`.
 
 ## Agregar una tabla o un endpoint
 

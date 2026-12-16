@@ -7,8 +7,7 @@ Entidad = nombre de la tabla sin tbl_. Lo que ya cumple su prefijo se deja.
 Nombres > 63: 54 caracteres + '_' + 8 de md5 (determinista).
 
 Fuera de alcance (desviaciones documentadas): objetos de extensiones (pg_depend.deptype='e'),
-schema_migrations, mobile_migrations, sim_expedicionescabecera (tabla de simulación, con todos sus
-objetos) y las funciones propias (todas se llaman por nombre desde código o migraciones).
+schema_migrations, mobile_migrations y las funciones propias (todas se llaman por nombre desde código o migraciones).
 
 Uso:  python scripts/estandar-bd/generar_renombrado.py
 """
@@ -22,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from db import ROOT, connect  # noqa: E402
 
 SCHEMAS = ("public", "audit")
-EXCLUDED_TABLES = {"schema_migrations", "mobile_migrations", "sim_expedicionescabecera"}
+EXCLUDED_TABLES = {"schema_migrations", "mobile_migrations"}
 OUT = ROOT / "sql" / "59_estandar_oltp_renombrado.sql"
 OUT_RB = ROOT / "sql" / "59_estandar_oltp_renombrado_rollback.sql"
 DB_NAMES = ROOT / "backend" / "common-services" / "layers" / "tms_common" / "tms_common" / "db_names.py"
@@ -467,8 +466,8 @@ def write(tables, con_ren, idx_ren, trg_ren, seq_ren, view_ren, funcs) -> None:
 -- regenerar. Decisión: docs/decisions/0005-estandar-oltp-nombres-bd.md.
 -- Corre DESPUÉS de sql/58_orders_unificar_contador_cambio_fecha.sql.
 {counts}
--- Fuera de alcance (desviaciones): schema_migrations, mobile_migrations, sim_expedicionescabecera
--- (tabla de simulación, con todos sus objetos), objetos de extensiones (PostGIS) y las funciones
+-- Fuera de alcance (desviaciones): schema_migrations, mobile_migrations,
+-- objetos de extensiones (PostGIS) y las funciones
 -- propias (se llaman por nombre desde código/migraciones; se conservan, solo cambian sus cuerpos).
 -- Una transacción; idempotente (cada paso verifica el catálogo antes de actuar).
 -- ROLLBACK exacto: sql/59_estandar_oltp_renombrado_rollback.sql.

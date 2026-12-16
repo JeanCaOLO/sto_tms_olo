@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND = ROOT / "backend"
 LAYER = BACKEND / "common-services" / "layers" / "tms_common"
-SKIP = re.compile(r"[\\/](eflow|eflow-sim|tests|pruebas|scripts|local)[\\/]")
+SKIP = re.compile(r"[\\/](eflow|tests|pruebas|scripts|local)[\\/]")
 SQL_START = re.compile(r"^\s*(select\s|insert\s+into\s|update\s+\S+\s+(as\s+\w+\s+)?set\s|delete\s+from\s|with\s+(recursive\s+)?\w+\s+as\s)", re.I)
 EFLOW = re.compile(r"\bCONVERT\(|\bTOP\s*\(|\bIDEXPEDICION\b")  # SQL Server de eFlow: no es tms_olo
 BASE_COMMIT = "6551778"  # main-v2 antes del renombrado = lo que está desplegado
