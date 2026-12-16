@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useZonasNombre } from '../use-zonas-nombre';
 import { isoDe, viajesDeCelda, zonasPresentes } from '../calendario';
 import type { RoutePlan } from '../planes-types';
+import TotalesDia from './TotalesDia';
 
 interface Props {
   planes: RoutePlan[];
@@ -39,6 +40,7 @@ export default function VistaSemanaMatriz({ planes, dias, numeros, onAbrirCelda 
                   <div className={`text-[11px] font-normal ${hoy ? 'text-teal-600' : 'text-slate-400'}`}>
                     {format(d, 'd MMM', { locale: es })}
                   </div>
+                  <TotalesDia planes={planes} fechaISO={isoDe(d)} className="block text-slate-600" />
                 </th>
               );
             })}

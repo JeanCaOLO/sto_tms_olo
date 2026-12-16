@@ -1,7 +1,7 @@
 import { format, isSameMonth, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { useTranslation } from 'react-i18next';
-import { isoDe, viajesDeFecha } from '../calendario';
+import { isoDe } from '../calendario';
+import TotalesDia from './TotalesDia';
 import type { RoutePlan } from '../planes-types';
 
 interface Props {
@@ -16,7 +16,6 @@ const CABECERAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 // Vista mes: rejilla 7×semanas. Cada día muestra su número y, si hay, cuántos
 // viajes. Click en un día abre su detalle (todos los viajes de ese día).
 export default function VistaMes({ planes, ancla, dias, onAbrirDia }: Props) {
-  const { t } = useTranslation();
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -28,7 +27,6 @@ export default function VistaMes({ planes, ancla, dias, onAbrirDia }: Props) {
       <div className="grid grid-cols-7">
         {dias.map((d) => {
           const fechaISO = isoDe(d);
-          const nViajes = viajesDeFecha(planes, fechaISO).length;
           const delMes = isSameMonth(d, ancla);
           const hoy = isToday(d);
           return (
@@ -45,12 +43,7 @@ export default function VistaMes({ planes, ancla, dias, onAbrirDia }: Props) {
               >
                 {format(d, 'd')}
               </span>
-              {nViajes > 0 && (
-                <span className="inline-flex items-center gap-1 self-start px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[11px] font-semibold">
-                  <i className="ri-truck-line"></i>
-                  {nViajes} {nViajes === 1 ? t('planning.tripWord') : t('planning.tripsWord')}
-                </span>
-              )}
+              <TotalesDia planes={planes} fechaISO={fechaISO} className="self-start px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-700 leading-tight" />
             </button>
           );
         })}

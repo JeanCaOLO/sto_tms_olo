@@ -92,3 +92,13 @@ export function numeroDeViaje(planes: RoutePlan[], fechasISO: string[]): Map<str
   }
   return mapa;
 }
+
+// Totales de un día para la cabecera ("miércoles 10 viajes · 70 pedidos", reunión 2026-12-15).
+// pedidos = pedidos con viaje (paradas de entrega, sin recolectas); sinCamion = viajes que
+// transporte todavía tiene que asignar (no cuenta cliente retira).
+export function totalesDelDia(planes: RoutePlan[], fechaISO: string): { viajes: number; pedidos: number; sinCamion: number } {
+  const viajes = viajesDeFecha(planes, fechaISO);
+  const pedidos = new Set(viajes.flatMap((t) => t.stops.filter((s) => s.stop_type !== 'collection').map((s) => s.order_id)));
+  const sinCamion = viajes.filter((t) => t.delivery_zone !== 'RETIRA' && !t.vehicle_plate).length;
+  return { viajes: viajes.length, pedidos: pedidos.size, sinCamion };
+}
