@@ -42,4 +42,12 @@ export default {
   'omsBandeja.saving': 'Guardando…',
   'omsBandeja.changeDateHint': 'Queda registrado quién la cambió. eFlow ya no la pisa y el pedido se mueve al viaje del nuevo día.',
   'omsBandeja.changeDateReleased': 'Este pedido ya fue liberado a eFlow: su fecha no se puede cambiar.',
+  'omsBandeja.colOrderNumber': 'Nº pedido',
+  'omsBandeja.colTrip': 'Viaje',
+  'omsBandeja.colTmsStatus': 'Estado TMS',
+  'omsBandeja.tms_sin_planificar': 'Sin planificar',
+  'omsBandeja.tms_planificado': 'Planificado',
+  'omsBandeja.tms_liberado': 'Liberado',
+  'omsBandeja.dateFrom': 'Entrega desde',
+  'omsBandeja.dateTo': 'Entrega hasta',
 };

@@ -4,6 +4,9 @@
 - pickup   = devoluciones abiertas (`returns` pending/approved, creadas en el TMS o
   en la app del chofer): hay que pasar a recogerlas. Usan los datos del pedido
   original (cliente, zona, dirección) y se etiquetan como devolución en la vista.
+
+Cada fila trae el nº de pedido y el viaje que le dio la planificación (null si todavía no
+tiene), para que la vista muestre si ya está planificado (reunión 2026-12-15).
 """
 
 from tms_common import pg
@@ -14,7 +17,8 @@ SELECT o.id, 'delivery' AS kind, NULL AS return_number, NULL AS return_reason, N
        fc.name AS final_customer_name,
        o.delivery_zone, o.total_amount, o.total_weight, o.total_volume, o.total_items,
        o.observaciones, o.delivery_date, o.order_date, o.wms_status, o.wms_situation,
-       o.delivery_date_eflow, o.delivery_date_change_count, o.oms_processed_at IS NOT NULL AS liberado
+       o.delivery_date_eflow, o.delivery_date_change_count, o.oms_processed_at IS NOT NULL AS liberado,
+       o.order_number, o.numero_viaje
 FROM tbl_orders o
 LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id
 WHERE o.organization_id = %s
@@ -29,7 +33,8 @@ SELECT r.id, 'pickup' AS kind, r.return_number, r.reason AS return_reason, r.sta
        r.quantity AS total_items, r.notes AS observaciones,
        COALESCE(r.pickup_date, r.created_at::date) AS delivery_date,  -- agendada por el planificador (sql/60)
        r.created_at::date AS order_date, o.wms_status, o.wms_situation,
-       NULL::date AS delivery_date_eflow, 0 AS delivery_date_change_count, false AS liberado
+       NULL::date AS delivery_date_eflow, 0 AS delivery_date_change_count, false AS liberado,
+       o.order_number, NULL::text AS numero_viaje
 FROM tbl_returns r
 JOIN tbl_orders o ON o.id = r.order_id
 LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id

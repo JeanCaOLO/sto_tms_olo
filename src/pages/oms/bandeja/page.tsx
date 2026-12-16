@@ -2,8 +2,10 @@ import { useTranslation } from 'react-i18next';
 import Card from '../../../components/base/Card';
 import Button from '../../../components/base/Button';
 import Select from '../../../components/base/Select';
+import Input from '../../../components/base/Input';
+import Badge from '../../../components/base/Badge';
 import DataTable, { type DataTableColumn } from '../../../components/base/DataTable';
-import type { BandejaOrder } from './bandeja-api';
+import type { BandejaOrder, EstadoTms } from './bandeja-api';
 import BandejaDetailModal from './BandejaDetailModal';
 import KindBadge from './KindBadge';
 import { useBandejaController } from './useBandejaController';
@@ -14,6 +16,9 @@ const money = (n: number) => n.toLocaleString('es-CR', { minimumFractionDigits: 
 const soloFecha = (v: string) => (v ? v.slice(0, 10) : '');
 // Vencido: pedido (no devolución) con entrega < hoy. El replan solo arma (hoy, hoy+3],
 // así que estos se planifican a mano. Hoy en hora local (en-CA = YYYY-MM-DD).
+const ESTADO_TMS: Record<EstadoTms, 'default' | 'info' | 'success'> = {
+  sin_planificar: 'default', planificado: 'info', liberado: 'success',
+};
 const vencido = (o: BandejaOrder) =>
   o.kind === 'delivery' && !!o.dispatchDate && o.dispatchDate < new Date().toLocaleDateString('en-CA');
 
@@ -38,6 +43,11 @@ export default function OmsBandejaPage() {
 
   const columns: DataTableColumn<BandejaOrder>[] = [
     { key: 'ref', header: t('omsBandeja.colOrder'), accessor: (o) => o.ref, sortable: true, render: (o) => <span className="font-medium text-slate-900">{o.ref}</span> },
+    { key: 'orderNumber', header: t('omsBandeja.colOrderNumber'), accessor: (o) => o.orderNumber, sortable: true, filterable: true },
+    { key: 'trip', header: t('omsBandeja.colTrip'), accessor: (o) => o.trip, sortable: true, filterable: true,
+      render: (o) => (o.trip ? <span className="font-mono text-xs whitespace-nowrap">{o.trip}</span> : <span className="text-slate-400">—</span>) },
+    { key: 'tmsStatus', header: t('omsBandeja.colTmsStatus'), accessor: (o) => t(`omsBandeja.tms_${o.tmsStatus}`), sortable: true, filterable: true,
+      render: (o) => <Badge variant={ESTADO_TMS[o.tmsStatus]} size="sm">{t(`omsBandeja.tms_${o.tmsStatus}`)}</Badge> },
     { key: 'kind', header: t('omsBandeja.colKind'), accessor: (o) => o.kind, sortable: true, render: (o) => <KindBadge order={o} /> },
     { key: 'warehouseId', header: t('omsBandeja.colWarehouseId'), accessor: (o) => o.warehouseId, sortable: true, filterable: true },
     { key: 'companyId', header: t('omsBandeja.colCompanyId'), accessor: (o) => o.companyId, sortable: true, filterable: true },
@@ -100,6 +110,25 @@ export default function OmsBandejaPage() {
           <div className="sm:w-44">
             <Select label={t('omsBandeja.route')} value={filters.route} onChange={(e) => setFilter('route', e.target.value)} options={opt(options.routes, t('omsBandeja.allFem'))} />
           </div>
+          <div className="sm:w-44">
+            <Select
+              label={t('omsBandeja.colTmsStatus')}
+              value={filters.tmsStatus}
+              onChange={(e) => setFilter('tmsStatus', e.target.value)}
+              options={[
+                { value: 'todos', label: t('omsBandeja.allMasc') },
+                ...(['sin_planificar', 'planificado', 'liberado'] as const).map((v) => ({ value: v, label: t(`omsBandeja.tms_${v}`) })),
+              ]}
+            />
+          </div>
+          <div className="sm:w-40">
+            <Input type="date" label={t('omsBandeja.dateFrom')} value={filters.desde} max={filters.hasta || undefined}
+              onChange={(e) => setFilter('desde', e.target.value)} />
+          </div>
+          <div className="sm:w-40">
+            <Input type="date" label={t('omsBandeja.dateTo')} value={filters.hasta} min={filters.desde || undefined}
+              onChange={(e) => setFilter('hasta', e.target.value)} />
+          </div>
           {filtersActive && (
             <div className="col-span-2 sm:w-auto">
               <Button variant="ghost" onClick={resetFilters}>{t('omsBandeja.clear')}</Button>
@@ -121,6 +150,7 @@ export default function OmsBandejaPage() {
           getRowId={(o) => o.id}
           loading={loading}
           pageSize={10}
+          defaultSort={{ key: 'dispatchDate', direction: 'asc' }}
           selectedRowId={selectedId}
           onRowClick={(o) => { setSelectedId(o.id); setDetailOpen(true); }}
           searchPlaceholder={t('omsBandeja.search')}

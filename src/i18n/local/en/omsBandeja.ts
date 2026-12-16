@@ -42,4 +42,12 @@ export default {
   'omsBandeja.saving': 'Saving…',
   'omsBandeja.changeDateHint': 'Who changed it is recorded. eFlow no longer overrides it and the order moves to the new day\'s trip.',
   'omsBandeja.changeDateReleased': 'This order was already released to eFlow: its date cannot be changed.',
+  'omsBandeja.colOrderNumber': 'Order no.',
+  'omsBandeja.colTrip': 'Trip',
+  'omsBandeja.colTmsStatus': 'TMS status',
+  'omsBandeja.tms_sin_planificar': 'Not planned',
+  'omsBandeja.tms_planificado': 'Planned',
+  'omsBandeja.tms_liberado': 'Released',
+  'omsBandeja.dateFrom': 'Delivery from',
+  'omsBandeja.dateTo': 'Delivery to',
 };
