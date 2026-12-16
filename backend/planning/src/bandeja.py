@@ -1,6 +1,7 @@
 """Pedidos en Bandeja: lo que Planificación tiene para armar viajes.
 
-- delivery = pedidos DISP/DISP de eFlow ya guardados en `orders`.
+- delivery = pedidos DISP/DISP de eFlow ya guardados en `orders`, con entrega a más de 3 días
+  de hoy (hora de Costa Rica): lo más cercano ya es del OMS (decisión 2026-12-16).
 - pickup   = devoluciones abiertas (`returns` pending/approved, creadas en el TMS o
   en la app del chofer): hay que pasar a recogerlas. Usan los datos del pedido
   original (cliente, zona, dirección) y se etiquetan como devolución en la vista.
@@ -24,7 +25,9 @@ LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id
 LEFT JOIN tbl_zones tz ON tz.id = o.tms_zone_id  -- sin ruta de eFlow: la zona TMS por geocerca, como la planificación
 WHERE o.organization_id = %s
   AND o.wms_status = 'DISP' AND o.wms_situation = 'DISP'
-  AND o.eflow_id_expedicion IS NOT NULL{scope}"""
+  AND o.eflow_id_expedicion IS NOT NULL
+  AND o.delivery_date >= (now() AT TIME ZONE 'America/Costa_Rica')::date + 4  -- solo a más de 3 días (decisión 2026-12-16)
+{scope}"""
 
 _PICKUP = """
 SELECT r.id, 'pickup' AS kind, r.return_number, r.reason AS return_reason, r.status AS return_status,

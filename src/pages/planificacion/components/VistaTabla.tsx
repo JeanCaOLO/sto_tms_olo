@@ -46,6 +46,7 @@ export default function VistaTabla({ planes, dias, onAbrirCelda }: Props) {
                 const viajes = viajesDeCelda(planes, fechaISO, zona);
                 const n = viajes.length;
                 const sinCarca = hayPendientesCarca(viajes);
+                const sinCamion = zona !== 'RETIRA' && viajes.some((v) => !v.vehicle_plate);
                 return (
                   <li key={zona}>
                     <button
@@ -64,8 +65,11 @@ export default function VistaTabla({ planes, dias, onAbrirCelda }: Props) {
                         )}
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-teal-600 text-white text-xs font-semibold">
-                          <i className="ri-truck-line text-[11px]"></i>
+                        <span
+                          title={sinCamion ? t('planning.noTruckAssigned') : undefined}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-white text-xs font-semibold ${sinCamion ? 'bg-red-600' : 'bg-teal-600'}`}
+                        >
+                          <i className={`${sinCamion ? 'ri-alert-line' : 'ri-truck-line'} text-[11px]`}></i>
                           {n} {n === 1 ? t('planning.tripWord') : t('planning.tripsWord')}
                         </span>
                         <i className="ri-arrow-right-s-line text-slate-400"></i>
