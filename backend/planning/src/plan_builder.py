@@ -191,7 +191,7 @@ def _persistir_viaje(run, plan_id: str, seq: int, viaje: dict, run_id: str, nume
                      eflow_pend: list | None = None) -> None:
     """Inserta un viaje del motor (paradas ya en orden de visita) y estampa el
     resultado en orders; el nº de viaje a eFlow se junta en `eflow_pend` (API ePRAC)."""
-    veh = viaje["veh"]  # None = viaje de cliente-retira (sin camión)
+    veh = viaje["veh"]  # None = cliente retira, o se acabó la flota (transporte asigna después)
     zona, lead = viaje["zona"], viaje["lead"]
     wmh = int(numero.replace("-", ""))  # NUMEROVIAJEWMH es bigint (nº de viaje sin guion)
     propio = veh is not None and veh.get("propio", True)  # un tercero (fase 6) no es flota propia
@@ -253,8 +253,8 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
         inicio = time.monotonic()
         viajes = motor_ruteo.asignar_y_ordenar(normales, flota, sede, usos, informe=informe, costos=costos_flota)
         tiempo_salida.ajustar(viajes, sede, informe)  # T-n por carretera si TN_MODO=carretera (fase 5)
-        if informe.get("sin_camion"):  # PROPIOS_UNA_VUELTA sin terceros suficientes: el próximo replan reintenta
-            log.warning("plan %s %s: %s pedidos sin camión disponible", customer, fecha, len(informe["sin_camion"]))
+        if informe.get("sin_camion"):  # se acabó la flota: van en viajes sin camión, transporte los asigna
+            log.warning("plan %s %s: %s pedidos en viajes sin camión", customer, fecha, len(informe["sin_camion"]))
         duracion_ms = round((time.monotonic() - inicio) * 1000)
         for viaje in viajes:
             seq += 1

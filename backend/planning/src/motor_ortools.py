@@ -188,8 +188,8 @@ def asignar_y_ordenar(pedidos: list[dict], flota: list[dict], sede: Sede = SEDE_
     Con PROPIOS_UNA_VUELTA=si un camión propio hace UN viaje por día: los que ya tienen uno
     salen de la lista. Con TERCEROS_UNA_VUELTA=si, también los terceros; si no, repiten como
     último recurso. Si no queda ningún
-    camión, los pedidos que faltan quedan sin viaje (`informe["sin_camion"]`) y el próximo
-    replan los vuelve a intentar."""
+    camión, los pedidos que faltan salen en viajes sin camión (`informe["sin_camion"]`) y
+    transporte les asigna camión después."""
     viajes: list[dict] = []
     # Ids comparados como texto: la flota trae UUID de la base y los usos pueden venir como texto.
     previos = {str(k): n for k, n in (usos_previos or {}).items()}
@@ -204,6 +204,7 @@ def asignar_y_ordenar(pedidos: list[dict], flota: list[dict], sede: Sede = SEDE_
         while pendientes:  # más de una pasada solo si el grupo necesita más viajes que camiones hay
             disponibles = [i for i, c in enumerate(flota) if not (usos[i] >= 1 and motor_ruteo.una_vuelta(c))]
             if not disponibles:
+                viajes += motor_ruteo.viajes_sin_camion(zona, pendientes, sede)
                 sin_camion += pendientes
                 break
             propios_libres = [i for i in disponibles if flota[i].get("propio", True) and usos[i] == 0]
@@ -229,7 +230,7 @@ def asignar_y_ordenar(pedidos: list[dict], flota: list[dict], sede: Sede = SEDE_
                 usos[libres[j]] += 1
             pendientes = resto
     if sin_camion:
-        log.warning("motor ortools: %s pedidos sin camión disponible (flota propia ya con su vuelta del día)",
+        log.warning("motor ortools: %s pedidos en viajes sin camión (flota ya con su vuelta del día)",
                     len(sin_camion))
     log.info("motor ortools: %s pedidos → %s viajes, %.1f km (matriz: %s)",
              len(pedidos), len(viajes), km, ",".join(sorted(fuentes)) or "-")
