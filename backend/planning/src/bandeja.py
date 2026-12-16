@@ -15,12 +15,13 @@ _DELIVERY = """
 SELECT o.id, 'delivery' AS kind, NULL AS return_number, NULL AS return_reason, NULL AS return_status,
        o.eflow_id_expedicion, o.eflow_id_almacen, o.eflow_id_compania, o.eflow_id_sucursal,
        fc.name AS final_customer_name,
-       o.delivery_zone, o.total_amount, o.total_weight, o.total_volume, o.total_items,
+       COALESCE(NULLIF(o.delivery_zone, ''), tz.code) AS delivery_zone, o.total_amount, o.total_weight, o.total_volume, o.total_items,
        o.observaciones, o.delivery_date, o.order_date, o.wms_status, o.wms_situation,
        o.delivery_date_eflow, o.delivery_date_change_count, o.oms_processed_at IS NOT NULL AS liberado,
        o.order_number, o.numero_viaje
 FROM tbl_orders o
 LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id
+LEFT JOIN tbl_zones tz ON tz.id = o.tms_zone_id  -- sin ruta de eFlow: la zona TMS por geocerca, como la planificación
 WHERE o.organization_id = %s
   AND o.wms_status = 'DISP' AND o.wms_situation = 'DISP'
   AND o.eflow_id_expedicion IS NOT NULL{scope}"""
@@ -29,7 +30,7 @@ _PICKUP = """
 SELECT r.id, 'pickup' AS kind, r.return_number, r.reason AS return_reason, r.status AS return_status,
        o.eflow_id_expedicion, o.eflow_id_almacen, o.eflow_id_compania, o.eflow_id_sucursal,
        fc.name AS final_customer_name,
-       o.delivery_zone, NULL::numeric AS total_amount, NULL::numeric AS total_weight, NULL::numeric AS total_volume,
+       COALESCE(NULLIF(o.delivery_zone, ''), tz.code) AS delivery_zone, NULL::numeric AS total_amount, NULL::numeric AS total_weight, NULL::numeric AS total_volume,
        r.quantity AS total_items, r.notes AS observaciones,
        COALESCE(r.pickup_date, r.created_at::date) AS delivery_date,  -- agendada por el planificador (sql/60)
        r.created_at::date AS order_date, o.wms_status, o.wms_situation,
@@ -38,6 +39,7 @@ SELECT r.id, 'pickup' AS kind, r.return_number, r.reason AS return_reason, r.sta
 FROM tbl_returns r
 JOIN tbl_orders o ON o.id = r.order_id
 LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id
+LEFT JOIN tbl_zones tz ON tz.id = o.tms_zone_id  -- sin ruta de eFlow: la zona TMS por geocerca, como la planificación
 WHERE r.organization_id = %s AND COALESCE(r.status, 'pending') IN ('pending', 'approved')
   AND NOT EXISTS (SELECT 1 FROM tbl_return_collection_results cr WHERE cr.return_id = r.id){scope}"""
 

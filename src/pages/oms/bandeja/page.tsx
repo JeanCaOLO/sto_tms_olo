@@ -9,6 +9,7 @@ import type { BandejaOrder, EstadoTms } from './bandeja-api';
 import BandejaDetailModal from './BandejaDetailModal';
 import KindBadge from './KindBadge';
 import { useBandejaController } from './useBandejaController';
+import { useZonasNombre } from '../../planificacion/use-zonas-nombre';
 
 const money = (n: number) => n.toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // Solo la fecha (YYYY-MM-DD), sin la hora: sirve para date ('2026-10-25') y para
@@ -29,6 +30,7 @@ const vencido = (o: BandejaOrder) =>
 // Situación. La lista es un DataTable (estándar del sistema).
 export default function OmsBandejaPage() {
   const { t } = useTranslation();
+  const { nombreDe } = useZonasNombre();
   const {
     orders, loading, error, reload,
     filters, setFilter, resetFilters, filtersActive, options,
@@ -53,7 +55,8 @@ export default function OmsBandejaPage() {
     { key: 'companyId', header: t('omsBandeja.colCompanyId'), accessor: (o) => o.companyId, sortable: true, filterable: true },
     { key: 'branchId', header: t('omsBandeja.colBranchId'), accessor: (o) => o.branchId, sortable: true, filterable: true },
     { key: 'customer', header: t('omsBandeja.colCustomer'), accessor: (o) => o.customer, sortable: true, filterable: true },
-    { key: 'route', header: t('omsBandeja.colRoute'), accessor: (o) => o.route, sortable: true, filterable: true },
+    { key: 'route', header: t('omsBandeja.colRoute'), accessor: (o) => o.route, sortable: true, filterable: true,
+      render: (o) => (nombreDe(o.route) !== o.route ? `${o.route} · ${nombreDe(o.route)}` : o.route) },
     { key: 'totalAmount', header: t('omsBandeja.colTotalAmount'), accessor: (o) => o.totalAmount, sortable: true, align: 'right', render: (o) => money(o.totalAmount) },
     { key: 'weight', header: t('omsBandeja.colWeight'), accessor: (o) => o.weight, sortable: true, align: 'right', render: (o) => o.weight.toFixed(1) },
     { key: 'volume', header: t('omsBandeja.colVolume'), accessor: (o) => o.volume, sortable: true, align: 'right', render: (o) => o.volume.toFixed(1) },
