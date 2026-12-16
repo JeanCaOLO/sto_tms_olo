@@ -56,6 +56,7 @@ export default {
   'planning.collection': 'Return collection',
   'planning.collectionShort': 'Collection',
   'planning.clientePickupNoTruck': 'Customer pickup · no truck',
+  'planning.noTruckAssigned': 'No truck assigned · transport must assign one',
   'planning.observations': 'Notes',
   'planning.location': 'Location',
   'planning.coordinates': 'Coordinates',

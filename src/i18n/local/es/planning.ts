@@ -56,6 +56,7 @@ export default {
   'planning.collection': 'Recolecta de devolución',
   'planning.collectionShort': 'Recolecta',
   'planning.clientePickupNoTruck': 'Cliente retira · sin camión',
+  'planning.noTruckAssigned': 'Sin camión asignado · transporte debe asignarlo',
   'planning.observations': 'Observaciones',
   'planning.location': 'Ubicación',
   'planning.coordinates': 'Coordenadas',

@@ -76,7 +76,9 @@ export default function PlanTripCard({
       setProcesando(false);
     }
   }
-  const esRetira = trip.delivery_zone === 'RETIRA' || !trip.vehicle_plate;
+  const esRetira = trip.delivery_zone === 'RETIRA';
+  // Se acabó la flota: el viaje sale igual (tiene nº y va a eFlow); transporte le asigna camión.
+  const sinCamion = !esRetira && !trip.vehicle_plate;
   const titulo = esRetira ? t('planning.clientePickup') : (zonaNombre || trip.delivery_zone);
   const mostrarCodigo = !esRetira && zonaNombre && zonaNombre !== trip.delivery_zone;
   const hayPeso = trip.total_weight != null;
@@ -118,6 +120,11 @@ export default function PlanTripCard({
               <p className="text-xs text-amber-700 mt-1 flex items-center gap-1 font-medium">
                 <i className="ri-store-2-line"></i>
                 <span className="truncate">{t('planning.clientePickupNoTruck')}</span>
+              </p>
+            ) : sinCamion ? (
+              <p className="text-xs text-red-700 mt-1 flex items-center gap-1 font-medium">
+                <i className="ri-alert-line"></i>
+                <span className="truncate">{t('planning.noTruckAssigned')}</span>
               </p>
             ) : (
               <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
