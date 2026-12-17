@@ -94,3 +94,29 @@ def test_no_asigna_si_el_viaje_salio_es_retira_o_el_camion_no_es_del_pais(monkey
     with pytest.raises(ac.HttpError, match=error):
         ac.asignar("org", "u1", "t1", "V1", "1234")
     assert updates == []
+
+
+def test_camion_con_chofer_elegido_o_sin_chofer_por_ahora(monkeypatch, ac):
+    cam = {"id": "V1", "plate": "CL1", "cw": 5000.0, "cv": 30.0, "carrier_id": "CA", "propio": False}
+    updates = _asignar(monkeypatch, ac, _viaje(), [cam], [{"id": "D7"}])
+    assert ac.asignar("org", "u1", "t1", "V1", "1234", driver_id="D7")["driver_id"] == "D7"
+    assert ac.asignar("org", "u1", "t1", "V1", "1234", con_chofer=False)["driver_id"] is None
+    assert [u[5] for u in updates] == ["D7", None]
+    with pytest.raises(ac.HttpError, match="no es del transportista"):
+        ac.asignar("org", "u1", "t1", "V1", "1234", driver_id="AJENO")
+
+
+def test_asignar_chofer_a_viaje_con_camion(monkeypatch, ac):
+    cam = {"id": "V1", "plate": "CL1", "carrier_id": None, "propio": True}
+    updates = _asignar(monkeypatch, ac, _viaje(vehicle_id="V1"), [cam], [{"id": "D1"}])
+    assert ac.asignar_chofer("org", "u1", "t1", "D1", "1234") == {"trip_id": "t1", "driver_id": "D1"}
+    assert updates == [["D1", "t1"]]
+    with pytest.raises(ac.HttpError, match="no es del transportista"):
+        ac.asignar_chofer("org", "u1", "t1", "OTRO", "1234")
+
+
+def test_asignar_chofer_sin_camion_no_se_puede(monkeypatch, ac):
+    updates = _asignar(monkeypatch, ac, _viaje(), [], [{"id": "D1"}])
+    with pytest.raises(ac.HttpError, match="no tiene camión"):
+        ac.asignar_chofer("org", "u1", "t1", "D1", "1234")
+    assert updates == []

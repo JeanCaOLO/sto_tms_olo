@@ -22,9 +22,13 @@ ORDER BY plan_date DESC
 _TRIPS = """
 SELECT t.id, t.plan_id, t.status, t.vehicle_id, t.driver_id, t.delivery_zone, t.sequence_order,
        t.numero_viaje, t.total_weight, t.total_volume, t.vehicle_plate, v.brand AS vehicle_label,
-       t.vehicle_capacity_weight, t.vehicle_capacity_volume, t.is_owned
+       t.vehicle_capacity_weight, t.vehicle_capacity_volume, t.is_owned,
+       d.full_name AS driver_name, COALESCE(vc.name, dc.name) AS carrier_name
 FROM tbl_plan_trips t
 LEFT JOIN tbl_vehicles v ON v.id = t.vehicle_id
+LEFT JOIN tbl_carriers vc ON vc.id = v.carrier_id
+LEFT JOIN tbl_drivers d ON d.id = t.driver_id
+LEFT JOIN tbl_carriers dc ON dc.id = d.carrier_id
 WHERE t.plan_id = ANY(%s)
 ORDER BY t.sequence_order
 """
@@ -74,6 +78,7 @@ def _trip(r: dict, stops: list[dict]) -> dict:
     return {
         "id": _val(r["id"]), "status": r["status"], "vehicle_id": _val(r["vehicle_id"]),
         "driver_id": _val(r["driver_id"]), "delivery_zone": r["delivery_zone"],
+        "driver_name": r.get("driver_name"), "carrier_name": r.get("carrier_name"),
         "sequence_order": r["sequence_order"],
         "total_weight": _val(r["total_weight"]), "total_volume": _val(r["total_volume"]),
         "vehicle_plate": r["vehicle_plate"], "vehicle_label": r["vehicle_label"] or r["vehicle_plate"],

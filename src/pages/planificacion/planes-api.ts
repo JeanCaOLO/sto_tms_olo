@@ -155,10 +155,36 @@ export async function camionesDelViaje(tripId: string): Promise<CamionAsignable[
   return body?.data?.camiones ?? [];
 }
 
-export async function asignarCamion(tripId: string, vehicleId: string, codigo: string): Promise<void> {
+/** driverId: el chofer elegido; null = sin chofer por ahora; sin pasar = uno libre automático. */
+export async function asignarCamion(tripId: string, vehicleId: string, codigo: string, driverId?: string | null): Promise<void> {
+  const datos = driverId === undefined ? { vehicle_id: vehicleId, codigo } : { vehicle_id: vehicleId, codigo, driver_id: driverId };
   const { ok, body } = await apiFetch(`/v1/planificacion/viajes/${tripId}/camion`, {
     method: 'POST',
-    body: JSON.stringify({ vehicle_id: vehicleId, codigo }),
+    body: JSON.stringify(datos),
   });
   if (!ok) throw new Error(body?.error?.message ?? 'No se pudo asignar el camión');
+}
+
+export interface ChoferAsignable {
+  id: string;
+  full_name: string;
+  code: string | null;
+  con_app: boolean;
+  viajes_del_dia: number;
+}
+
+/** Choferes que pueden ir en el camión (el del viaje, o vehicleId si se está eligiendo camión). */
+export async function choferesDelViaje(tripId: string, vehicleId?: string): Promise<ChoferAsignable[]> {
+  const q = vehicleId ? `?vehicle_id=${encodeURIComponent(vehicleId)}` : '';
+  const { ok, body } = await apiFetch(`/v1/planificacion/viajes/${tripId}/choferes${q}`);
+  if (!ok) throw new Error(body?.error?.message ?? 'No se pudieron cargar los choferes');
+  return body?.data ?? [];
+}
+
+export async function asignarChofer(tripId: string, driverId: string, codigo: string): Promise<void> {
+  const { ok, body } = await apiFetch(`/v1/planificacion/viajes/${tripId}/chofer`, {
+    method: 'POST',
+    body: JSON.stringify({ driver_id: driverId, codigo }),
+  });
+  if (!ok) throw new Error(body?.error?.message ?? 'No se pudo asignar el chofer');
 }

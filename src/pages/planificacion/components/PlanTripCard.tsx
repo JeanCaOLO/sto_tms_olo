@@ -49,7 +49,7 @@ export default function PlanTripCard({
   const [verPedidos, setVerPedidos] = useState(false);
   const [verTodasParadas, setVerTodasParadas] = useState(false);
   const [procesando, setProcesando] = useState(false);
-  const [asignando, setAsignando] = useState(false);
+  const [asignando, setAsignando] = useState<'camion' | 'chofer' | null>(null);
 
   // Click en un pin del mapa: si ese punto (coordenadas) tiene varios pedidos,
   // abre la tabla del punto (PuntoModal); si es uno solo, va directo al detalle.
@@ -132,7 +132,7 @@ export default function PlanTripCard({
                 {!editable && trip.status === 'pending' && (
                   <button
                     type="button"
-                    onClick={() => setAsignando(true)}
+                    onClick={() => setAsignando('camion')}
                     className="shrink-0 text-[11px] px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded-lg cursor-pointer inline-flex items-center gap-1"
                   >
                     <i className="ri-truck-line"></i>{t('planning.assignTruck')}
@@ -140,16 +140,34 @@ export default function PlanTripCard({
                 )}
               </div>
             ) : (
-              <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+              <p className="text-xs text-slate-500 mt-1 flex items-center gap-1 flex-wrap">
+                {/* Chofer - Transportista - Camión */}
+                {trip.driver_name && (
+                  <span className="text-slate-700 font-medium inline-flex items-center gap-0.5">
+                    <i className="ri-user-line"></i>{trip.driver_name}
+                  </span>
+                )}
+                {trip.driver_name && <span>·</span>}
+                {trip.carrier_name && <span className="truncate">{trip.carrier_name}</span>}
+                {trip.is_flota_propia && (
+                  <span className="shrink-0 text-teal-600 font-medium">({t('planning.ownFleet')})</span>
+                )}
+                {(trip.carrier_name || trip.is_flota_propia) && <span>·</span>}
                 <i className="ri-truck-line"></i>
                 <span className="truncate">{trip.vehicle_plate} · {trip.vehicle_label}</span>
-                {trip.is_flota_propia && (
-                  <span className="shrink-0 text-teal-600 font-medium">· {t('planning.ownFleet')}</span>
-                )}
                 {!trip.driver_id && (
                   <span className="shrink-0 text-amber-700 font-medium inline-flex items-center gap-0.5">
                     · <i className="ri-user-unfollow-line"></i>{t('planning.noDriver')}
                   </span>
+                )}
+                {!trip.driver_id && !editable && trip.status === 'pending' && (
+                  <button
+                    type="button"
+                    onClick={() => setAsignando('chofer')}
+                    className="shrink-0 text-[11px] px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <i className="ri-user-add-line"></i>{t('planning.assignDriver')}
+                  </button>
                 )}
               </p>
             )}
@@ -300,7 +318,12 @@ export default function PlanTripCard({
       />
       {verPedidos && <ViajePedidosModal trip={trip} onClose={() => setVerPedidos(false)} />}
       {asignando && (
-        <AsignarCamionModal trip={trip} onClose={() => setAsignando(false)} onAsignado={async () => { await onViajeActualizado?.(); }} />
+        <AsignarCamionModal
+          trip={trip}
+          soloChofer={asignando === 'chofer'}
+          onClose={() => setAsignando(null)}
+          onAsignado={async () => { await onViajeActualizado?.(); }}
+        />
       )}
       {/* El detalle de parada va DE ÚLTIMO: mismo z-index que los otros modales,
           así que debe ir después en el DOM para quedar ENCIMA (p.ej. al abrir el

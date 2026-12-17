@@ -156,8 +156,30 @@ def asignar_camion_viaje(event: dict) -> dict:
     body = json.loads(event.get("body") or "{}")
     if not body.get("vehicle_id"):
         raise HttpError(400, "Falta vehicle_id")
+    # driver_id: el chofer elegido; null = "sin chofer por ahora"; ausente = uno libre automático.
+    con_chofer = not ("driver_id" in body and body["driver_id"] is None)
     data = asignar_camion.asignar(user["org"], user["id"], path_param(event, "id"), str(body["vehicle_id"]),
-                                  str(body.get("codigo") or ""))
+                                  str(body.get("codigo") or ""), body.get("driver_id") or None, con_chofer)
+    return json_response(200, {"data": data, "error": None})
+
+
+def choferes_del_viaje(event: dict) -> dict:
+    """Choferes que pueden ir en el camión del viaje (o en ?vehicle_id= si se está eligiendo camión)."""
+    permissions.for_event(event).require("planificacion", "view")
+    data = asignar_camion.choferes(_organization(event), path_param(event, "id"),
+                                   query_params(event).get("vehicle_id") or None)
+    return json_response(200, {"data": data, "error": None})
+
+
+def asignar_chofer_viaje(event: dict) -> dict:
+    """Asigna a mano el chofer de un viaje con camión; permiso de edición y código del coordinador."""
+    permissions.for_event(event).require("planificacion", "edit")
+    user = _app_user(event)
+    body = json.loads(event.get("body") or "{}")
+    if not body.get("driver_id"):
+        raise HttpError(400, "Falta driver_id")
+    data = asignar_camion.asignar_chofer(user["org"], user["id"], path_param(event, "id"), str(body["driver_id"]),
+                                         str(body.get("codigo") or ""))
     return json_response(200, {"data": data, "error": None})
 
 
@@ -181,6 +203,8 @@ ROUTES = {
     "GET /api/v1/planificacion/alertas/sin-camion": alertas_viajes_sin_camion,
     "GET /api/v1/planificacion/viajes/{id}/camiones": camiones_del_viaje,
     "POST /api/v1/planificacion/viajes/{id}/camion": asignar_camion_viaje,
+    "GET /api/v1/planificacion/viajes/{id}/choferes": choferes_del_viaje,
+    "POST /api/v1/planificacion/viajes/{id}/chofer": asignar_chofer_viaje,
     "GET /api/v1/planificacion/osrm/{proxy+}": osrm,
 }
 
