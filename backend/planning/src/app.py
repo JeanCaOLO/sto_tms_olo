@@ -5,6 +5,7 @@ import json
 import re
 
 import alertas_sin_camion
+import buscar_viaje
 import asignar_camion
 import bandeja
 import cambio_fecha
@@ -142,6 +143,14 @@ def alertas_viajes_sin_camion(event: dict) -> dict:
     return json_response(200, {"data": data, "error": None})
 
 
+def buscar_viajes(event: dict) -> dict:
+    """Busca un viaje por nº (o el código VJ- de tracking) para ubicarlo en la matriz."""
+    caller = permissions.for_event(event)
+    caller.require("planificacion", "view")
+    data = buscar_viaje.buscar(_organization(event), query_params(event).get("q") or "", caller.country_filter)
+    return json_response(200, {"data": data, "error": None})
+
+
 def camiones_del_viaje(event: dict) -> dict:
     """Camiones libres el día del viaje, para asignarle uno a mano."""
     permissions.for_event(event).require("planificacion", "view")
@@ -204,6 +213,7 @@ ROUTES = {
     "GET /api/v1/planificacion/viajes/{id}/camiones": camiones_del_viaje,
     "POST /api/v1/planificacion/viajes/{id}/camion": asignar_camion_viaje,
     "GET /api/v1/planificacion/viajes/{id}/choferes": choferes_del_viaje,
+    "GET /api/v1/planificacion/viajes/buscar": buscar_viajes,
     "POST /api/v1/planificacion/viajes/{id}/chofer": asignar_chofer_viaje,
     "GET /api/v1/planificacion/osrm/{proxy+}": osrm,
 }
