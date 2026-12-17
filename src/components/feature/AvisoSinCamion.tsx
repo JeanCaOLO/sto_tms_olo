@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { AlertaSinCamion } from '../../hooks/use-notifications';
+import { hrefViaje, type AlertaSinCamion } from '../../hooks/use-notifications';
 
 interface Props {
   alertas: AlertaSinCamion[];
@@ -34,10 +34,13 @@ export default function AvisoSinCamion({ alertas }: Props) {
       </p>
       <ul className="mt-2 space-y-1 max-h-40 overflow-y-auto text-xs">
         {alertas.map((a) => (
-          <li key={a.trip_id} className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full shrink-0 ${a.nivel === 'rojo' ? 'bg-red-600' : 'bg-amber-500'}`}></span>
-            <span className="font-mono">{a.numero_viaje ?? a.trip_id.slice(0, 8)}</span>
-            <span className="opacity-75">· sin {a.falta === 'camion' ? 'camión' : 'chofer'} · salida {a.salida}</span>
+          <li key={a.trip_id}>
+            <button type="button" onClick={() => navigate(hrefViaje(a))}
+              className="w-full flex items-center gap-2 text-left hover:underline cursor-pointer">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${a.nivel === 'rojo' ? 'bg-red-600' : 'bg-amber-500'}`}></span>
+              <span className="font-mono">{a.numero_viaje ?? a.trip_id.slice(0, 8)}</span>
+              <span className="opacity-75">· sin {a.falta === 'camion' ? 'camión' : 'chofer'} · salida {a.salida}</span>
+            </button>
           </li>
         ))}
       </ul>

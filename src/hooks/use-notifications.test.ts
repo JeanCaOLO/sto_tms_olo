@@ -54,6 +54,7 @@ describe('useNotifications', () => {
     const v = result.current.items.find((n) => n.id === 'sincamion:t1:camion:rojo')!;
     expect(v.iconColor).toBe('red');
     expect(v.detail).toContain('20261217-0109-014');
+    expect(v.href).toBe('/oms/planificacion?fecha=2026-12-17&zona=S%2FR'); // abre el detalle del viaje
     expect(result.current.sinCamion).toHaveLength(1);
   });
 
