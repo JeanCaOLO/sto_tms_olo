@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import BuscadorViaje from './BuscadorViaje';
 import { addDays, addMonths, format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -91,7 +92,13 @@ export default function CalendarioPlanificacion() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <ControlesVista vista={vista} modo={modo} onVista={setVista} onModo={setModo} />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <BuscadorViaje
+            onIr={(fecha, zona) => {
+              setAncla(new Date(`${fecha}T00:00:00`));
+              abrir(fecha, zona);
+            }}
+          />
           <button onClick={() => navegar(-1)} className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 cursor-pointer" aria-label="Anterior">
             <i className="ri-arrow-left-s-line text-lg"></i>
           </button>

@@ -69,6 +69,8 @@ export default {
   'planning.freeThatDay': 'free that day',
   'planning.overCapacity': 'weight does not fit',
   'planning.coordinatorCode': 'Coordinator code (4 digits)',
+  'planning.searchTrip': 'Search trip (no. or VJ-…)',
+  'planning.tripNotFound': 'Trip not found',
   'planning.assignDriver': 'Assign driver',
   'planning.driver': 'Driver',
   'planning.noDriverForNow': 'No driver for now',

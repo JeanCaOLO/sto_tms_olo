@@ -188,3 +188,18 @@ export async function asignarChofer(tripId: string, driverId: string, codigo: st
   });
   if (!ok) throw new Error(body?.error?.message ?? 'No se pudo asignar el chofer');
 }
+
+export interface ViajeEncontrado {
+  trip_id: string;
+  numero_viaje: string | null;
+  delivery_zone: string | null;
+  delivery_date: string;
+  status: string;
+}
+
+/** Busca viajes por nº del TMS (o parte) o por el código VJ- de tracking/liquidación. */
+export async function buscarViajes(texto: string): Promise<ViajeEncontrado[]> {
+  const { ok, body } = await apiFetch(`/v1/planificacion/viajes/buscar?q=${encodeURIComponent(texto)}`);
+  if (!ok) throw new Error(body?.error?.message ?? 'No se pudo buscar el viaje');
+  return body?.data ?? [];
+}

@@ -69,6 +69,8 @@ export default {
   'planning.freeThatDay': 'libre ese día',
   'planning.overCapacity': 'no le cabe el peso',
   'planning.coordinatorCode': 'Código de coordinador (4 dígitos)',
+  'planning.searchTrip': 'Buscar viaje (nº o VJ-…)',
+  'planning.tripNotFound': 'No se encontró ese viaje',
   'planning.assignDriver': 'Asignar chofer',
   'planning.driver': 'Chofer',
   'planning.noDriverForNow': 'Sin chofer por ahora',
