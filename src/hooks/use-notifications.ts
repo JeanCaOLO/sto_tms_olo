@@ -9,6 +9,15 @@ export interface AppNotification {
   detail: string;
   time: string;
   read: boolean;
+  /** A dónde lleva el clic (p. ej. el detalle del viaje en Planificación). */
+  href?: string;
+}
+
+/** Link a Planificación que abre el detalle del día y la zona del viaje (CalendarioPlanificacion). */
+export function hrefViaje(a: Pick<AlertaSinCamion, 'delivery_date' | 'delivery_zone'>): string {
+  const q = new URLSearchParams({ fecha: a.delivery_date });
+  if (a.delivery_zone) q.set('zona', a.delivery_zone);
+  return `/oms/planificacion?${q}`;
 }
 
 // Alerta de vencimiento del backend (GET /api/v1/alerts/expirations). Ya viene
@@ -108,6 +117,7 @@ function sinCamionANotificacion(a: AlertaSinCamion, readIds: Set<string>): AppNo
     detail: `${a.numero_viaje ?? a.trip_id.slice(0, 8)} · ${a.pedidos} pedidos · ${salidaText(a.dias)}`,
     time: a.salida,
     read: readIds.has(id),
+    href: hrefViaje(a),
   };
 }
 

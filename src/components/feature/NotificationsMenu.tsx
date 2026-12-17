@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../hooks/use-notifications';
 import AvisoSinCamion from './AvisoSinCamion';
 
@@ -17,6 +18,7 @@ interface Props {
 
 export default function NotificationsMenu({ open, onToggle, buttonRef }: Props) {
   const { items, unreadCount, markAllRead, markRead, sinCamion } = useNotifications();
+  const navigate = useNavigate();
 
   return (
     <>
@@ -57,7 +59,13 @@ export default function NotificationsMenu({ open, onToggle, buttonRef }: Props) 
                 <button
                   key={n.id}
                   type="button"
-                  onClick={() => markRead(n.id)}
+                  onClick={() => {
+                    markRead(n.id);
+                    if (n.href) {
+                      onToggle(); // cierra el menú
+                      navigate(n.href);
+                    }
+                  }}
                   className={`w-full text-left px-4 py-3 hover:bg-slate-50 cursor-pointer border-b border-slate-100 last:border-0 ${n.read ? 'opacity-60' : ''}`}
                 >
                   <div className="flex items-start gap-3">
