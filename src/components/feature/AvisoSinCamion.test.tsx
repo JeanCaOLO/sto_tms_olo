@@ -6,7 +6,7 @@ import AvisoSinCamion from './AvisoSinCamion';
 import type { AlertaSinCamion } from '../../hooks/use-notifications';
 
 const alerta = (nivel: 'rojo' | 'amarillo', id = 't1'): AlertaSinCamion => ({
-  trip_id: id, numero_viaje: `20261217-0109-${id}`, delivery_zone: '01', delivery_date: '2026-12-18',
+  trip_id: id, numero_viaje: `20261217-0109-${id}`, delivery_zone: '01', delivery_date: '2026-12-18', falta: 'camion',
   salida: '2026-12-17', dias: nivel === 'rojo' ? 0 : 1, pedidos: 3, nivel,
 });
 const pintar = (a: AlertaSinCamion[]) => render(<MemoryRouter><AvisoSinCamion alertas={a} /></MemoryRouter>);
@@ -23,7 +23,7 @@ describe('AvisoSinCamion', () => {
     pintar([alerta('amarillo', 'a'), alerta('rojo', 'b')]);
     const aviso = screen.getByRole('alertdialog');
     expect(aviso.className).toContain('bg-red-50');
-    expect(screen.getByText('2 viajes sin camión')).toBeTruthy();
+    expect(screen.getByText('2 viajes por asignar')).toBeTruthy();
     fireEvent.click(screen.getByText('Entendido'));
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
