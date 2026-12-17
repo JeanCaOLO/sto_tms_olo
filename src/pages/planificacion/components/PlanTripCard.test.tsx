@@ -45,6 +45,13 @@ describe('PlanTripCard', () => {
     expect(screen.queryByText(/sin chofer/)).toBeNull();
   });
 
+  it('muestra chofer, transportista y camión en ese orden', () => {
+    const { container } = pintar({ ...viaje('01', 'CL1'), driver_id: 'd1', driver_name: 'Ana Pérez', carrier_name: 'Trans X', is_flota_propia: false });
+    const texto = container.textContent ?? '';
+    expect(texto.indexOf('Ana Pérez')).toBeLessThan(texto.indexOf('Trans X'));
+    expect(texto.indexOf('Trans X')).toBeLessThan(texto.indexOf('CL1'));
+  });
+
   it('con camión y sin chofer ofrece "Asignar chofer"; con chofer o sin camión no', () => {
     pintar(viaje('01', 'CL1'));
     expect(screen.getByRole('button', { name: /Asignar chofer/ })).toBeTruthy();

@@ -140,12 +140,21 @@ export default function PlanTripCard({
                 )}
               </div>
             ) : (
-              <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+              <p className="text-xs text-slate-500 mt-1 flex items-center gap-1 flex-wrap">
+                {/* Chofer - Transportista - Camión */}
+                {trip.driver_name && (
+                  <span className="text-slate-700 font-medium inline-flex items-center gap-0.5">
+                    <i className="ri-user-line"></i>{trip.driver_name}
+                  </span>
+                )}
+                {trip.driver_name && <span>·</span>}
+                {trip.carrier_name && <span className="truncate">{trip.carrier_name}</span>}
+                {trip.is_flota_propia && (
+                  <span className="shrink-0 text-teal-600 font-medium">({t('planning.ownFleet')})</span>
+                )}
+                {(trip.carrier_name || trip.is_flota_propia) && <span>·</span>}
                 <i className="ri-truck-line"></i>
                 <span className="truncate">{trip.vehicle_plate} · {trip.vehicle_label}</span>
-                {trip.is_flota_propia && (
-                  <span className="shrink-0 text-teal-600 font-medium">· {t('planning.ownFleet')}</span>
-                )}
                 {!trip.driver_id && (
                   <span className="shrink-0 text-amber-700 font-medium inline-flex items-center gap-0.5">
                     · <i className="ri-user-unfollow-line"></i>{t('planning.noDriver')}
