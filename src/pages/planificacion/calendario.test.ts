@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diasMes, diasSemana, isoDe, numeroDeViaje, totalesDelDia, viajesDeCelda, zonasPresentes } from './calendario';
+import { BADGE_RECURSOS, diasMes, estadoRecursos, diasSemana, isoDe, numeroDeViaje, totalesDelDia, viajesDeCelda, zonasPresentes } from './calendario';
 import type { PlanTrip, RoutePlan } from './planes-types';
 
 function trip(id: string, zona: string, seq: number): PlanTrip {
@@ -66,5 +66,17 @@ describe('totalesDelDia', () => {
     const planes = [plan('2026-12-17', [conCamion, sinCamion, retira]), plan('2026-12-18', [trip('d', '01', 1)])];
     expect(totalesDelDia(planes, '2026-12-17')).toEqual({ viajes: 3, pedidos: 4, sinCamion: 1 });
     expect(totalesDelDia(planes, '2026-12-19')).toEqual({ viajes: 0, pedidos: 0, sinCamion: 0 });
+  });
+});
+
+describe('estadoRecursos', () => {
+  const v = (zona: string, placa: string | null, chofer: string | null) =>
+    ({ delivery_zone: zona, vehicle_plate: placa, driver_id: chofer }) as unknown as PlanTrip;
+  it('rojo sin camión, amarillo con camión y sin chofer, ok con ambos o cliente retira', () => {
+    expect(estadoRecursos(v('01', null, null))).toBe('sinCamion');
+    expect(estadoRecursos(v('01', 'CL1', null))).toBe('sinChofer');
+    expect(estadoRecursos(v('01', 'CL1', 'd1'))).toBe('ok');
+    expect(estadoRecursos(v('RETIRA', null, null))).toBe('ok');
+    expect(BADGE_RECURSOS.sinChofer.clase).toContain('amber');
   });
 });
