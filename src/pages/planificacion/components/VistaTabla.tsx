@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useZonasNombre } from '../use-zonas-nombre';
-import { hayPendientesCarca, isoDe, viajesDeCelda, zonasPresentes } from '../calendario';
+import { BADGE_RECURSOS, estadoRecursos, hayPendientesCarca, isoDe, viajesDeCelda, zonasPresentes } from '../calendario';
 import type { RoutePlan } from '../planes-types';
 import TotalesDia from './TotalesDia';
 
@@ -46,7 +46,9 @@ export default function VistaTabla({ planes, dias, onAbrirCelda }: Props) {
                 const viajes = viajesDeCelda(planes, fechaISO, zona);
                 const n = viajes.length;
                 const sinCarca = hayPendientesCarca(viajes);
-                const sinCamion = zona !== 'RETIRA' && viajes.some((v) => !v.vehicle_plate);
+                // El peor caso de la zona manda el color: sin camión (rojo) > sin chofer (amarillo).
+                const estados = viajes.map(estadoRecursos);
+                const estado = estados.includes('sinCamion') ? 'sinCamion' : estados.includes('sinChofer') ? 'sinChofer' : 'ok';
                 return (
                   <li key={zona}>
                     <button
@@ -66,10 +68,10 @@ export default function VistaTabla({ planes, dias, onAbrirCelda }: Props) {
                       </span>
                       <span className="flex items-center gap-2">
                         <span
-                          title={sinCamion ? t('planning.noTruckAssigned') : undefined}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-white text-xs font-semibold ${sinCamion ? 'bg-red-600' : 'bg-teal-600'}`}
+                          title={estado === 'sinCamion' ? t('planning.noTruckAssigned') : estado === 'sinChofer' ? t('planning.noDriver') : undefined}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-white text-xs font-semibold ${BADGE_RECURSOS[estado].clase}`}
                         >
-                          <i className={`${sinCamion ? 'ri-alert-line' : 'ri-truck-line'} text-[11px]`}></i>
+                          <i className={`${BADGE_RECURSOS[estado].icono} text-[11px]`}></i>
                           {n} {n === 1 ? t('planning.tripWord') : t('planning.tripsWord')}
                         </span>
                         <i className="ri-arrow-right-s-line text-slate-400"></i>

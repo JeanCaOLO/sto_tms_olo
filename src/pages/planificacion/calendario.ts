@@ -102,3 +102,20 @@ export function totalesDelDia(planes: RoutePlan[], fechaISO: string): { viajes: 
   const sinCamion = viajes.filter((t) => t.delivery_zone !== 'RETIRA' && !t.vehicle_plate).length;
   return { viajes: viajes.length, pedidos: pedidos.size, sinCamion };
 }
+
+// Qué le falta a un viaje para salir (reunión 2026-12-17): rojo sin camión, amarillo con camión
+// y sin chofer (no le aparece a nadie en la app). Cliente retira no lleva ni camión ni chofer.
+export type EstadoRecursos = 'ok' | 'sinCamion' | 'sinChofer';
+
+export function estadoRecursos(t: PlanTrip): EstadoRecursos {
+  if (t.delivery_zone === 'RETIRA') return 'ok';
+  if (!t.vehicle_plate) return 'sinCamion';
+  return t.driver_id ? 'ok' : 'sinChofer';
+}
+
+// Clases e ícono del badge de viaje según lo que le falta (vistas Semana y Tabla).
+export const BADGE_RECURSOS: Record<EstadoRecursos, { clase: string; icono: string }> = {
+  ok: { clase: 'bg-teal-600 hover:bg-teal-700', icono: 'ri-truck-line' },
+  sinCamion: { clase: 'bg-red-600 hover:bg-red-700', icono: 'ri-alert-line' },
+  sinChofer: { clase: 'bg-amber-500 hover:bg-amber-600', icono: 'ri-user-unfollow-line' },
+};

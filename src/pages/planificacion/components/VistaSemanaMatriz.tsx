@@ -2,7 +2,7 @@ import { format, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useZonasNombre } from '../use-zonas-nombre';
-import { isoDe, viajesDeCelda, zonasPresentes } from '../calendario';
+import { BADGE_RECURSOS, estadoRecursos, isoDe, viajesDeCelda, zonasPresentes } from '../calendario';
 import type { RoutePlan } from '../planes-types';
 import TotalesDia from './TotalesDia';
 
@@ -74,10 +74,10 @@ export default function VistaSemanaMatriz({ planes, dias, numeros, onAbrirCelda 
                           key={trip.id}
                           type="button"
                           onClick={() => onAbrirCelda(fechaISO, zona)}
-                          title={`${trip.vehicle_plate ?? t('planning.noTruckAssigned')} · ${trip.stops.length} ${t('planning.stopsWord')}`}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-white text-xs font-semibold cursor-pointer ${trip.vehicle_plate ? 'bg-teal-600 hover:bg-teal-700' : 'bg-red-600 hover:bg-red-700'}`}
+                          title={`${trip.vehicle_plate ?? t('planning.noTruckAssigned')}${estadoRecursos(trip) === 'sinChofer' ? ` · ${t('planning.noDriver')}` : ''} · ${trip.stops.length} ${t('planning.stopsWord')}`}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-white text-xs font-semibold cursor-pointer ${BADGE_RECURSOS[estadoRecursos(trip)].clase}`}
                         >
-                          <i className={`${trip.vehicle_plate ? 'ri-truck-line' : 'ri-alert-line'} text-[11px]`}></i>V{numeros.get(trip.id)}
+                          <i className={`${BADGE_RECURSOS[estadoRecursos(trip)].icono} text-[11px]`}></i>V{numeros.get(trip.id)}
                         </button>
                       ))}
                     </div>
