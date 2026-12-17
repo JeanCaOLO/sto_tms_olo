@@ -9,7 +9,7 @@ import NotificationsMenu from './feature/NotificationsMenu';
 
 const state = vi.hoisted(() => ({ unread: 0 }));
 vi.mock('../hooks/use-notifications', () => ({
-  useNotifications: () => ({ items: [], unreadCount: state.unread, markAllRead: vi.fn(), markRead: vi.fn() }),
+  useNotifications: () => ({ items: [], unreadCount: state.unread, markAllRead: vi.fn(), markRead: vi.fn(), sinCamion: [] }),
 }));
 
 afterEach(cleanup);
@@ -19,10 +19,10 @@ describe('campana de notificaciones', () => {
 
   it('se llama "Notificaciones" y con avisos nuevos dice cuántos', () => {
     state.unread = 0;
-    const { rerender } = render(<NotificationsMenu open={false} onToggle={vi.fn()} buttonRef={ref} />);
+    const { rerender } = render(<MemoryRouter><NotificationsMenu open={false} onToggle={vi.fn()} buttonRef={ref} /></MemoryRouter>);
     expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeTruthy();
     state.unread = 3;
-    rerender(<NotificationsMenu open={false} onToggle={vi.fn()} buttonRef={ref} />);
+    rerender(<MemoryRouter><NotificationsMenu open={false} onToggle={vi.fn()} buttonRef={ref} /></MemoryRouter>);
     expect(screen.getByRole('button', { name: 'Notificaciones (3 sin leer)' })).toBeTruthy();
   });
 });

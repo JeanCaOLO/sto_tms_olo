@@ -4,6 +4,8 @@ replan, cambio de fecha de entrega y puente a OSRM. Rutas en ROUTES."""
 import json
 import re
 
+import alertas_sin_camion
+import asignar_camion
 import bandeja
 import cambio_fecha
 import comparacion_motores
@@ -40,6 +42,11 @@ def _warehouse(event: dict) -> str | None:
     return (event.get("headers") or {}).get("x-warehouse-id") or None
 
 
+def _country(event: dict) -> str | None:
+    """País del selector del headbar: filtra cuando se eligió país pero no almacén."""
+    return (event.get("headers") or {}).get("x-country-id") or None
+
+
 def _customer(event: dict) -> str | None:
     return (event.get("headers") or {}).get("x-customer-id") or None
 
@@ -47,7 +54,7 @@ def _customer(event: dict) -> str | None:
 def list_bandeja(event: dict) -> dict:
     """Pedidos en Bandeja: DISP/DISP de eFlow (delivery) + devoluciones abiertas (pickup)."""
     permissions.for_event(event).require("planificacion", "view")
-    rows = bandeja.listar(_organization(event), _warehouse(event), _customer(event))
+    rows = bandeja.listar(_organization(event), _warehouse(event), _customer(event), _country(event))
     return json_response(200, {"data": rows, "error": None})
 
 
@@ -65,7 +72,7 @@ def cambiar_fecha_entrega(event: dict) -> dict:
 
 def list_planes(event: dict) -> dict:
     permissions.for_event(event).require("planificacion", "view")
-    data = plans_read.listar(_organization(event), _warehouse(event), _customer(event))
+    data = plans_read.listar(_organization(event), _warehouse(event), _customer(event), _country(event))
     return json_response(200, {"data": data, "error": None})
 
 
@@ -127,6 +134,33 @@ def replan_todo(event: dict) -> dict:
     return json_response(200, {"data": res, "error": None})
 
 
+def alertas_viajes_sin_camion(event: dict) -> dict:
+    """Viajes sin camión que salen pronto (amarillo) o hoy (rojo), de los países del usuario."""
+    caller = permissions.for_event(event)
+    caller.require("planificacion", "view")
+    data = alertas_sin_camion.listar(_organization(event), caller.country_filter)
+    return json_response(200, {"data": data, "error": None})
+
+
+def camiones_del_viaje(event: dict) -> dict:
+    """Camiones libres el día del viaje, para asignarle uno a mano."""
+    permissions.for_event(event).require("planificacion", "view")
+    data = asignar_camion.disponibles(_organization(event), path_param(event, "id"))
+    return json_response(200, {"data": data, "error": None})
+
+
+def asignar_camion_viaje(event: dict) -> dict:
+    """Asigna a mano un camión a un viaje; exige permiso de edición y el código del coordinador."""
+    permissions.for_event(event).require("planificacion", "edit")
+    user = _app_user(event)
+    body = json.loads(event.get("body") or "{}")
+    if not body.get("vehicle_id"):
+        raise HttpError(400, "Falta vehicle_id")
+    data = asignar_camion.asignar(user["org"], user["id"], path_param(event, "id"), str(body["vehicle_id"]),
+                                  str(body.get("codigo") or ""))
+    return json_response(200, {"data": data, "error": None})
+
+
 def osrm(event: dict) -> dict:
     """Puente al OSRM propio para el mapa del frontend (osrm_proxy). Cualquier usuario con
     sesión: lo usan Planificación y Tracking. Devuelve el JSON de OSRM tal cual."""
@@ -144,6 +178,9 @@ ROUTES = {
     "GET /api/v1/planificacion/planes/{id}": get_plan,
     "POST /api/v1/planificacion/planes": build_plan,
     "POST /api/v1/planificacion/planes/replanificar": replan_todo,
+    "GET /api/v1/planificacion/alertas/sin-camion": alertas_viajes_sin_camion,
+    "GET /api/v1/planificacion/viajes/{id}/camiones": camiones_del_viaje,
+    "POST /api/v1/planificacion/viajes/{id}/camion": asignar_camion_viaje,
     "GET /api/v1/planificacion/osrm/{proxy+}": osrm,
 }
 

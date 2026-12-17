@@ -6,6 +6,7 @@ import ParadaModal from './ParadaModal';
 import PuntoModal from './PuntoModal';
 import StopBadges from './StopBadges';
 import ViajePedidosModal from './ViajePedidosModal';
+import AsignarCamionModal from './AsignarCamionModal';
 import { coloresPorPunto } from '../colores-parada';
 import { cancelarViaje, completarViaje, reabrirViaje } from '../planes-api';
 import type { PlanStop, PlanTrip, TripStatus } from '../planes-types';
@@ -48,6 +49,7 @@ export default function PlanTripCard({
   const [verPedidos, setVerPedidos] = useState(false);
   const [verTodasParadas, setVerTodasParadas] = useState(false);
   const [procesando, setProcesando] = useState(false);
+  const [asignando, setAsignando] = useState(false);
 
   // Click en un pin del mapa: si ese punto (coordenadas) tiene varios pedidos,
   // abre la tabla del punto (PuntoModal); si es uno solo, va directo al detalle.
@@ -122,10 +124,21 @@ export default function PlanTripCard({
                 <span className="truncate">{t('planning.clientePickupNoTruck')}</span>
               </p>
             ) : sinCamion ? (
-              <p className="text-xs text-red-700 mt-1 flex items-center gap-1 font-medium">
-                <i className="ri-alert-line"></i>
-                <span className="truncate">{t('planning.noTruckAssigned')}</span>
-              </p>
+              <div className="mt-1 flex items-center gap-2">
+                <p className="text-xs text-red-700 flex items-center gap-1 font-medium min-w-0">
+                  <i className="ri-alert-line"></i>
+                  <span className="truncate">{t('planning.noTruckAssigned')}</span>
+                </p>
+                {!editable && trip.status === 'pending' && (
+                  <button
+                    type="button"
+                    onClick={() => setAsignando(true)}
+                    className="shrink-0 text-[11px] px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded-lg cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <i className="ri-truck-line"></i>{t('planning.assignTruck')}
+                  </button>
+                )}
+              </div>
             ) : (
               <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
                 <i className="ri-truck-line"></i>
@@ -281,6 +294,9 @@ export default function PlanTripCard({
         onClose={() => setPuntoSel(null)}
       />
       {verPedidos && <ViajePedidosModal trip={trip} onClose={() => setVerPedidos(false)} />}
+      {asignando && (
+        <AsignarCamionModal trip={trip} onClose={() => setAsignando(false)} onAsignado={async () => { await onViajeActualizado?.(); }} />
+      )}
       {/* El detalle de parada va DE ÚLTIMO: mismo z-index que los otros modales,
           así que debe ir después en el DOM para quedar ENCIMA (p.ej. al abrir el
           detalle desde la tabla del punto). */}

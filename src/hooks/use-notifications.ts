@@ -26,6 +26,21 @@ interface ExpirationAlert {
   status: 'expired' | 'due_soon';
 }
 
+// Viaje sin camión que sale pronto (GET /api/v1/planificacion/alertas/sin-camion, reunión
+// 2026-12-17): amarillo antes del día de salida, rojo el día de salida o si ya pasó.
+export interface AlertaSinCamion {
+  trip_id: string;
+  numero_viaje: string | null;
+  delivery_zone: string | null;
+  delivery_date: string;
+  salida: string;
+  dias: number;
+  pedidos: number;
+  nivel: 'amarillo' | 'rojo';
+}
+
+const POLL_SIN_CAMION_MS = 5 * 60 * 1000;
+
 const READ_KEY = 'sto_notif_read';
 
 function loadReadIds(): Set<string> {
@@ -75,8 +90,29 @@ function toNotification(a: ExpirationAlert, read: boolean): AppNotification {
   };
 }
 
+function salidaText(dias: number): string {
+  if (dias < 0) return `debió salir hace ${-dias} día${dias === -1 ? '' : 's'}`;
+  if (dias === 0) return 'sale hoy';
+  return `sale en ${dias} día${dias === 1 ? '' : 's'}`;
+}
+
+/** Mapea un viaje sin camión a la notificación de la campana; el id cambia al pasar a rojo. */
+function sinCamionANotificacion(a: AlertaSinCamion, readIds: Set<string>): AppNotification {
+  const id = `sincamion:${a.trip_id}:${a.nivel}`;
+  return {
+    id,
+    icon: 'ri-truck-line',
+    iconColor: a.nivel === 'rojo' ? 'red' : 'amber',
+    title: 'Viaje sin camión',
+    detail: `${a.numero_viaje ?? a.trip_id.slice(0, 8)} · ${a.pedidos} pedidos · ${salidaText(a.dias)}`,
+    time: a.salida,
+    read: readIds.has(id),
+  };
+}
+
 export function useNotifications() {
   const [alerts, setAlerts] = useState<ExpirationAlert[]>([]);
+  const [sinCamion, setSinCamion] = useState<AlertaSinCamion[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(() => loadReadIds());
 
   useEffect(() => {
@@ -89,9 +125,27 @@ export function useNotifications() {
     return () => { alive = false; };
   }, []);
 
+  // Viajes sin camión: se repite cada 5 min porque es algo del día que hay que resolver ya.
+  // Sin permiso de Planificación el endpoint responde 403 y la lista queda vacía.
+  useEffect(() => {
+    let alive = true;
+    const cargar = () =>
+      apiFetch('/v1/planificacion/alertas/sin-camion')
+        .then(({ ok, body }) => {
+          if (alive && ok && Array.isArray(body?.data)) setSinCamion(body.data as AlertaSinCamion[]);
+        })
+        .catch(() => { /* idem: la campana no rompe el header */ });
+    cargar();
+    const id = setInterval(cargar, POLL_SIN_CAMION_MS);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+
   const items = useMemo(
-    () => alerts.map((a) => toNotification(a, readIds.has(`exp:${a.type}:${a.entity_id}:${a.expiry_date}`))),
-    [alerts, readIds],
+    () => [
+      ...sinCamion.map((a) => sinCamionANotificacion(a, readIds)),
+      ...alerts.map((a) => toNotification(a, readIds.has(`exp:${a.type}:${a.entity_id}:${a.expiry_date}`))),
+    ],
+    [alerts, sinCamion, readIds],
   );
 
   const unreadCount = useMemo(() => items.filter((n) => !n.read).length, [items]);
@@ -111,5 +165,5 @@ export function useNotifications() {
     persist(next);
   }, [persist]);
 
-  return { items, unreadCount, markAllRead, markRead };
+  return { items, unreadCount, markAllRead, markRead, sinCamion };
 }

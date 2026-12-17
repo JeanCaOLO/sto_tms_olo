@@ -15,6 +15,7 @@ SELECT id, country_id, warehouse_id, plan_date, status, notes, created_at, updat
 FROM tbl_route_plans
 WHERE organization_id = %s AND (%s::uuid IS NULL OR warehouse_id = %s::uuid)
   AND (%s::uuid IS NULL OR customer_id = %s::uuid)
+  AND (%s::uuid IS NULL OR country_id = %s::uuid)
 ORDER BY plan_date DESC
 """
 
@@ -28,13 +29,17 @@ WHERE t.plan_id = ANY(%s)
 ORDER BY t.sequence_order
 """
 
+# Nombre del cliente: el VIGENTE del catálogo de clientes del TMS (tbl_final_customers, por el
+# código de cliente de eFlow), no la copia de la parada al planificar; así, cuando corrijan el
+# maestro, el viaje muestra el nombre corregido (reunión 2026-12-17). La copia queda de respaldo.
 _STOPS = """
-SELECT s.id, s.trip_id, s.order_id, s.stop_order, s.order_number, s.customer_name,
+SELECT s.id, s.trip_id, s.order_id, s.stop_order, s.order_number, COALESCE(fc.name, s.customer_name) AS customer_name,
        s.delivery_city, s.delivery_zone, s.latitude, s.longitude, s.weight, s.volume,
        s.es_cliente_retira, s.stop_type, s.return_id, r.reason AS return_reason,
        o.delivery_address, o.priority, o.eflow_id_compania, COALESCE(r.notes, o.observaciones) AS observaciones
 FROM tbl_plan_stops s
 LEFT JOIN tbl_orders o ON o.id = s.order_id
+LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id
 LEFT JOIN tbl_returns r ON r.id = s.return_id
 WHERE s.trip_id = ANY(%s)
 ORDER BY s.stop_order
@@ -103,8 +108,8 @@ def _ensamblar(planes: list[dict]) -> list[dict]:
     return [_plan(p, trips_por_plan.get(p["id"], [])) for p in planes]
 
 
-def listar(org: str, warehouse: str | None, customer: str | None = None) -> list[dict]:
-    return _ensamblar(pg.query(_PLANS, [org, warehouse, warehouse, customer, customer]))
+def listar(org: str, warehouse: str | None, customer: str | None = None, country: str | None = None) -> list[dict]:
+    return _ensamblar(pg.query(_PLANS, [org, warehouse, warehouse, customer, customer, country, country]))
 
 
 def obtener(org: str, plan_id: str) -> dict | None:

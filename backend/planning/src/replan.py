@@ -91,7 +91,8 @@ def replanificar_programado() -> dict:
     cola sobre lo ya ingestado. La ingesta de eFlow va aparte (ingestar_programado)."""
     almacenes = pg.query(_ALMACENES, [os.environ.get("REPLAN_APP_USER_ID") or None])
     res = {a["wh"]: replanificar_todo(a["org"], a["country"], a["wh"], a["autor"]) for a in almacenes}
-    logging.getLogger().info("replan programado: %s", res)
+    choferes = plan_builder.completar_choferes()  # también los viajes ya liberados que el replan no toca
+    logging.getLogger().info("replan programado: %s; choferes asignados: %s", res, choferes)
     bitacora.registrar_corrida("planif_replan_programado", "Replan programado", None, None,
                                [d for r in res.values() for d in r["planificados"]],
                                [d for r in res.values() for d in r["bloqueados"]], "system")
