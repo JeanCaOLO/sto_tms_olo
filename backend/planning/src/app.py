@@ -4,6 +4,7 @@ replan, cambio de fecha de entrega y puente a OSRM. Rutas en ROUTES."""
 import json
 import re
 
+import asignar_camion
 import bandeja
 import cambio_fecha
 import comparacion_motores
@@ -127,6 +128,25 @@ def replan_todo(event: dict) -> dict:
     return json_response(200, {"data": res, "error": None})
 
 
+def camiones_del_viaje(event: dict) -> dict:
+    """Camiones libres el día del viaje, para asignarle uno a mano."""
+    permissions.for_event(event).require("planificacion", "view")
+    data = asignar_camion.disponibles(_organization(event), path_param(event, "id"))
+    return json_response(200, {"data": data, "error": None})
+
+
+def asignar_camion_viaje(event: dict) -> dict:
+    """Asigna a mano un camión a un viaje; exige permiso de edición y el código del coordinador."""
+    permissions.for_event(event).require("planificacion", "edit")
+    user = _app_user(event)
+    body = json.loads(event.get("body") or "{}")
+    if not body.get("vehicle_id"):
+        raise HttpError(400, "Falta vehicle_id")
+    data = asignar_camion.asignar(user["org"], user["id"], path_param(event, "id"), str(body["vehicle_id"]),
+                                  str(body.get("codigo") or ""))
+    return json_response(200, {"data": data, "error": None})
+
+
 def osrm(event: dict) -> dict:
     """Puente al OSRM propio para el mapa del frontend (osrm_proxy). Cualquier usuario con
     sesión: lo usan Planificación y Tracking. Devuelve el JSON de OSRM tal cual."""
@@ -144,6 +164,8 @@ ROUTES = {
     "GET /api/v1/planificacion/planes/{id}": get_plan,
     "POST /api/v1/planificacion/planes": build_plan,
     "POST /api/v1/planificacion/planes/replanificar": replan_todo,
+    "GET /api/v1/planificacion/viajes/{id}/camiones": camiones_del_viaje,
+    "POST /api/v1/planificacion/viajes/{id}/camion": asignar_camion_viaje,
     "GET /api/v1/planificacion/osrm/{proxy+}": osrm,
 }
 

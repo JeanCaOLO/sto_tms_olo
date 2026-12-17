@@ -26,6 +26,17 @@ describe('PlanTripCard', () => {
     expect(screen.queryByText('Cliente retira en almacén')).toBeNull();
   });
 
+  it('el viaje sin camión ofrece "Asignar camión"; con camión o retira no', () => {
+    pintar(viaje('S/R', null));
+    expect(screen.getByRole('button', { name: /Asignar camión/ })).toBeTruthy();
+    cleanup();
+    pintar(viaje('01', 'CL1'));
+    expect(screen.queryByRole('button', { name: /Asignar camión/ })).toBeNull();
+    cleanup();
+    pintar(viaje('RETIRA', null));
+    expect(screen.queryByRole('button', { name: /Asignar camión/ })).toBeNull();
+  });
+
   it('cliente retira sigue saliendo como retiro, sin el aviso', () => {
     pintar(viaje('RETIRA', null));
     expect(screen.getByText('Cliente retira en almacén')).toBeTruthy();

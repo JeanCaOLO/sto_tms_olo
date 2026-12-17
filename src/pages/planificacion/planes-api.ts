@@ -135,3 +135,30 @@ async function transicionarViaje(tripId: string, accion: 'completar' | 'cancelar
 export const completarViaje = (tripId: string) => transicionarViaje(tripId, 'completar');
 export const cancelarViaje = (tripId: string) => transicionarViaje(tripId, 'cancelar');
 export const reabrirViaje = (tripId: string) => transicionarViaje(tripId, 'reabrir');
+
+// Asignación manual de camión (reunión 2026-12-17): camiones del país con sus viajes de ese día,
+// y la asignación con el código de 4 dígitos del coordinador.
+export interface CamionAsignable {
+  id: string;
+  plate: string;
+  cw: number;
+  cv: number;
+  propio: boolean;
+  transportista: string | null;
+  vehicle_type: string | null;
+  viajes_del_dia: number;
+}
+
+export async function camionesDelViaje(tripId: string): Promise<CamionAsignable[]> {
+  const { ok, body } = await apiFetch(`/v1/planificacion/viajes/${tripId}/camiones`);
+  if (!ok) throw new Error(body?.error?.message ?? 'No se pudieron cargar los camiones');
+  return body?.data?.camiones ?? [];
+}
+
+export async function asignarCamion(tripId: string, vehicleId: string, codigo: string): Promise<void> {
+  const { ok, body } = await apiFetch(`/v1/planificacion/viajes/${tripId}/camion`, {
+    method: 'POST',
+    body: JSON.stringify({ vehicle_id: vehicleId, codigo }),
+  });
+  if (!ok) throw new Error(body?.error?.message ?? 'No se pudo asignar el camión');
+}
