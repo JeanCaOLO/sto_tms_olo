@@ -15,6 +15,7 @@ SELECT id, country_id, warehouse_id, plan_date, status, notes, created_at, updat
 FROM tbl_route_plans
 WHERE organization_id = %s AND (%s::uuid IS NULL OR warehouse_id = %s::uuid)
   AND (%s::uuid IS NULL OR customer_id = %s::uuid)
+  AND (%s::uuid IS NULL OR country_id = %s::uuid)
 ORDER BY plan_date DESC
 """
 
@@ -103,8 +104,8 @@ def _ensamblar(planes: list[dict]) -> list[dict]:
     return [_plan(p, trips_por_plan.get(p["id"], [])) for p in planes]
 
 
-def listar(org: str, warehouse: str | None, customer: str | None = None) -> list[dict]:
-    return _ensamblar(pg.query(_PLANS, [org, warehouse, warehouse, customer, customer]))
+def listar(org: str, warehouse: str | None, customer: str | None = None, country: str | None = None) -> list[dict]:
+    return _ensamblar(pg.query(_PLANS, [org, warehouse, warehouse, customer, customer, country, country]))
 
 
 def obtener(org: str, plan_id: str) -> dict | None:

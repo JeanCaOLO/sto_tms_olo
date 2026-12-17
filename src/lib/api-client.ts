@@ -59,7 +59,9 @@ function operationalHeaders(headers: Headers) {
   try {
     const raw = localStorage.getItem("tms_operational_context");
     if (!raw) return;
-    const ctx = JSON.parse(raw) as { warehouseId?: string | null; customerId?: string | null };
+    const ctx = JSON.parse(raw) as { countryId?: string | null; warehouseId?: string | null; customerId?: string | null };
+    // País aparte del almacén: con "todos los almacenes" el filtro de país también debe aplicar.
+    if (ctx.countryId) headers.set("x-country-id", ctx.countryId);
     if (ctx.warehouseId) headers.set("x-warehouse-id", ctx.warehouseId);
     if (ctx.customerId) headers.set("x-customer-id", ctx.customerId);
   } catch {

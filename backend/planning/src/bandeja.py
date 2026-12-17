@@ -47,8 +47,11 @@ WHERE r.organization_id = %s AND COALESCE(r.status, 'pending') IN ('pending', 'a
   AND NOT EXISTS (SELECT 1 FROM tbl_return_collection_results cr WHERE cr.return_id = r.id){scope}"""
 
 
-def listar(org: str, warehouse: str | None, customer: str | None) -> list[dict]:
+def listar(org: str, warehouse: str | None, customer: str | None, country: str | None = None) -> list[dict]:
     scope, extra = "", []
+    if country:  # país del headbar (con "todos los almacenes" también filtra)
+        scope += " AND o.warehouse_id IN (SELECT w.id FROM tbl_warehouses w WHERE w.country_id = %s)"
+        extra.append(country)
     if warehouse:
         scope += " AND o.warehouse_id = %s"
         extra.append(warehouse)

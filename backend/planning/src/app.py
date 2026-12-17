@@ -42,6 +42,11 @@ def _warehouse(event: dict) -> str | None:
     return (event.get("headers") or {}).get("x-warehouse-id") or None
 
 
+def _country(event: dict) -> str | None:
+    """País del selector del headbar: filtra cuando se eligió país pero no almacén."""
+    return (event.get("headers") or {}).get("x-country-id") or None
+
+
 def _customer(event: dict) -> str | None:
     return (event.get("headers") or {}).get("x-customer-id") or None
 
@@ -49,7 +54,7 @@ def _customer(event: dict) -> str | None:
 def list_bandeja(event: dict) -> dict:
     """Pedidos en Bandeja: DISP/DISP de eFlow (delivery) + devoluciones abiertas (pickup)."""
     permissions.for_event(event).require("planificacion", "view")
-    rows = bandeja.listar(_organization(event), _warehouse(event), _customer(event))
+    rows = bandeja.listar(_organization(event), _warehouse(event), _customer(event), _country(event))
     return json_response(200, {"data": rows, "error": None})
 
 
@@ -67,7 +72,7 @@ def cambiar_fecha_entrega(event: dict) -> dict:
 
 def list_planes(event: dict) -> dict:
     permissions.for_event(event).require("planificacion", "view")
-    data = plans_read.listar(_organization(event), _warehouse(event), _customer(event))
+    data = plans_read.listar(_organization(event), _warehouse(event), _customer(event), _country(event))
     return json_response(200, {"data": data, "error": None})
 
 
