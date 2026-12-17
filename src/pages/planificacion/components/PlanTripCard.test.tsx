@@ -45,6 +45,17 @@ describe('PlanTripCard', () => {
     expect(screen.queryByText(/sin chofer/)).toBeNull();
   });
 
+  it('con camión y sin chofer ofrece "Asignar chofer"; con chofer o sin camión no', () => {
+    pintar(viaje('01', 'CL1'));
+    expect(screen.getByRole('button', { name: /Asignar chofer/ })).toBeTruthy();
+    cleanup();
+    pintar({ ...viaje('01', 'CL1'), driver_id: 'd1' });
+    expect(screen.queryByRole('button', { name: /Asignar chofer/ })).toBeNull();
+    cleanup();
+    pintar(viaje('S/R', null));
+    expect(screen.queryByRole('button', { name: /Asignar chofer/ })).toBeNull();
+  });
+
   it('cliente retira sigue saliendo como retiro, sin el aviso', () => {
     pintar(viaje('RETIRA', null));
     expect(screen.getByText('Cliente retira en almacén')).toBeTruthy();
