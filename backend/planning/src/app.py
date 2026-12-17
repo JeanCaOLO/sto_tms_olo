@@ -4,6 +4,7 @@ replan, cambio de fecha de entrega y puente a OSRM. Rutas en ROUTES."""
 import json
 import re
 
+import alertas_sin_camion
 import asignar_camion
 import bandeja
 import cambio_fecha
@@ -128,6 +129,14 @@ def replan_todo(event: dict) -> dict:
     return json_response(200, {"data": res, "error": None})
 
 
+def alertas_viajes_sin_camion(event: dict) -> dict:
+    """Viajes sin camión que salen pronto (amarillo) o hoy (rojo), de los países del usuario."""
+    caller = permissions.for_event(event)
+    caller.require("planificacion", "view")
+    data = alertas_sin_camion.listar(_organization(event), caller.country_filter)
+    return json_response(200, {"data": data, "error": None})
+
+
 def camiones_del_viaje(event: dict) -> dict:
     """Camiones libres el día del viaje, para asignarle uno a mano."""
     permissions.for_event(event).require("planificacion", "view")
@@ -164,6 +173,7 @@ ROUTES = {
     "GET /api/v1/planificacion/planes/{id}": get_plan,
     "POST /api/v1/planificacion/planes": build_plan,
     "POST /api/v1/planificacion/planes/replanificar": replan_todo,
+    "GET /api/v1/planificacion/alertas/sin-camion": alertas_viajes_sin_camion,
     "GET /api/v1/planificacion/viajes/{id}/camiones": camiones_del_viaje,
     "POST /api/v1/planificacion/viajes/{id}/camion": asignar_camion_viaje,
     "GET /api/v1/planificacion/osrm/{proxy+}": osrm,

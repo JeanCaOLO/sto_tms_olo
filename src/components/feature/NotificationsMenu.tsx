@@ -1,4 +1,5 @@
 import { useNotifications } from '../../hooks/use-notifications';
+import AvisoSinCamion from './AvisoSinCamion';
 
 const ICON_BG: Record<string, string> = {
   teal: 'bg-teal-100 text-teal-600',
@@ -15,10 +16,11 @@ interface Props {
 }
 
 export default function NotificationsMenu({ open, onToggle, buttonRef }: Props) {
-  const { items, unreadCount, markAllRead, markRead } = useNotifications();
+  const { items, unreadCount, markAllRead, markRead, sinCamion } = useNotifications();
 
   return (
     <>
+      <AvisoSinCamion alertas={sinCamion} />
       <button
         ref={buttonRef}
         onClick={onToggle}
