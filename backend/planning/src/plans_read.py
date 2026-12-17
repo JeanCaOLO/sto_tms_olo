@@ -29,13 +29,17 @@ WHERE t.plan_id = ANY(%s)
 ORDER BY t.sequence_order
 """
 
+# Nombre del cliente: el VIGENTE del catálogo de clientes del TMS (tbl_final_customers, por el
+# código de cliente de eFlow), no la copia de la parada al planificar; así, cuando corrijan el
+# maestro, el viaje muestra el nombre corregido (reunión 2026-12-17). La copia queda de respaldo.
 _STOPS = """
-SELECT s.id, s.trip_id, s.order_id, s.stop_order, s.order_number, s.customer_name,
+SELECT s.id, s.trip_id, s.order_id, s.stop_order, s.order_number, COALESCE(fc.name, s.customer_name) AS customer_name,
        s.delivery_city, s.delivery_zone, s.latitude, s.longitude, s.weight, s.volume,
        s.es_cliente_retira, s.stop_type, s.return_id, r.reason AS return_reason,
        o.delivery_address, o.priority, o.eflow_id_compania, COALESCE(r.notes, o.observaciones) AS observaciones
 FROM tbl_plan_stops s
 LEFT JOIN tbl_orders o ON o.id = s.order_id
+LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id
 LEFT JOIN tbl_returns r ON r.id = s.return_id
 WHERE s.trip_id = ANY(%s)
 ORDER BY s.stop_order
