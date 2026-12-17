@@ -11,7 +11,7 @@ const alertsBody = {
 };
 const sinCamionBody = {
   data: [
-    { trip_id: 't1', numero_viaje: '20261217-0109-014', delivery_zone: 'S/R', delivery_date: '2026-12-17', salida: '2026-12-17', dias: 0, pedidos: 10, nivel: 'rojo' },
+    { trip_id: 't1', numero_viaje: '20261217-0109-014', delivery_zone: 'S/R', delivery_date: '2026-12-17', falta: 'camion', salida: '2026-12-17', dias: 0, pedidos: 10, nivel: 'rojo' },
   ],
 };
 vi.mock('../lib/api-client', () => ({
@@ -51,7 +51,7 @@ describe('useNotifications', () => {
   it('suma los viajes sin camión como alerta roja con su nº de viaje', async () => {
     const { result } = renderHook(() => useNotifications());
     await waitFor(() => expect(result.current.items.length).toBe(3));
-    const v = result.current.items.find((n) => n.id === 'sincamion:t1:rojo')!;
+    const v = result.current.items.find((n) => n.id === 'sincamion:t1:camion:rojo')!;
     expect(v.iconColor).toBe('red');
     expect(v.detail).toContain('20261217-0109-014');
     expect(result.current.sinCamion).toHaveLength(1);

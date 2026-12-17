@@ -60,6 +60,7 @@ export default {
   'planning.collectionShort': 'Recolecta',
   'planning.clientePickupNoTruck': 'Cliente retira · sin camión',
   'planning.noTruckAssigned': 'Sin camión asignado · transporte debe asignarlo',
+  'planning.noDriver': 'sin chofer',
   'planning.assignTruck': 'Asignar camión',
   'planning.assignTruckHelp': 'Elige el camión para este viaje',
   'planning.loading': 'Cargando…',

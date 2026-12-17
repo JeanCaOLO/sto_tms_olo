@@ -26,13 +26,14 @@ interface ExpirationAlert {
   status: 'expired' | 'due_soon';
 }
 
-// Viaje sin camión que sale pronto (GET /api/v1/planificacion/alertas/sin-camion, reunión
-// 2026-12-17): amarillo antes del día de salida, rojo el día de salida o si ya pasó.
+// Viaje sin camión o sin chofer que sale pronto (GET /api/v1/planificacion/alertas/sin-camion,
+// reunión 2026-12-17): amarillo antes del día de salida, rojo el día de salida o si ya pasó.
 export interface AlertaSinCamion {
   trip_id: string;
   numero_viaje: string | null;
   delivery_zone: string | null;
   delivery_date: string;
+  falta: 'camion' | 'chofer';
   salida: string;
   dias: number;
   pedidos: number;
@@ -98,12 +99,12 @@ function salidaText(dias: number): string {
 
 /** Mapea un viaje sin camión a la notificación de la campana; el id cambia al pasar a rojo. */
 function sinCamionANotificacion(a: AlertaSinCamion, readIds: Set<string>): AppNotification {
-  const id = `sincamion:${a.trip_id}:${a.nivel}`;
+  const id = `sincamion:${a.trip_id}:${a.falta}:${a.nivel}`;
   return {
     id,
-    icon: 'ri-truck-line',
+    icon: a.falta === 'camion' ? 'ri-truck-line' : 'ri-user-unfollow-line',
     iconColor: a.nivel === 'rojo' ? 'red' : 'amber',
-    title: 'Viaje sin camión',
+    title: a.falta === 'camion' ? 'Viaje sin camión' : 'Viaje sin chofer',
     detail: `${a.numero_viaje ?? a.trip_id.slice(0, 8)} · ${a.pedidos} pedidos · ${salidaText(a.dias)}`,
     time: a.salida,
     read: readIds.has(id),

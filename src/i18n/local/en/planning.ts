@@ -60,6 +60,7 @@ export default {
   'planning.collectionShort': 'Collection',
   'planning.clientePickupNoTruck': 'Customer pickup · no truck',
   'planning.noTruckAssigned': 'No truck assigned · transport must assign one',
+  'planning.noDriver': 'no driver',
   'planning.assignTruck': 'Assign truck',
   'planning.assignTruckHelp': 'Choose the truck for this trip',
   'planning.loading': 'Loading…',

@@ -146,6 +146,11 @@ export default function PlanTripCard({
                 {trip.is_flota_propia && (
                   <span className="shrink-0 text-teal-600 font-medium">· {t('planning.ownFleet')}</span>
                 )}
+                {!trip.driver_id && (
+                  <span className="shrink-0 text-amber-700 font-medium inline-flex items-center gap-0.5">
+                    · <i className="ri-user-unfollow-line"></i>{t('planning.noDriver')}
+                  </span>
+                )}
               </p>
             )}
           </div>
