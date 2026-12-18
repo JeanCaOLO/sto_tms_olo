@@ -19,6 +19,7 @@ OSRM no responde, el viaje se queda con el T-n en línea recta.
 """
 
 import os
+from datetime import date, datetime, timedelta, timezone
 
 import matriz_distancias
 from ruta_geo import Sede
@@ -89,3 +90,25 @@ def ajustar(viajes: list[dict], sede: Sede, informe: dict | None = None) -> None
     for v, minutos in zip(viajes, minutos_maximos(viajes, sede)):
         if minutos is not None:
             v["lead"] = lead_por_minutos(minutos, por_dia)
+
+
+# Costa Rica no tiene horario de verano: UTC-6 fijo (sin depender de tzdata en la Lambda).
+_CR = timezone(timedelta(hours=-6))
+
+
+def hoy_cr() -> date:
+    return datetime.now(_CR).date()
+
+
+def sin_salida_pasada(viajes: list[dict], fecha: str, hoy: date | None = None) -> int:
+    """La salida (entrega − T-n) nunca antes del día en que se planifica: si el T-n la deja en el
+    pasado (p.ej. T-3 para entregar pasado mañana), se recorta para que salga hoy. Devuelve cuántos
+    viajes se recortaron. Caso real: viaje 20261217-0109-014, planificado el 16 con salida el 14."""
+    dias = (date.fromisoformat(fecha) - (hoy or hoy_cr())).days
+    tope = max(dias, 0)
+    recortados = 0
+    for v in viajes:
+        if v["lead"] > tope:
+            v["lead"] = tope
+            recortados += 1
+    return recortados
