@@ -28,9 +28,10 @@ export default function LiberarPedidoModal({ orderId, busy = false, error = null
 
         <div className="space-y-4">
           <p className="text-sm text-slate-700">
-            Esto envía el pedido a eFlow ahora mismo, como generado (GENE), sin esperar su fecha de
-            liberación. Si es de Cofersa, queda con prioridad 0; si es de EPA, conserva su prioridad
-            de origen. Después sale de la cola y queda registrado en la Auditoría.
+            Esto libera el pedido ahora mismo, sin esperar su fecha de liberación: se envía su prioridad
+            a eFlow y se le pide generar las tareas de picking. En el TMS el pedido queda como generado
+            (GENE). Si es de Cofersa, queda con prioridad 0; si es de EPA, conserva su prioridad de
+            origen. Después sale de la cola y queda registrado en la Auditoría.
           </p>
           <div>
             <label htmlFor="liberar-motivo" className="block text-sm font-medium text-slate-700 mb-1.5">Motivo (opcional)</label>

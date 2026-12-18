@@ -59,7 +59,6 @@ export default function OmsColaPage() {
     { key: 'createdDate', header: t('omsQueue.colCreatedDate'), accessor: (o) => o.createdDate, sortable: true, render: (o) => soloFecha(o.createdDate) },
     { key: 'status', header: t('omsQueue.colStatus'), accessor: (o) => o.status, filterable: true },
     { key: 'situation', header: t('omsQueue.colSituation'), accessor: (o) => o.situation, filterable: true },
-    { key: 'score', header: t('omsQueue.colScore'), accessor: (o) => o.score, sortable: true, align: 'right', render: (o) => (o.prioritized ? <span className="font-semibold text-slate-900">{o.score}</span> : <span className="text-slate-400">—</span>) },
   ];
 
   return (
@@ -111,6 +110,7 @@ export default function OmsColaPage() {
           onRowClick={(o) => { setSelectedId(o.id); setDetailOpen(true); }}
           searchPlaceholder={t('omsQueue.search')}
           exportFileName="cola_priorizacion"
+          columnsKey="oms.cola"
           emptyMessage={filtersActive ? t('omsQueue.emptyFiltered') : t('omsQueue.emptyNoOrders')}
         />
       )}

@@ -63,3 +63,35 @@ si el monitor está detenido.
 | C1–C3 | Producción, QA VE, datos de prueba | Ambientes |
 
 Detalle de cada prueba: [pruebas-api-eprac-qa.md](pruebas-api-eprac-qa.md).
+
+## Qué respondió la v3.5.1.1 (documentación del 2026-12-09)
+
+ePRAC envió "Documentación de Integración para Cliente — eFlow API General (WMS & WMH)" v3.5.1.1, fechada el
+2026-12-09. QA ya responde `version: 3.5.1.1` en `GET /TestConexion` (verificado el 2026-12-11). El PDF no se
+versiona en el repo: su ejemplo de login trae un usuario y una contraseña que parecen reales.
+
+| # | ¿Resuelto? | Qué dice la v3.5.1.1 |
+|---|---|---|
+| A1 | ❌ | Sigue diciendo "rango de fechas" sin aclarar el campo. En QA filtraba por fecha de creación. |
+| A2 | ❌ | No hay consulta por llave. `ObtenerExpediciones` sigue exigiendo rango + `Estado` + `Situacion`. |
+| B1 | 🟡 | Nuevos `POST /api/Wmh/CrearViajeWmh` (devuelve `journeyId`) y `POST /api/Wmh/AnularViajeWmh` (solo sin órdenes activas). Explica el `ERROR_PROCESAMIENTO`: hay que crear el viaje antes de asignarlo. Sin respuesta: si hay que seguir enviándolo, cómo quitarle el viaje a un pedido y el mensaje de error. |
+| B2 | ❌ | `GenerarAcciones` solo rechaza `CERR`/`TERM`/`ANUL` y Cross Docking; no dice nada de un pedido ya `GENE`. El TMS se protege solo (ver `docs/oms/pendientes/04`, punto 6). |
+| B3 | ❌ | Prioridad y bajada siguen siendo "entero" sin rango. |
+| B4 | ❌ | No hay división de pedido. |
+| B5 | ❌ | Ya no menciona `SOAC`. |
+| C1–C3 | ❌ | No trae URLs ni credenciales de producción ni de QA Venezuela. |
+
+Además trae, sin que se pidiera:
+- `ObtenerExpediciones` devuelve la **cabecera completa** (incluye `tpexpe`, peso, volumen, costo, ruta, dirección,
+  bajada, `fechaPlanificadaDespacho`, `fechaCierre`, factura) y las **líneas** (`detalles[]`).
+- **Cross Docking documentado:** `GenerarAcciones` no procesa `EXPCRO` (`TIPO_EXPEDICION_NO_PERMITIDO`). Con
+  `tpexpe` en el GET ahora se pueden identificar antes de liberar.
+- Códigos de error nuevos: `ACCESO_DENEGADO` (el usuario solo opera sobre sus compañías/almacenes),
+  `PAGINACION_INVALIDA`, `PAGINACION_LIMITE_EXCEDIDO`, y los de viajes (`USUARIO_NO_ENCONTRADO`, `USUARIO_INACTIVO`,
+  `BANDA_NO_ENCONTRADA`, `VIAJE_NO_ENCONTRADO`, `VIAJE_CON_ORDENES`).
+
+Siguen abiertos para la próxima ronda con ePRAC: A1, A2, B1 (preguntas restantes), B2, B3, B4, B5 y C1–C3.
+
+Verificado en QA el 2026-12-11 (solo lectura): el GET trae 57 campos de cabecera más `detalles`; `tpexpe` llega con el
+código completo (`EXPERP`, `EXPCRO`), no `"EX"` como en el ejemplo; y WMH QA ya tiene el viaje `8215` (antes el
+último era `8213`), así que alguien está creando viajes.
