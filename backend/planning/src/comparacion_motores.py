@@ -88,7 +88,7 @@ def medir(viajes: list[dict], km_entre, costos_flota: dict | None = None) -> dic
         colones += sum(costos_flota[c].get("dia", 0.0) for c in {v["veh"]["id"] for v in viajes if v["veh"]})
     paradas = [len(v["pedidos"]) for v in viajes]
     ocupacion = [v["peso"] / v["veh"]["cw"] for v in viajes if v["veh"] and v["veh"]["cw"]]
-    excedidos = sum(1 for v in viajes if len(v["pedidos"]) > 1 and (
+    excedidos = sum(1 for v in viajes if len(v["pedidos"]) > 1 and v["veh"] is not None and (
         len(v["pedidos"]) > motor_ruteo.MAX_PARADAS
         or v["peso"] > v["veh"]["cw"] * motor_ruteo.MARGEN_PESO + 1e-6
         or v["volumen"] > v["veh"]["cv"] * motor_ruteo.MARGEN_VOLUMEN + 1e-6))

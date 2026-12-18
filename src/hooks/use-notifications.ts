@@ -9,6 +9,15 @@ export interface AppNotification {
   detail: string;
   time: string;
   read: boolean;
+  /** A dónde lleva el clic (p. ej. el detalle del viaje en Planificación). */
+  href?: string;
+}
+
+/** Link a Planificación que abre el detalle del día y la zona del viaje (CalendarioPlanificacion). */
+export function hrefViaje(a: Pick<AlertaSinCamion, 'delivery_date' | 'delivery_zone'>): string {
+  const q = new URLSearchParams({ fecha: a.delivery_date });
+  if (a.delivery_zone) q.set('zona', a.delivery_zone);
+  return `/oms/planificacion?${q}`;
 }
 
 // Alerta de vencimiento del backend (GET /api/v1/alerts/expirations). Ya viene
@@ -25,6 +34,22 @@ interface ExpirationAlert {
   days_left: number; // < 0 = vencido hace N días; 0 = vence hoy
   status: 'expired' | 'due_soon';
 }
+
+// Viaje sin camión o sin chofer que sale pronto (GET /api/v1/planificacion/alertas/sin-camion,
+// reunión 2026-12-17): amarillo antes del día de salida, rojo el día de salida o si ya pasó.
+export interface AlertaSinCamion {
+  trip_id: string;
+  numero_viaje: string | null;
+  delivery_zone: string | null;
+  delivery_date: string;
+  falta: 'camion' | 'chofer';
+  salida: string;
+  dias: number;
+  pedidos: number;
+  nivel: 'amarillo' | 'rojo';
+}
+
+const POLL_SIN_CAMION_MS = 5 * 60 * 1000;
 
 const READ_KEY = 'sto_notif_read';
 
@@ -75,8 +100,30 @@ function toNotification(a: ExpirationAlert, read: boolean): AppNotification {
   };
 }
 
+function salidaText(dias: number): string {
+  if (dias < 0) return `debió salir hace ${-dias} día${dias === -1 ? '' : 's'}`;
+  if (dias === 0) return 'sale hoy';
+  return `sale en ${dias} día${dias === 1 ? '' : 's'}`;
+}
+
+/** Mapea un viaje sin camión a la notificación de la campana; el id cambia al pasar a rojo. */
+function sinCamionANotificacion(a: AlertaSinCamion, readIds: Set<string>): AppNotification {
+  const id = `sincamion:${a.trip_id}:${a.falta}:${a.nivel}`;
+  return {
+    id,
+    icon: a.falta === 'camion' ? 'ri-truck-line' : 'ri-user-unfollow-line',
+    iconColor: a.nivel === 'rojo' ? 'red' : 'amber',
+    title: a.falta === 'camion' ? 'Viaje sin camión' : 'Viaje sin chofer',
+    detail: `${a.numero_viaje ?? a.trip_id.slice(0, 8)} · ${a.pedidos} pedidos · ${salidaText(a.dias)}`,
+    time: a.salida,
+    read: readIds.has(id),
+    href: hrefViaje(a),
+  };
+}
+
 export function useNotifications() {
   const [alerts, setAlerts] = useState<ExpirationAlert[]>([]);
+  const [sinCamion, setSinCamion] = useState<AlertaSinCamion[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(() => loadReadIds());
 
   useEffect(() => {
@@ -89,9 +136,27 @@ export function useNotifications() {
     return () => { alive = false; };
   }, []);
 
+  // Viajes sin camión: se repite cada 5 min porque es algo del día que hay que resolver ya.
+  // Sin permiso de Planificación el endpoint responde 403 y la lista queda vacía.
+  useEffect(() => {
+    let alive = true;
+    const cargar = () =>
+      apiFetch('/v1/planificacion/alertas/sin-camion')
+        .then(({ ok, body }) => {
+          if (alive && ok && Array.isArray(body?.data)) setSinCamion(body.data as AlertaSinCamion[]);
+        })
+        .catch(() => { /* idem: la campana no rompe el header */ });
+    cargar();
+    const id = setInterval(cargar, POLL_SIN_CAMION_MS);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+
   const items = useMemo(
-    () => alerts.map((a) => toNotification(a, readIds.has(`exp:${a.type}:${a.entity_id}:${a.expiry_date}`))),
-    [alerts, readIds],
+    () => [
+      ...sinCamion.map((a) => sinCamionANotificacion(a, readIds)),
+      ...alerts.map((a) => toNotification(a, readIds.has(`exp:${a.type}:${a.entity_id}:${a.expiry_date}`))),
+    ],
+    [alerts, sinCamion, readIds],
   );
 
   const unreadCount = useMemo(() => items.filter((n) => !n.read).length, [items]);
@@ -111,5 +176,5 @@ export function useNotifications() {
     persist(next);
   }, [persist]);
 
-  return { items, unreadCount, markAllRead, markRead };
+  return { items, unreadCount, markAllRead, markRead, sinCamion };
 }

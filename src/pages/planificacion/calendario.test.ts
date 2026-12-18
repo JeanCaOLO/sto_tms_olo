@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diasMes, diasSemana, isoDe, numeroDeViaje, viajesDeCelda, zonasPresentes } from './calendario';
+import { BADGE_RECURSOS, diasMes, estadoRecursos, diasSemana, isoDe, numeroDeViaje, totalesDelDia, viajesDeCelda, zonasPresentes } from './calendario';
 import type { PlanTrip, RoutePlan } from './planes-types';
 
 function trip(id: string, zona: string, seq: number): PlanTrip {
@@ -50,5 +50,33 @@ describe('calendario', () => {
     expect(n.get('a')).toBe(1);
     expect(n.get('b')).toBe(2);
     expect(n.get('c')).toBe(3);
+  });
+});
+
+describe('totalesDelDia', () => {
+  const parada = (order_id: string, stop_type: 'delivery' | 'collection' = 'delivery') =>
+    ({ id: order_id, order_id, stop_order: 1, order_number: order_id, customer_name: null, delivery_address: null,
+       delivery_city: null, delivery_zone: null, delivery_latitude: null, delivery_longitude: null,
+       total_weight: null, total_volume: null, stop_type });
+
+  it('cuenta viajes, pedidos con viaje (sin recolectas) y viajes sin camión (sin contar cliente retira)', () => {
+    const conCamion = { ...trip('a', '01', 1), stops: [parada('p1'), parada('p2'), parada('p1', 'collection')] };
+    const sinCamion = { ...trip('b', 'S/R', 2), vehicle_plate: null as unknown as string, stops: [parada('p3')] };
+    const retira = { ...trip('c', 'RETIRA', 3), vehicle_plate: null as unknown as string, stops: [parada('p4')] };
+    const planes = [plan('2026-12-17', [conCamion, sinCamion, retira]), plan('2026-12-18', [trip('d', '01', 1)])];
+    expect(totalesDelDia(planes, '2026-12-17')).toEqual({ viajes: 3, pedidos: 4, sinCamion: 1 });
+    expect(totalesDelDia(planes, '2026-12-19')).toEqual({ viajes: 0, pedidos: 0, sinCamion: 0 });
+  });
+});
+
+describe('estadoRecursos', () => {
+  const v = (zona: string, placa: string | null, chofer: string | null) =>
+    ({ delivery_zone: zona, vehicle_plate: placa, driver_id: chofer }) as unknown as PlanTrip;
+  it('rojo sin camión, amarillo con camión y sin chofer, ok con ambos o cliente retira', () => {
+    expect(estadoRecursos(v('01', null, null))).toBe('sinCamion');
+    expect(estadoRecursos(v('01', 'CL1', null))).toBe('sinChofer');
+    expect(estadoRecursos(v('01', 'CL1', 'd1'))).toBe('ok');
+    expect(estadoRecursos(v('RETIRA', null, null))).toBe('ok');
+    expect(BADGE_RECURSOS.sinChofer.clase).toContain('amber');
   });
 });

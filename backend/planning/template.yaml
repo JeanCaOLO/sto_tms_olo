@@ -67,8 +67,15 @@ Parameters:
     Default: ""
     Description: URL del OSRM propio dentro de la VPC (ej. http://172.31.x.x:5000, output del stack osrm). Vacío = distancias en línea recta.
 
+  CorridasProgramadas:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: false = apaga la ingesta y el replan programados (dev mientras se prueba local, para que no choquen con la corrida manual).
+
 Conditions:
   IsProduction: !Equals [!Ref Environment, prod]
+  CorridasActivas: !Equals [!Ref CorridasProgramadas, "true"]
 
 Resources:
   PlanningApiLogGroup:
@@ -116,7 +123,7 @@ Resources:
           TERCEROS_UNA_VUELTA: !Ref TercerosUnaVuelta
           TMS_DB_SECRET_NAME:
             Fn::ImportValue: !Sub ${CommonStackName}-DbSecretName
-          # Ingesta de pedidos y artículos del pedido leen eFlow en vivo (eflow_db).
+          # La ingesta lee eFlow por el API de ePRAC: credenciales en la clave `api` de este secreto.
           EFLOW_SECRET_NAME:
             Fn::ImportValue: !Sub ${CommonStackName}-EflowSecretName
       # Sin reintentos async: una ingesta fallida (eFlow sin credenciales) no se repite
@@ -133,6 +140,7 @@ Resources:
             ScheduleExpression: cron(0/10 5-16 ? * MON-FRI *)
             ScheduleExpressionTimezone: America/Costa_Rica
             Input: '{"accion": "ingesta_bandeja"}'
+            State: !If [CorridasActivas, ENABLED, DISABLED]
         ReplanHorario:
           Type: ScheduleV2
           Properties:
@@ -142,6 +150,7 @@ Resources:
             ScheduleExpression: cron(0 5-16 ? * MON-FRI *)
             ScheduleExpressionTimezone: America/Costa_Rica
             Input: '{"accion": "replan_programado"}'
+            State: !If [CorridasActivas, ENABLED, DISABLED]
 
   PlanningApiIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -162,17 +171,6 @@ Resources:
         - arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/*
         - ApiId:
             Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
-
-  PlanningOrdersRoute:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId:
-        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
-      RouteKey: GET /api/v1/planificacion/pedidos
-      AuthorizationType: CUSTOM
-      AuthorizerId:
-        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
-      Target: !Sub integrations/${PlanningApiIntegration}
 
   PlanningOsrmRoute:
     Type: AWS::ApiGatewayV2::Route
@@ -202,6 +200,72 @@ Resources:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
       RouteKey: POST /api/v1/planificacion/pedidos/{id}/fecha-entrega
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
+      Target: !Sub integrations/${PlanningApiIntegration}
+
+  PlanningTripSearchRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
+      RouteKey: GET /api/v1/planificacion/viajes/buscar
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
+      Target: !Sub integrations/${PlanningApiIntegration}
+
+  PlanningNoTruckAlertsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
+      RouteKey: GET /api/v1/planificacion/alertas/sin-camion
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
+      Target: !Sub integrations/${PlanningApiIntegration}
+
+  PlanningTripDriversRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
+      RouteKey: GET /api/v1/planificacion/viajes/{id}/choferes
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
+      Target: !Sub integrations/${PlanningApiIntegration}
+
+  PlanningTripAssignDriverRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
+      RouteKey: POST /api/v1/planificacion/viajes/{id}/chofer
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
+      Target: !Sub integrations/${PlanningApiIntegration}
+
+  PlanningTripTrucksRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
+      RouteKey: GET /api/v1/planificacion/viajes/{id}/camiones
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
+      Target: !Sub integrations/${PlanningApiIntegration}
+
+  PlanningTripAssignTruckRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
+      RouteKey: POST /api/v1/planificacion/viajes/{id}/camion
       AuthorizationType: CUSTOM
       AuthorizerId:
         Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId

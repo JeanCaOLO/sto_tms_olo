@@ -22,7 +22,7 @@ import recolectas
 import tiempo_salida
 import viajes_liberados
 from ruta_geo import sede_de
-from tms_common import eflow_api, pg
+from tms_common import eflow_api, eflow_wmh, pg
 
 # Coordenadas del punto de entrega por defecto del cliente destino (tbl_delivery_points →
 # tbl_addresses). Respaldo cuando eFlow no trae lat/lng en el pedido: Venezuela carga sus
@@ -58,7 +58,7 @@ ORDER BY COALESCE(NULLIF(o.delivery_zone, ''), tz.code, 'ZZZ'), o.priority NULLS
 # (tbl_carriers.is_flota_propia, sql/08): la pantalla de vehículos siempre pide
 # transportista. País = el del vehículo (sql/71) o, si no lo tiene, el del transportista.
 _FLOTA = """
-SELECT v.id, v.plate, v.capacity_weight::float AS cw, v.capacity_volume::float AS cv
+SELECT v.id, v.plate, v.capacity_weight::float AS cw, v.capacity_volume::float AS cv, v.carrier_id::text AS carrier_id
 FROM tbl_vehicles v
 LEFT JOIN tbl_carriers ca ON ca.id = v.carrier_id
 WHERE v.organization_id = %s AND v.status = 'active'
@@ -122,17 +122,77 @@ def usos_del_dia(run, org: str, warehouse: str, fecha: str) -> dict:
     return {r["id"]: r["n"] for r in run(_USOS_DEL_DIA, [org, warehouse, fecha])}
 
 
+# Choferes activos sin viaje ese día (en ningún almacén), primero los que tienen la app enlazada:
+# la app del chofer solo muestra los viajes con su driver_id (reunión 2026-12-17). Grupo: el
+# transportista tercero, o PROPIA para los choferes de flota propia del país (los camiones propios
+# suelen no tener transportista cargado). ponytail: no mira el tipo de licencia contra el camión;
+# agregarlo cuando la flota tenga ese dato cargado.
+_CHOFERES_LIBRES = """
+SELECT d.id::text AS id, CASE WHEN ca.is_flota_propia THEN 'PROPIA' ELSE d.carrier_id::text END AS grupo
+FROM tbl_drivers d
+JOIN tbl_carriers ca ON ca.id = d.carrier_id
+WHERE d.organization_id = %s AND d.status = 'active' AND COALESCE(ca.status, 'active') = 'active'
+  AND (NOT COALESCE(ca.is_flota_propia, false) OR ca.country_id = %s)
+  AND NOT EXISTS (SELECT 1 FROM tbl_plan_trips t JOIN tbl_route_plans p ON p.id = t.plan_id
+                  WHERE t.driver_id = d.id AND p.plan_date = %s::date AND t.status <> 'cancelled')
+ORDER BY d.app_user_id IS NULL, d.code, d.full_name
+"""
+
+
+def choferes_libres(run, org: str, country: str, fecha: str) -> dict:
+    """Grupo (transportista tercero o PROPIA) → ids de sus choferes libres ese día, en orden."""
+    libres: dict = {}
+    for r in run(_CHOFERES_LIBRES, [org, country, fecha]):
+        libres.setdefault(r.get("grupo"), []).append(r["id"])
+    return libres
+
+
+def chofer_para(veh: dict | None, libres: dict | None) -> str | None:
+    """Saca un chofer libre para el camión (de su transportista, o de flota propia si es propio);
+    None si no hay camión o no quedan."""
+    if not veh or libres is None:
+        return None
+    cola = libres.get("PROPIA" if veh.get("propio", True) else veh.get("carrier_id"))
+    return cola.pop(0) if cola else None
+
+
+# Viajes con camión y sin chofer de hoy en adelante: los ya liberados (que el replan no re-arma)
+# o los que se quedaron sin chofer libre. Los completa la corrida de fondo.
+_SIN_CHOFER = """
+SELECT t.id::text AS id, p.organization_id::text AS org, p.country_id::text AS country, p.plan_date::text AS d,
+       v.carrier_id::text AS carrier_id, (v.carrier_id IS NULL OR COALESCE(ca.is_flota_propia, false)) AS propio
+FROM tbl_plan_trips t
+JOIN tbl_route_plans p ON p.id = t.plan_id
+JOIN tbl_vehicles v ON v.id = t.vehicle_id
+LEFT JOIN tbl_carriers ca ON ca.id = v.carrier_id
+WHERE t.driver_id IS NULL AND t.status = 'pending'
+  AND p.plan_date >= (now() AT TIME ZONE 'America/Costa_Rica')::date
+ORDER BY p.plan_date, t.numero_viaje"""
+
+
+def completar_choferes() -> int:
+    """Asigna chofer libre a cada viaje con camión que no lo tenga. Devuelve cuántos asignó."""
+    def trabajo(run):
+        libres_por_dia: dict = {}
+        n = 0
+        for t in run(_SIN_CHOFER, []):
+            clave = (t["org"], t["country"], t["d"])
+            if clave not in libres_por_dia:
+                libres_por_dia[clave] = choferes_libres(run, *clave)
+            chofer = chofer_para(t, libres_por_dia[clave])
+            if chofer:
+                run("UPDATE tbl_plan_trips SET driver_id = %s, updated_at = now() WHERE id = %s", [chofer, t["id"]])
+                n += 1
+        return n
+    return pg.run_in_transaction(trabajo)
+
+
 # dispatch_date = salida = delivery_date - lead_time_days; lead nunca es NULL, siempre hay salida.
 _UPD_ORDER = "UPDATE tbl_orders SET numero_viaje=%s, lead_time_days=%s, dispatch_date=(delivery_date - make_interval(days => %s))::date, planning_run_id=%s, updated_at=now() WHERE id=%s"
-# Write-back del nº de viaje a la tabla espejo de eFlow. UPDATE (no insert): solo sobre
-# la fila ya espejada (no crea parciales). NUMEROVIAJEWMH es bigint (nº de viaje sin guion).
-_UPD_SIM = """
-UPDATE sim_expedicionescabecera SET "NUMEROVIAJEWMH"=%s, planning_run_id=%s, escrito_en=now()
-WHERE "IDALMACEN"=%s AND "IDCOMPANIA"=%s AND "IDSUCURSAL"=%s AND "IDEXPEDICION"=%s"""
 _INS_TRIP = """
 INSERT INTO tbl_plan_trips (plan_id, vehicle_id, delivery_zone, sequence_order, total_weight, total_volume,
-  vehicle_plate, vehicle_capacity_weight, vehicle_capacity_volume, is_owned, status, numero_viaje, lead_time_days)
-VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'pending',%s,%s) RETURNING id"""
+  vehicle_plate, vehicle_capacity_weight, vehicle_capacity_volume, is_owned, status, numero_viaje, lead_time_days, driver_id)
+VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'pending',%s,%s,%s) RETURNING id"""
 # Zona especial: los pedidos "cliente retira" no van a viaje con camión.
 ZONA_RETIRA = "RETIRA"
 _INS_STOP = """
@@ -193,27 +253,24 @@ def registrar_corrida(run, contexto: dict, pedidos: list[dict], flota: list[dict
 
 
 def _persistir_viaje(run, plan_id: str, seq: int, viaje: dict, run_id: str, numero: str,
-                     eflow_pend: list | None = None) -> None:
+                     eflow_pend: list | None = None, choferes: dict | None = None) -> None:
     """Inserta un viaje del motor (paradas ya en orden de visita) y estampa el
-    resultado en orders + eFlow sim."""
-    veh = viaje["veh"]  # None = viaje de cliente-retira (sin camión)
+    resultado en orders; el nº de viaje a eFlow se junta en `eflow_pend` (API ePRAC)."""
+    veh = viaje["veh"]  # None = cliente retira, o se acabó la flota (transporte asigna después)
     zona, lead = viaje["zona"], viaje["lead"]
     wmh = int(numero.replace("-", ""))  # NUMEROVIAJEWMH es bigint (nº de viaje sin guion)
     propio = veh is not None and veh.get("propio", True)  # un tercero (fase 6) no es flota propia
     trip_id = run(_INS_TRIP, [plan_id, veh["id"] if veh else None, zona, seq, viaje["peso"], viaje["volumen"],
                               veh["plate"] if veh else None, veh["cw"] if veh else None,
-                              veh["cv"] if veh else None, propio, numero, lead])[0]["id"]
+                              veh["cv"] if veh else None, propio, numero, lead, chofer_para(veh, choferes)])[0]["id"]
     for i, o in enumerate(viaje["pedidos"], start=1):
         run(_INS_STOP, [trip_id, o["id"], i, o["order_number"], o["customer_name"], o["delivery_city"],
                         o["delivery_zone"], o["lat"], o["lng"], o["weight"], o["volume"], o["es_cliente_retira"]])
         run(_UPD_ORDER, [numero, lead, lead, run_id, o["id"]])  # denormaliza al pedido para el OMS (lead dos veces: col + intervalo)
-        if o["eflow_id_expedicion"]:  # write-back simulado del nº de viaje a eFlow
-            run(_UPD_SIM, [wmh, run_id, o["eflow_id_almacen"], o["eflow_id_compania"],
-                           o["eflow_id_sucursal"], o["eflow_id_expedicion"]])
-            if eflow_pend is not None:  # EFLOW_API_MODE=qa: se envía al API DESPUÉS de confirmar el plan
-                eflow_pend.append({"idAlmacen": o["eflow_id_almacen"], "idCompania": o["eflow_id_compania"],
+        if o["eflow_id_expedicion"] and eflow_pend is not None:  # se envía al API DESPUÉS de confirmar el plan
+            eflow_pend.append({"idAlmacen": o["eflow_id_almacen"], "idCompania": o["eflow_id_compania"],
                                    "idSucursal": o["eflow_id_sucursal"], "idExpedicion": o["eflow_id_expedicion"],
-                                   "numeroViajeWmh": wmh})
+                                   "viajeTms": numero})
 
 
 def _viaje_retira(pedidos: list[dict], sede) -> dict:
@@ -247,7 +304,7 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
     cia = pg.query("SELECT external_code FROM tbl_customers WHERE id = %s", [customer])[0]["external_code"]
     prefijo = f"{fecha.replace('-', '')}-{cia or '0000'}"  # ponytail: '0000' si la compañía no tiene código eFlow (VE aún no)
 
-    eflow_pend: list | None = [] if eflow_api.activo() else None
+    eflow_pend: list = []
 
     def trabajo(run):
         viajes_liberados.borrar_no_liberado(run, org, warehouse, customer, fecha, created_by)
@@ -257,16 +314,17 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
                              VALUES (%s,%s,%s,%s,%s::date,'confirmed',%s) RETURNING id""",
                           [org, country, warehouse, customer, fecha, created_by])[0]["id"]
         usos = usos_del_dia(run, org, warehouse, fecha)  # ya sin los viajes no liberados de esta compañía
+        choferes = choferes_libres(run, org, country, fecha)  # el planificador asigna también el chofer
         informe: dict = {}
         inicio = time.monotonic()
         viajes = motor_ruteo.asignar_y_ordenar(normales, flota, sede, usos, informe=informe, costos=costos_flota)
         tiempo_salida.ajustar(viajes, sede, informe)  # T-n por carretera si TN_MODO=carretera (fase 5)
-        if informe.get("sin_camion"):  # PROPIOS_UNA_VUELTA sin terceros suficientes: el próximo replan reintenta
-            log.warning("plan %s %s: %s pedidos sin camión disponible", customer, fecha, len(informe["sin_camion"]))
+        if informe.get("sin_camion"):  # se acabó la flota: van en viajes sin camión, transporte los asigna
+            log.warning("plan %s %s: %s pedidos en viajes sin camión", customer, fecha, len(informe["sin_camion"]))
         duracion_ms = round((time.monotonic() - inicio) * 1000)
         for viaje in viajes:
             seq += 1
-            _persistir_viaje(run, plan_id, seq, viaje, run_id, f"{prefijo}-{seq:03d}", eflow_pend)
+            _persistir_viaje(run, plan_id, seq, viaje, run_id, f"{prefijo}-{seq:03d}", eflow_pend, choferes)
         if normales:
             registrar_corrida(run, {"run_id": run_id, "org": org, "warehouse": warehouse, "customer": customer,
                                     "fecha": fecha, "plan_id": plan_id, "created_by": created_by},
@@ -283,17 +341,33 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
 
 
 def _enviar_viajes_a_eflow(pendientes: list | None) -> None:
-    """EFLOW_API_MODE=qa: AsignarNumeroViajeWMH de los pedidos recién planificados. Va fuera de la
-    transacción del plan (no se llama a un API externo con la BD abierta) y es best-effort: un fallo
-    del API NO revierte el plan; queda en el log y el siguiente replan reenvía (idempotente)."""
-    if not pendientes:
-        return
+    """Por cada viaje del TMS, CrearViajeWmh (descripción `TMS <nº>`) y AsignarNumeroViajeWMH
+    de sus pedidos con el journeyId que devuelve WMH (eFlow no acepta números de viaje que no existan en WMH).
+    Va fuera de la transacción del plan y es best-effort: un fallo del API NO revierte el plan; queda en el log.
+    Un replan crea viajes nuevos; WMH anula solo el anterior cuando pierde su último pedido (QA 2026-12-11)."""
+    por_viaje: dict[str, list] = {}
+    for p in pendientes or []:
+        por_viaje.setdefault(p["viajeTms"], []).append(p)
+    for viaje, pedidos in por_viaje.items():
+        _enviar_viaje(viaje, pedidos)
+
+
+def _enviar_viaje(viaje: str, pedidos: list) -> None:
     try:
-        res = eflow_api.asignar_viaje(pendientes)
-        if res.errores or res.no_procesadas:
-            log.warning("eFlow AsignarNumeroViajeWMH: %d ok, %d con error (%s)", len(res.ok), len(res.errores),
-                        "; ".join(f'{e.get("idExpedicion")}: {e.get("code")}' for e in res.errores[:5]))
-        else:
-            log.info("eFlow AsignarNumeroViajeWMH: %d expediciones", len(res.ok))
+        journey = eflow_wmh.crear_viaje(f"TMS {viaje}")
+        if journey is None:  # EFLOW_API_WRITE=off
+            return
+        res = eflow_api.asignar_viaje([{**p, "numeroViajeWmh": journey} for p in pedidos])
     except eflow_api.EflowApiError:
-        log.warning("eFlow AsignarNumeroViajeWMH falló; el plan queda guardado", exc_info=True)
+        log.warning("eFlow: crear/asignar el viaje %s falló; el plan queda guardado", viaje, exc_info=True)
+        return
+    if not res.ok:  # ningún pedido entró: el viaje recién creado no sirve
+        try:
+            eflow_wmh.anular_viaje(journey)
+        except eflow_api.EflowApiError:
+            log.warning("eFlow: no se pudo anular el viaje WMH %s sin pedidos", journey, exc_info=True)
+    if res.errores or res.no_procesadas:
+        log.warning("eFlow viaje %s (WMH %s): %d ok, %d con error (%s)", viaje, journey, len(res.ok), len(res.errores),
+                    "; ".join(f'{e.get("idExpedicion")}: {e.get("code")}' for e in res.errores[:5]))
+    else:
+        log.info("eFlow viaje %s → WMH %s: %d expediciones", viaje, journey, len(res.ok))

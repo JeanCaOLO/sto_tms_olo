@@ -1,7 +1,7 @@
 # Plan de prueba en QA: flujo bandeja → planificación → priorización con el API de ePRAC v3.5.1.1
 
 > Responsable: Eduardo (OMS). Coordinación con Planificación (Jesús). Escrito el 2026-12-11; **aún no se ejecutó**.
-> Todo corre contra **eFlow QA** por el API (`EFLOW_API_MODE=qa`). La base SQL de eFlow de producción no se usa.
+> Todo corre contra **eFlow QA** por el API (única vía desde el merge de `main` del 2026-12-18). La base SQL de eFlow de producción no se usa.
 
 ## Objetivo
 
@@ -56,12 +56,12 @@ credenciales `EFLOW_QA_*` en `.env` y **nadie más corriendo ingesta/replan cont
 
 | # | Paso | Cómo | Escribe en | Se verifica |
 |---|---|---|---|---|
-| 0 | Foto inicial | `EFLOW_API_MODE=qa python scripts/prueba_flujo_oms.py estado` | — | Estado de la cola |
+| 0 | Foto inicial | `python scripts/prueba_flujo_oms.py estado` | — | Estado de la cola |
 | 1 | Limpiar vencidos de la bandeja | Respaldo JSON de las filas a borrar y DELETE en una transacción: pedidos con `delivery_date < D`, `oms_processed_at IS NULL`, sin guía/devolución/tracking (mismo criterio que la limpieza del 2026-11-23), más sus viajes/paradas no liberados | Aurora | Conteo antes/después |
 | 2 | Cargar los 14 pedidos | Script de una sola vez (no versionado) que llama `ingest_orders.ingest_cr` con la lectura del API restringida a esa lista (la ingesta normal los descarta por vencidos). Primero en `dry_run` para ver `faltantes` (FK de cliente/sucursal) | Aurora | `leidos=14`, `saltados=0` |
 | 3 | Mover las fechas | `UPDATE tbl_orders SET delivery_date = …, delivery_date_changed_at = now()` (igual que el cambio de fecha de la Bandeja; `delivery_date_eflow` queda con la real). Cofersa repartida en D+1 (5), D+2 (4) y D+3 (4); EPA en su fecha real si sigue siendo ≥ D+1 | Aurora (no eFlow) | **Eduardo ve los 14 en Bandeja sin el badge "Vencido"** |
-| 4 | Planificar | `EFLOW_API_MODE=qa python scripts/prueba_flujo_oms.py plan` (ventana `(D, D+3]`), con `e7de238` mezclado en la rama de prueba (ver nota) | Aurora; eFlow QA: `CrearViajeWmh` (un viaje WMH real por viaje del TMS, creado por `admin`) y `AsignarNumeroViajeWMH` con ese `journeyId` | **Eduardo ve los planificados en la Cola de Priorización**; GET de eFlow: `numeroViajeWmh` = `journeyId` creado y situación sigue `DISP` |
-| 5 | Priorizar (sin liberar) | `EFLOW_API_MODE=qa python scripts/prueba_flujo_oms.py priorizar` | Aurora (prioridad/score); eFlow QA `CambiarPrioridadExpedicion` (Cofersa, solo si el número cambió) | Lista de prioridades nuevas; GET de eFlow con la prioridad escrita; EPA conserva su 2 |
+| 4 | Planificar | `python scripts/prueba_flujo_oms.py plan` (ventana `(D, D+3]`), con `e7de238` mezclado en la rama de prueba (ver nota) | Aurora; eFlow QA: `CrearViajeWmh` (un viaje WMH real por viaje del TMS, creado por `admin`) y `AsignarNumeroViajeWMH` con ese `journeyId` | **Eduardo ve los planificados en la Cola de Priorización**; GET de eFlow: `numeroViajeWmh` = `journeyId` creado y situación sigue `DISP` |
+| 5 | Priorizar (sin liberar) | `python scripts/prueba_flujo_oms.py priorizar` | Aurora (prioridad/score); eFlow QA `CambiarPrioridadExpedicion` (Cofersa, solo si el número cambió) | Lista de prioridades nuevas; GET de eFlow con la prioridad escrita; EPA conserva su 2 |
 | 6 | Foto final | `... prueba_flujo_oms.py estado` + GET de los 14 en eFlow | — | Situación sigue `DISP` en eFlow (no se liberó nada) |
 
 **Nota del paso 4.** Sin el commit de Jesús, el paso 4 manda el número de viaje del TMS y eFlow responde

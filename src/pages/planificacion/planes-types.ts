@@ -57,6 +57,8 @@ export interface PlanTrip {
   status: TripStatus;
   vehicle_id: string;
   driver_id: string | null;
+  driver_name?: string | null;
+  carrier_name?: string | null; // transportista del camión (o del chofer si el camión es propio sin transportista)
   delivery_zone: string;
   sequence_order: number;
   total_weight: number | null;

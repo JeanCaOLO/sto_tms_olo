@@ -9,6 +9,8 @@ import { apiFetch } from '../../../lib/api-client';
 import type { QueueOrder } from '../types';
 
 export type BandejaKind = 'delivery' | 'pickup';
+/** Dónde va el pedido en el TMS: sin viaje, con viaje de la planificación, o ya liberado a eFlow. */
+export type EstadoTms = 'sin_planificar' | 'planificado' | 'liberado';
 
 interface BandejaRow {
   id: string;
@@ -34,6 +36,8 @@ interface BandejaRow {
   delivery_date_eflow: string | null;
   delivery_date_change_count: number | null;
   liberado: boolean | null;
+  order_number: string | null;
+  numero_viaje: string | null;
 }
 
 // Fila de la bandeja: el pedido con la forma de la Cola + lo propio de la bandeja.
@@ -46,6 +50,11 @@ export interface BandejaOrder extends QueueOrder {
   dateChanges: number;
   /** Ya liberado a eFlow por el OMS: su fecha no se puede cambiar. */
   released: boolean;
+  /** Nº de pedido de eFlow (ej. TMS0000070-N). */
+  orderNumber: string;
+  /** Nº de viaje del TMS ('' si todavía no tiene). */
+  trip: string;
+  tmsStatus: EstadoTms;
 }
 
 // La bandeja no prioriza: prioridad/score/estado-OMS van en neutro (esas columnas
@@ -81,6 +90,9 @@ function toBandejaOrder(r: BandejaRow): BandejaOrder {
     eflowDate: (r.delivery_date_eflow ?? '').slice(0, 10),
     dateChanges: r.delivery_date_change_count ?? 0,
     released: Boolean(r.liberado),
+    orderNumber: r.order_number ?? '',
+    trip: r.numero_viaje ?? '',
+    tmsStatus: r.liberado ? 'liberado' : r.numero_viaje ? 'planificado' : 'sin_planificar',
   };
 }
 

@@ -8,9 +8,25 @@ const ALL = 'todos';
 // la Cola SIN los filtros de Prioridad/Estado/Situación: en la bandeja todo está en
 // DISP. Almacén y Compañía los filtra el contexto operativo del header (País →
 // Almacén → Cliente) en servidor. `kind` = delivery (pedido) / pickup (devolución).
-export interface BandejaFilters { kind: string; branch: string; route: string; query: string }
+// desde/hasta = rango de fecha de entrega (YYYY-MM-DD, '' = sin límite); tmsStatus = EstadoTms o 'todos'.
+export interface BandejaFilters { kind: string; branch: string; route: string; query: string; desde: string; hasta: string; tmsStatus: string }
 
-const EMPTY_FILTERS: BandejaFilters = { kind: ALL, branch: ALL, route: ALL, query: '' };
+const EMPTY_FILTERS: BandejaFilters = { kind: ALL, branch: ALL, route: ALL, query: '', desde: '', hasta: '', tmsStatus: ALL };
+
+// Filtro de la bandeja (puro, para probarlo sin React).
+export function filtrarBandeja(orders: BandejaOrder[], filters: BandejaFilters): BandejaOrder[] {
+  const q = filters.query.trim().toLowerCase();
+  return orders.filter((o) => {
+    if (filters.kind !== ALL && o.kind !== filters.kind) return false;
+    if (filters.branch !== ALL && o.branchId !== filters.branch) return false;
+    if (filters.route !== ALL && o.route !== filters.route) return false;
+    if (filters.tmsStatus !== ALL && o.tmsStatus !== filters.tmsStatus) return false;
+    if (filters.desde && o.dispatchDate < filters.desde) return false;
+    if (filters.hasta && o.dispatchDate > filters.hasta) return false;
+    if (q && !`${o.id} ${o.ref} ${o.orderNumber} ${o.trip} ${o.customer} ${o.route} ${o.observations}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
 
 export function useBandejaController() {
   // El scope (almacén/compañía) lo adjunta apiFetch como headers; estos valores solo
@@ -53,20 +69,12 @@ export function useBandejaController() {
     });
   }, [options]);
 
-  const filtered = useMemo(() => {
-    const q = filters.query.trim().toLowerCase();
-    return orders.filter((o) => {
-      if (filters.kind !== ALL && o.kind !== filters.kind) return false;
-      if (filters.branch !== ALL && o.branchId !== filters.branch) return false;
-      if (filters.route !== ALL && o.route !== filters.route) return false;
-      if (q && !`${o.id} ${o.ref} ${o.customer} ${o.route} ${o.observations}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [orders, filters]);
+  const filtered = useMemo(() => filtrarBandeja(orders, filters), [orders, filters]);
 
   const setFilter = (key: keyof BandejaFilters, value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
   const resetFilters = () => setFilters(EMPTY_FILTERS);
-  const filtersActive = filters.kind !== ALL || filters.branch !== ALL || filters.route !== ALL || filters.query.trim() !== '';
+  const filtersActive = filters.kind !== ALL || filters.branch !== ALL || filters.route !== ALL || filters.tmsStatus !== ALL
+    || filters.desde !== '' || filters.hasta !== '' || filters.query.trim() !== '';
   const selected = orders.find((o) => o.id === selectedId) ?? null;
 
   return {

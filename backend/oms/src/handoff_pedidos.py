@@ -40,11 +40,9 @@ plan_trips/routes. Como `dispatch_date` es igual para todos los pedidos de un
 La acción manual "Procesar a Eflow" reusa `liberar_pedido` filtrando por
 `numero_viaje`, ignorando la ventana.
 
-eFlow real es READ-ONLY: el OMS NUNCA escribe directo a eFlow. La escritura 2 va
-DETRÁS DE UNA INTERFACE/COSTURA (`EscritorSituacion`): hoy el destino es la tabla
-`sim_expedicionescabecera` (Aurora, temporal, `SimExpedicionesWriter`); mañana se
-intercambia por el endpoint que proveerá EPRAC (`EpracEndpointWriter`) SIN tocar el
-motor. NO se escribe numero_viaje en el handoff.
+El OMS NUNCA escribe a eFlow por SQL: la escritura 2 va DETRÁS DE UNA INTERFACE/COSTURA
+(`EscritorSituacion`) cuyo destino es el API REST de ePRAC (`EflowApiWriter`).
+`EFLOW_API_WRITE=off` la deja en solo-lectura. NO se escribe numero_viaje en el handoff.
 
 Orden (dentro de liberar): escritura 1 ANTES de escritura 2. SIN 2PC (no hay
 transacción distribuida). Consistencia por: orden fijo + idempotencia por llave
@@ -58,10 +56,7 @@ reconcilia los que quedaron en 'disparo_pendiente'.
 
 Idempotencia: la llave EFLOW compuesta (IDALMACEN, IDCOMPANIA, IDSUCURSAL,
 IDEXPEDICION) es la clave; las escrituras a orders son UPDATE por esa llave
-(re-correr no duplica) y la escritura 2 es un UPSERT por esa misma llave.
-
-TODO(EPRAC): reemplazar SimExpedicionesWriter por EpracEndpointWriter (llamada al
-endpoint real de EPRAC) cuando exista. La costura ya aísla ese cambio del motor.
+(re-correr no duplica) y la escritura 2 se identifica por esa misma llave.
 """
 
 from __future__ import annotations
@@ -111,34 +106,6 @@ WHERE eflow_id_almacen = %s AND eflow_id_compania = %s
 RETURNING id
 """
 
-# Escritura 2 (SIMULADA, temporal): sim_expedicionescabecera en Aurora. TPEXSI='GENE'
-# + PRIORIDAD; TPEXES NO se toca (permanece 'DISP'). Es la costura que mañana se
-# reemplaza por el endpoint EPRAC. UPSERT por la llave EFLOW (pk_sim_expedicionescabecera,
-# idempotente al reintentar). La tabla conserva el esquema eFlow: identificadores en
-# MAYÚSCULA entrecomillada; la marca de escritura es `escrito_en` (default now()).
-SIM_SITUACION_SQL = """
-INSERT INTO sim_expedicionescabecera
-    ("IDALMACEN", "IDCOMPANIA", "IDSUCURSAL", "IDEXPEDICION", "TPEXSI", "PRIORIDAD")
-VALUES (%s, %s, %s, %s, 'GENE', %s)
-ON CONFLICT ("IDALMACEN", "IDCOMPANIA", "IDSUCURSAL", "IDEXPEDICION")
-DO UPDATE SET "TPEXSI" = excluded."TPEXSI", "PRIORIDAD" = excluded."PRIORIDAD", escrito_en = now()
-"""
-
-# Costura de la PASADA 1b: ACTUALIZAR solo la PRIORIDAD de una expedición, sin tocar
-# la situación (TPEXSI). Es el verbo "cambió la prioridad" (Cofersa), distinto de la
-# liberación. En prod, con el endpoint EPRAC, esto es un UPDATE puro: el registro YA
-# existe en eFlow, NO hay "primera escritura". Aquí (tabla de prueba) hacemos upsert
-# solo porque la fila podría no existir todavía: el INSERT nace en 'DISP' (nunca
-# 'GENE') y el DO UPDATE toca ÚNICAMENTE "PRIORIDAD" (jamás "TPEXSI", para no pisar un
-# 'GENE' ya liberado). Ese upsert es un artificio de la simulación, no del contrato.
-SIM_PRIORIDAD_SQL = """
-INSERT INTO sim_expedicionescabecera
-    ("IDALMACEN", "IDCOMPANIA", "IDSUCURSAL", "IDEXPEDICION", "TPEXSI", "PRIORIDAD")
-VALUES (%s, %s, %s, %s, 'DISP', %s)
-ON CONFLICT ("IDALMACEN", "IDCOMPANIA", "IDSUCURSAL", "IDEXPEDICION")
-DO UPDATE SET "PRIORIDAD" = excluded."PRIORIDAD", escrito_en = now()
-"""
-
 # Estado tras la pasada de priorización: ya priorizado, aún NO liberado a eFlow.
 # Distingue "en cola de liberación" de los estados de la liberación (ADR-013).
 ESTADO_PRIORIZADO = "priorizado"
@@ -166,15 +133,13 @@ def _modo_live() -> bool:
 # --- Costura de la escritura 2 (destino intercambiable) -----------------------
 
 class EscritorSituacion(Protocol):
-    """Interface de la escritura a eFlow. DOS verbos, que mañana serán dos endpoints EPRAC:
+    """Interface de la escritura a eFlow. DOS verbos (endpoints de ePRAC):
 
     - `actualizar_prioridad(pk, prioridad)`: cambió la prioridad → manda SOLO el número,
       la situación NO cambia (queda DISP). (PASADA 1b, Cofersa.)
     - `marcar_generada(pk, prioridad)`: liberación → manda el número Y pone TPEXSI='GENE'.
 
-    El OMS NUNCA escribe a eFlow real (read-only). Esta costura aísla el DESTINO:
-    - hoy: `SimExpedicionesWriter` → tabla sim_expedicionescabecera (Aurora, temporal).
-    - mañana: `EpracEndpointWriter` → los endpoints que proveerá EPRAC, sin tocar el motor.
+    Destino: `EflowApiWriter` (API REST de ePRAC). Los tests inyectan un escritor fake.
     """
 
     def actualizar_prioridad(self, pk: PedidoPK, prioridad: int) -> None:
@@ -187,32 +152,8 @@ class EscritorSituacion(Protocol):
         ...
 
 
-class SimExpedicionesWriter:
-    """Destino ACTUAL de la escritura 2 (temporal): sim_expedicionescabecera (Aurora).
-
-    Simula la escritura a eFlow hasta que exista el endpoint EPRAC. En mock no toca
-    DB (no-op observable). NO escribe a eFlow real.
-    """
-
-    def actualizar_prioridad(self, pk: PedidoPK, prioridad: int) -> None:
-        if _modo_live():
-            from tms_common import pg  # import local: el esqueleto corre sin el Layer en tests
-
-            pg.query(SIM_PRIORIDAD_SQL,
-                     [pk.id_almacen, pk.id_compania, pk.id_sucursal, pk.id_expedicion, prioridad])
-        # En mock: no-op (cubierto por los tests que inyectan un escritor fake).
-
-    def marcar_generada(self, pk: PedidoPK, prioridad: int) -> None:
-        if _modo_live():
-            from tms_common import pg  # import local: el esqueleto corre sin el Layer en tests
-
-            pg.query(SIM_SITUACION_SQL,
-                     [pk.id_almacen, pk.id_compania, pk.id_sucursal, pk.id_expedicion, prioridad])
-        # En mock: no-op (la señal queda cubierta por los tests sobre el writer).
-
-
 class EflowApiWriter:
-    """Destino REAL (ambiente QA) de la escritura 2: el API REST de eFlow (EPRAC).
+    """Destino de la escritura 2: el API REST de eFlow (ePRAC). Única vía de escritura a eFlow.
 
     Mismos dos verbos de la costura, ahora contra los endpoints documentados:
     - `actualizar_prioridad` → POST CambiarPrioridadExpedicion (solo el número; la situación no cambia).
@@ -220,7 +161,7 @@ class EflowApiWriter:
       acciones de picking y pasa la situación a SOAC; el "GENE" del OMS es la marca LOCAL en
       orders.wms_situation). Si el API rechaza el expediente (p. ej. ESTADO_INVALIDO) se lanza
       EflowApiError: el handoff queda 'disparo_pendiente' y el barrido lo reintenta.
-    Activo con EFLOW_API_MODE=qa; EFLOW_API_WRITE=off lo deja en solo-lectura (no envía).
+    EFLOW_API_WRITE=off lo deja en solo-lectura (no envía). En mock (OMS_SOURCE≠live) es no-op.
     """
 
     @staticmethod
@@ -229,6 +170,8 @@ class EflowApiWriter:
                 "idSucursal": pk.id_sucursal, "idExpedicion": pk.id_expedicion}
 
     def actualizar_prioridad(self, pk: PedidoPK, prioridad: int) -> None:
+        if not _modo_live():
+            return
         from tms_common import eflow_api  # import local: el esqueleto corre sin el Layer en tests
 
         eflow_api.exigir_exito(
@@ -236,6 +179,8 @@ class EflowApiWriter:
             f"CambiarPrioridad {pk.id_expedicion}")
 
     def marcar_generada(self, pk: PedidoPK, prioridad: int) -> None:
+        if not _modo_live():
+            return
         from tms_common import eflow_api
 
         item = self._item(pk)
@@ -260,16 +205,7 @@ class EflowApiWriter:
 
 
 def _escritor_por_defecto() -> EscritorSituacion:
-    """Escritor de escritura 2 por defecto, según el flag EFLOW_API_MODE.
-
-    - `mock` (default): `SimExpedicionesWriter` → sim_expedicionescabecera (Aurora).
-    - `qa`: `EflowApiWriter` → API REST de eFlow QA.
-    """
-    try:
-        from tms_common import eflow_api  # import local: el esqueleto corre sin el Layer en tests
-    except ImportError:
-        return SimExpedicionesWriter()
-    return EflowApiWriter() if eflow_api.activo() else SimExpedicionesWriter()
+    return EflowApiWriter()
 
 
 # --- Reconciliación: re-ejecuta la escritura 2 de los 'disparo_pendiente' -------
@@ -406,9 +342,8 @@ def sincronizar_prioridad(
     salida. El llamador (`app.correr`) decide CUÁNDO llamarla: la primera vez y cada vez
     que la prioridad cambia (comparando contra la previa), nunca para EPA (pass-through).
 
-    En vivo escribe hoy a sim_expedicionescabecera; mañana al endpoint EPRAC (UPDATE
-    puro, el registro ya existe). En mock es un no-op observable. La costura se inyecta
-    para tests (default SimExpedicionesWriter). Propaga el error de la costura: el barrido
+    En vivo escribe al API de ePRAC (CambiarPrioridadExpedicion). En mock es un no-op
+    observable. La costura se inyecta para tests (default EflowApiWriter). Propaga el error de la costura: el barrido
     lo captura best-effort por pedido y lo reintenta en una corrida posterior.
     """
     escritor = escritor or _escritor_por_defecto()
@@ -428,7 +363,7 @@ def liberar_pedido(
 
     Escritura 1 (orders): wms_situation='GENE' + `oms_processed_at = now()` (=
     LIBERADO, saca el pedido de la cola). Escritura 2: fija la situación del WMS por
-    la costura `EscritorSituacion` (hoy sim_expedicionescabecera). Orden fijo 1→2,
+    la costura `EscritorSituacion` (API de ePRAC). Orden fijo 1→2,
     sin 2PC; si la 2 falla, deja 'disparo_pendiente' para reconciliar (no lanza).
 
     `prioridad_liberacion` (DECIDED 0..n, aclaración 2026-11-04): prioridad a ESTAMPAR
@@ -444,7 +379,7 @@ def liberar_pedido(
 
     Entradas: el candidato (llave EFLOW), el resultado del motor, la prioridad de
     liberación (opcional) y la costura de la escritura 2 (inyectable para tests;
-    default SimExpedicionesWriter → sim_expedicionescabecera; mañana EpracEndpointWriter).
+    default EflowApiWriter → API de ePRAC).
     Salida: 'completado' si ambas ok; 'disparo_pendiente' si la 1 ok pero la 2 falló.
     Errores: la escritura 1 propaga HttpError (vía pg) y PedidoNoIngerido si el
       pedido no está en orders; un fallo en la escritura 2 NO lanza.

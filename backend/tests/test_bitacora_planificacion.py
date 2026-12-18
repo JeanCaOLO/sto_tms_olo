@@ -68,6 +68,7 @@ def test_replan_programado_ya_no_ingesta(monkeypatch):
     monkeypatch.setattr(replan.ingest_orders, "ingest_cr", lambda: (_ for _ in ()).throw(AssertionError("no debe ingestar")))
     filas = []  # replan y bitacora comparten el módulo pg: se guardan solo los INSERT a la bitácora
     monkeypatch.setattr(replan.pg, "query", lambda sql, params=(): ("tbl_oms_logs" in sql and filas.append(params)) or [])
+    monkeypatch.setattr(replan.plan_builder, "completar_choferes", lambda: 0)
     replan.replanificar_programado()
     level, _, _, message, _, _ = filas[0]
     assert level == "info" and "eFlow" not in message

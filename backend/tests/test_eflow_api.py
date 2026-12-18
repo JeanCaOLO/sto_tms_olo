@@ -1,5 +1,5 @@
 """Cliente del API REST de eFlow QA (tms_common.eflow_api) contra un servidor FALSO que imita el
-contrato del PDF de ePRAC, más su integración: flag mock/qa, lectura del ingest y costura del OMS."""
+contrato del PDF de ePRAC, más su integración: credenciales, lectura del ingest y costura del OMS."""
 
 import json
 import threading
@@ -14,8 +14,7 @@ from conftest import load_stack_module
 ingest = load_stack_module("planning", "ingest_orders")
 handoff = load_stack_module("oms", "handoff_pedidos")
 models = load_stack_module("oms", "models")
-from tms_common import config as tms_config  # noqa: E402  (el Layer ya está en sys.path por conftest)
-from tms_common import eflow_api  # noqa: E402
+from tms_common import eflow_api  # noqa: E402  (el Layer ya está en sys.path por conftest)
 
 LLAVE = {"idAlmacen": "0001", "idCompania": "0109", "idSucursal": "0001"}
 
@@ -33,6 +32,7 @@ class FakeEflow(BaseHTTPRequestHandler):
     logins = 0
     rechazar_token_una_vez = False
     errores_por_id: dict = {}
+    ultimo_viaje = 8215          # journeyId correlativo de WMH
 
     def log_message(self, *a):
         pass
@@ -62,6 +62,13 @@ class FakeEflow(BaseHTTPRequestHandler):
             return self._send(401, {"success": False, "message": "expired", "errors": [{"code": "UNAUTHORIZED", "message": "x"}]})
         if not self._auth_ok():
             return self._send(401, {"success": False, "message": "no auth", "errors": []})
+        if ruta == "/api/Wmh/CrearViajeWmh":
+            FakeEflow.ultimo_viaje += 1
+            return self._send(200, {"success": True, "message": "ok", "errors": [],
+                                    "data": {**cuerpo, "journeyId": FakeEflow.ultimo_viaje}})
+        if ruta == "/api/Wmh/AnularViajeWmh":
+            return self._send(200, {"success": True, "message": "ok", "errors": [],
+                                    "data": {"journeyId": cuerpo["journeyId"], "situation": "INVALIDATED"}})
         items = cuerpo["expediciones"]
         if len(items) > 100:
             return self._send(400, {"success": False, "message": "validación", "data": None,
@@ -93,13 +100,13 @@ class FakeEflow(BaseHTTPRequestHandler):
 @pytest.fixture
 def api(monkeypatch):
     FakeEflow.expediciones, FakeEflow.llamadas, FakeEflow.logins = [], [], 0
-    FakeEflow.rechazar_token_una_vez, FakeEflow.errores_por_id = False, {}
+    FakeEflow.rechazar_token_una_vez, FakeEflow.errores_por_id, FakeEflow.ultimo_viaje = False, {}, 8215
     server = HTTPServer(("127.0.0.1", 0), FakeEflow)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setenv("EFLOW_QA_HOST", f"http://127.0.0.1:{server.server_port}/api")
     monkeypatch.setenv("EFLOW_QA_USER", "u")
     monkeypatch.setenv("EFLOW_QA_PASSWORD", "pw")
-    monkeypatch.setenv("EFLOW_API_MODE", "qa")
+    monkeypatch.setenv("OMS_SOURCE", "live")
     monkeypatch.delenv("EFLOW_API_WRITE", raising=False)
     eflow_api.reiniciar_token()
     yield FakeEflow
@@ -107,29 +114,31 @@ def api(monkeypatch):
     eflow_api.reiniciar_token()
 
 
-# --- flag ---------------------------------------------------------------------
+# --- configuración -----------------------------------------------------------
 
-def test_flag_default_es_mock(monkeypatch):
-    monkeypatch.delenv("EFLOW_API_MODE", raising=False)
-    assert eflow_api.modo() == "mock" and not eflow_api.activo()
-    monkeypatch.setenv("EFLOW_API_MODE", "QA")
-    assert eflow_api.activo()
-    monkeypatch.setenv("EFLOW_API_MODE", "otra-cosa")
-    assert eflow_api.modo() == "mock"
-
-
-def test_writer_por_defecto_sigue_el_flag(monkeypatch):
-    monkeypatch.setenv("EFLOW_API_MODE", "mock")
-    assert isinstance(handoff._escritor_por_defecto(), handoff.SimExpedicionesWriter)
-    monkeypatch.setenv("EFLOW_API_MODE", "qa")
+def test_writer_por_defecto_es_el_api():
     assert isinstance(handoff._escritor_por_defecto(), handoff.EflowApiWriter)
 
 
-def test_host_http_no_se_confunde_con_sql_server(monkeypatch):
-    for k in ("EFLOW_CR_HOST", "EFLOW_SECRET_NAME"):
+def test_writer_en_mock_no_llama_al_api(monkeypatch):
+    monkeypatch.delenv("OMS_SOURCE", raising=False)
+    handoff.EflowApiWriter().marcar_generada(PK, 0)  # sin credenciales: lanzaría si llamara
+
+
+def test_credenciales_desde_el_secreto(monkeypatch):
+    for k in ("EFLOW_QA_HOST", "EFLOW_QA_USER", "EFLOW_QA_PASSWORD"):
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("EFLOW_QA_HOST", "http://10.0.0.1:87/api")
-    assert tms_config._eflow_from_env("cr") is None
+    monkeypatch.setenv("EFLOW_SECRET_NAME", "/dev/tms/eflow")
+    from tms_common import secrets
+    monkeypatch.setitem(secrets._cache, "/dev/tms/eflow", {"api": {"host": "http://h/api/", "user": "u", "password": "p"}})
+    assert eflow_api._config() == ("http://h/api", "u", "p")
+
+
+def test_sin_credenciales_lanza(monkeypatch):
+    for k in ("EFLOW_QA_HOST", "EFLOW_QA_USER", "EFLOW_QA_PASSWORD", "EFLOW_SECRET_NAME"):
+        monkeypatch.delenv(k, raising=False)
+    with pytest.raises(eflow_api.EflowApiError, match="credenciales"):
+        eflow_api._config()
 
 
 # --- cliente ------------------------------------------------------------------
@@ -187,6 +196,42 @@ def test_sin_red_da_error_claro(monkeypatch):
     eflow_api.reiniciar_token()
     with pytest.raises(eflow_api.EflowApiError, match="No se pudo conectar"):
         eflow_api.test_conexion()
+
+
+# --- planificación: crear el viaje en WMH y asignar su journeyId (API v3.5.1.1) --
+
+def _pend(n, viaje="20261120-0109-001"):
+    return {**LLAVE, "idExpedicion": f"EXP-{n}", "viajeTms": viaje}
+
+
+def test_plan_crea_el_viaje_en_wmh_y_asigna_su_journey_id(api, monkeypatch):
+    monkeypatch.delenv("EFLOW_WMH_USUARIO", raising=False)
+    pb = load_stack_module("planning", "plan_builder")
+    pb._enviar_viajes_a_eflow([_pend(1), _pend(2), _pend(3, "20261120-0109-002")])
+    creados = [c[2] for c in api.llamadas if c[1].endswith("CrearViajeWmh")]
+    assert creados == [{"description": "TMS 20261120-0109-001", "createdBy": "admin", "situation": "DISP"},
+                       {"description": "TMS 20261120-0109-002", "createdBy": "admin", "situation": "DISP"}]
+    asignados = [c[2]["expediciones"] for c in api.llamadas if c[1].endswith("AsignarNumeroViajeWMH")]
+    assert asignados == [[{**LLAVE, "idExpedicion": "EXP-1", "numeroViajeWmh": 8216},
+                          {**LLAVE, "idExpedicion": "EXP-2", "numeroViajeWmh": 8216}],
+                         [{**LLAVE, "idExpedicion": "EXP-3", "numeroViajeWmh": 8217}]]
+    api.llamadas.clear()
+    pb._enviar_viajes_a_eflow(None)  # modo mock: nada que enviar
+    assert api.llamadas == []
+
+
+def test_plan_anula_el_viaje_wmh_si_ningun_pedido_entra(api, monkeypatch):
+    monkeypatch.setenv("EFLOW_WMH_USUARIO", "tms")
+    api.errores_por_id = {"EXP-1": "ESTADO_INVALIDO"}
+    load_stack_module("planning", "plan_builder")._enviar_viajes_a_eflow([_pend(1)])
+    assert next(c[2] for c in api.llamadas if c[1].endswith("CrearViajeWmh"))["createdBy"] == "tms"
+    assert [c[2] for c in api.llamadas if c[1].endswith("AnularViajeWmh")] == [{"journeyId": 8216}]
+
+
+def test_plan_con_escritura_apagada_no_crea_ni_asigna(api, monkeypatch):
+    monkeypatch.setenv("EFLOW_API_WRITE", "off")
+    load_stack_module("planning", "plan_builder")._enviar_viajes_a_eflow([_pend(1)])
+    assert not [c for c in api.llamadas if c[0] == "POST" and "Autenticacion" not in c[1]]
 
 
 # --- costura del OMS ----------------------------------------------------------
@@ -270,13 +315,6 @@ def test_reintento_no_hace_nada_si_no_puede_consultar_eflow(api, monkeypatch):
     assert _expediciones_enviadas(api, "GenerarAcciones") == [] and completados == []
 
 
-def test_reintento_con_el_escritor_simulado_no_consulta_eflow(monkeypatch):
-    # SimExpedicionesWriter no tiene `ya_generadas`: se comporta como antes (reintenta marcar_generada).
-    completados = _pendientes_en_aurora(monkeypatch, "EXP-1")
-    assert handoff.reconciliar_pendientes(escritor=handoff.SimExpedicionesWriter()) == 1
-    assert completados == ["EXP-1"]
-
-
 # --- lectura del ingest -------------------------------------------------------
 
 def test_ingest_lee_la_cola_del_api_con_la_forma_del_sql(api, monkeypatch):
@@ -287,8 +325,10 @@ def test_ingest_lee_la_cola_del_api_con_la_forma_del_sql(api, monkeypatch):
         _exp(3, "2000-01-01"),                       # fecha vencida: fuera
         _exp(4, "2999-01-03", numeroViajeWmh=555),   # ya tiene viaje: fuera
     ]
-    filas = ingest._eflow_api_disp_disp(500)
+    filas, en_cola = ingest._eflow_api_disp_disp(500)
     assert [f["IDEXPEDICION"] for f in filas] == ["EXP-2", "EXP-1"]  # ordenadas por fecha
+    # en_cola = TODO lo DISP/DISP del API (también vencidos y con viaje): base de los salientes.
+    assert en_cola == {(f"EXP-{n}", "0109") for n in (1, 2, 3, 4)}
     f = filas[0]
     assert f["FECHA"] == "2999-01-01" and f["TPEXES"] == "DISP" and f["PESOPEDIDO_TOTAL"] is None
     assert f["IDCLIENTE"] == "CLI-1" and f["OBSERVACIONES"] == "Entrega matutina"

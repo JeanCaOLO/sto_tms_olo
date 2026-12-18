@@ -1,20 +1,12 @@
-"""Planificación: pedidos alistados por el OMS listos para armar viajes.
-
-GET /api/v1/planificacion/pedidos?fecha_entrega=YYYY-MM-DD   (o ?dia=manana, el default)
-
-Fuente: wms_expediciones (staging del WMS en Aurora). Alistado = situacion
-'GENE' sin viaje WMH asignado; la fecha de entrega comprometida es
-fecha_planificada (DECIDED: el OMS no escribe fechas, la lee del WMS).
-
-GAP: wms_expediciones es el HEADER de la expedición y no trae peso/volumen;
-esos salen de EXPEDICIONESCABECERA en EFLOW (hoy en modo mock). Se devuelven
-como null con capacity_known = false, nunca como 0, para que el motor de
-capacidad no asigne camiones con datos inventados.
-"""
+"""Planificación: Bandeja de pedidos (cola DISP/DISP de eFlow en `orders`), planes,
+replan, cambio de fecha de entrega y puente a OSRM. Rutas en ROUTES."""
 
 import json
 import re
 
+import alertas_sin_camion
+import buscar_viaje
+import asignar_camion
 import bandeja
 import cambio_fecha
 import comparacion_motores
@@ -27,7 +19,6 @@ import pedido_articulos
 import plan_builder
 import plans_read
 import replan
-from planning_sql import ORDERS_SQL
 from tms_common import permissions, pg
 from tms_common.errors import HttpError
 from tms_common.event import auth_user, path_param, query_params
@@ -35,19 +26,6 @@ from tms_common.handler import tms_handler
 from tms_common.responses import json_response
 
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-TOMORROW = "manana"
-TOMORROW_SQL = "(now() AT TIME ZONE 'America/Costa_Rica')::date + 1"
-
-
-def _date_filter(params: dict) -> tuple[str, list]:
-    raw = params.get("fecha_entrega")
-    if raw is None:
-        if params.get("dia", TOMORROW) != TOMORROW:
-            raise HttpError(400, 'dia solo admite "manana"; para otra fecha usa fecha_entrega=YYYY-MM-DD')
-        return TOMORROW_SQL, []
-    if not ISO_DATE.match(raw):
-        raise HttpError(400, "fecha_entrega debe tener formato YYYY-MM-DD")
-    return "%s::date", [raw]
 
 
 def _app_user(event: dict) -> dict:
@@ -65,21 +43,19 @@ def _warehouse(event: dict) -> str | None:
     return (event.get("headers") or {}).get("x-warehouse-id") or None
 
 
+def _country(event: dict) -> str | None:
+    """País del selector del headbar: filtra cuando se eligió país pero no almacén."""
+    return (event.get("headers") or {}).get("x-country-id") or None
+
+
 def _customer(event: dict) -> str | None:
     return (event.get("headers") or {}).get("x-customer-id") or None
-
-
-def list_orders(event: dict) -> dict:
-    permissions.for_event(event).require("planificacion", "view")
-    date_sql, date_params = _date_filter(query_params(event))
-    rows = pg.query(ORDERS_SQL.format(delivery_date=date_sql), [_organization(event), *date_params])
-    return json_response(200, {"data": rows, "error": None})
 
 
 def list_bandeja(event: dict) -> dict:
     """Pedidos en Bandeja: DISP/DISP de eFlow (delivery) + devoluciones abiertas (pickup)."""
     permissions.for_event(event).require("planificacion", "view")
-    rows = bandeja.listar(_organization(event), _warehouse(event), _customer(event))
+    rows = bandeja.listar(_organization(event), _warehouse(event), _customer(event), _country(event))
     return json_response(200, {"data": rows, "error": None})
 
 
@@ -97,7 +73,7 @@ def cambiar_fecha_entrega(event: dict) -> dict:
 
 def list_planes(event: dict) -> dict:
     permissions.for_event(event).require("planificacion", "view")
-    data = plans_read.listar(_organization(event), _warehouse(event), _customer(event))
+    data = plans_read.listar(_organization(event), _warehouse(event), _customer(event), _country(event))
     return json_response(200, {"data": data, "error": None})
 
 
@@ -159,6 +135,63 @@ def replan_todo(event: dict) -> dict:
     return json_response(200, {"data": res, "error": None})
 
 
+def alertas_viajes_sin_camion(event: dict) -> dict:
+    """Viajes sin camión que salen pronto (amarillo) o hoy (rojo), de los países del usuario."""
+    caller = permissions.for_event(event)
+    caller.require("planificacion", "view")
+    data = alertas_sin_camion.listar(_organization(event), caller.country_filter)
+    return json_response(200, {"data": data, "error": None})
+
+
+def buscar_viajes(event: dict) -> dict:
+    """Busca un viaje por nº (o el código VJ- de tracking) para ubicarlo en la matriz."""
+    caller = permissions.for_event(event)
+    caller.require("planificacion", "view")
+    data = buscar_viaje.buscar(_organization(event), query_params(event).get("q") or "", caller.country_filter)
+    return json_response(200, {"data": data, "error": None})
+
+
+def camiones_del_viaje(event: dict) -> dict:
+    """Camiones libres el día del viaje, para asignarle uno a mano."""
+    permissions.for_event(event).require("planificacion", "view")
+    data = asignar_camion.disponibles(_organization(event), path_param(event, "id"))
+    return json_response(200, {"data": data, "error": None})
+
+
+def asignar_camion_viaje(event: dict) -> dict:
+    """Asigna a mano un camión a un viaje; exige permiso de edición y el código del coordinador."""
+    permissions.for_event(event).require("planificacion", "edit")
+    user = _app_user(event)
+    body = json.loads(event.get("body") or "{}")
+    if not body.get("vehicle_id"):
+        raise HttpError(400, "Falta vehicle_id")
+    # driver_id: el chofer elegido; null = "sin chofer por ahora"; ausente = uno libre automático.
+    con_chofer = not ("driver_id" in body and body["driver_id"] is None)
+    data = asignar_camion.asignar(user["org"], user["id"], path_param(event, "id"), str(body["vehicle_id"]),
+                                  str(body.get("codigo") or ""), body.get("driver_id") or None, con_chofer)
+    return json_response(200, {"data": data, "error": None})
+
+
+def choferes_del_viaje(event: dict) -> dict:
+    """Choferes que pueden ir en el camión del viaje (o en ?vehicle_id= si se está eligiendo camión)."""
+    permissions.for_event(event).require("planificacion", "view")
+    data = asignar_camion.choferes(_organization(event), path_param(event, "id"),
+                                   query_params(event).get("vehicle_id") or None)
+    return json_response(200, {"data": data, "error": None})
+
+
+def asignar_chofer_viaje(event: dict) -> dict:
+    """Asigna a mano el chofer de un viaje con camión; permiso de edición y código del coordinador."""
+    permissions.for_event(event).require("planificacion", "edit")
+    user = _app_user(event)
+    body = json.loads(event.get("body") or "{}")
+    if not body.get("driver_id"):
+        raise HttpError(400, "Falta driver_id")
+    data = asignar_camion.asignar_chofer(user["org"], user["id"], path_param(event, "id"), str(body["driver_id"]),
+                                         str(body.get("codigo") or ""))
+    return json_response(200, {"data": data, "error": None})
+
+
 def osrm(event: dict) -> dict:
     """Puente al OSRM propio para el mapa del frontend (osrm_proxy). Cualquier usuario con
     sesión: lo usan Planificación y Tracking. Devuelve el JSON de OSRM tal cual."""
@@ -169,7 +202,6 @@ def osrm(event: dict) -> dict:
 
 
 ROUTES = {
-    "GET /api/v1/planificacion/pedidos": list_orders,
     "GET /api/v1/planificacion/bandeja": list_bandeja,
     "GET /api/v1/planificacion/pedidos/{id}/articulos": get_articulos,
     "POST /api/v1/planificacion/pedidos/{id}/fecha-entrega": cambiar_fecha_entrega,
@@ -177,6 +209,12 @@ ROUTES = {
     "GET /api/v1/planificacion/planes/{id}": get_plan,
     "POST /api/v1/planificacion/planes": build_plan,
     "POST /api/v1/planificacion/planes/replanificar": replan_todo,
+    "GET /api/v1/planificacion/alertas/sin-camion": alertas_viajes_sin_camion,
+    "GET /api/v1/planificacion/viajes/{id}/camiones": camiones_del_viaje,
+    "POST /api/v1/planificacion/viajes/{id}/camion": asignar_camion_viaje,
+    "GET /api/v1/planificacion/viajes/{id}/choferes": choferes_del_viaje,
+    "GET /api/v1/planificacion/viajes/buscar": buscar_viajes,
+    "POST /api/v1/planificacion/viajes/{id}/chofer": asignar_chofer_viaje,
     "GET /api/v1/planificacion/osrm/{proxy+}": osrm,
 }
 

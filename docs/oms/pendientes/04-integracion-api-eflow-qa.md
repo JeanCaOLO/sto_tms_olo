@@ -6,15 +6,20 @@
 la protección contra liberar dos veces.
 
 ## Qué hay
-- Flag **`EFLOW_API_MODE`** (`.env.local`): `mock` (default, comportamiento anterior) | `qa`.
-  `EFLOW_API_WRITE=off` en modo `qa` = solo lectura (las escrituras se registran en el log y no se envían).
+- **El API de ePRAC es la única vía a eFlow** (`main` desde el 2026-12-15, `26ebd7a8`/`be5b2650`; integrado en `oms` el
+  2026-12-18): ya no existen el flag `EFLOW_API_MODE`, el modo mock ni el simulador `sim_expedicionescabecera`.
+  `EFLOW_API_WRITE=off` = solo lectura (las escrituras se registran en el log y no se envían). Con `OMS_SOURCE` distinto
+  de `live` el escritor no envía nada.
 - Cliente: `backend/common-services/layers/tms_common/tms_common/eflow_api.py` (JWT con caché, paginación, lotes de 100).
 - Lectura: `ingest_orders._eflow_api_disp_disp` (ObtenerExpediciones DISP/DISP, ventana `EFLOW_API_DIAS_ATRAS/ADELANTE`).
 - OMS: `handoff_pedidos.EflowApiWriter` — `actualizar_prioridad` → CambiarPrioridadExpedicion;
   `marcar_generada` → CambiarPrioridadExpedicion + GenerarAcciones.
 - Planificación: `plan_builder._enviar_viajes_a_eflow` → AsignarNumeroViajeWMH tras confirmar el plan (best-effort).
 - Tests: `backend/tests/test_eflow_api.py` (servidor falso con el contrato del PDF).
-- Ninguna plantilla SAM define `EFLOW_API_MODE` ni `EFLOW_QA_*`: las Lambdas desplegadas siguen en `mock`.
+- Credenciales: `EFLOW_QA_HOST/_USER/_PASSWORD` en local; en AWS, la clave `api` del secreto `EFLOW_SECRET_NAME` (la Lambda del
+  OMS ya lo recibe en `template.yaml`). **Falta red** desde la VPC del sandbox hacia el API (no hay VPN/TGW/peering), así
+  que en AWS el barrido fallaría al escribir. Además el barrido programado está **apagado en dev**
+  (`CorridasProgramadas=false`, `7c8f8e15`): hoy se corre en local (`backend/oms/run_local.py`) con la VPN del cliente.
 
 ## Qué falta / dudas
 1. ~~Verificar contra QA real~~ **Hecho 2026-11-23**: todos los endpoints probados (`docs/wms-eflow/pruebas-api-eprac-qa.md`).
@@ -29,7 +34,7 @@ la protección contra liberar dos veces.
 4. **Número de viaje:** `AsignarNumeroViajeWMH` solo acepta viajes que ya existen en WMH (corte en 8213 en QA).
    **Novedad v3.5.1.1:** hay `POST /api/Wmh/CrearViajeWmh` (devuelve `journeyId`) y `POST /api/Wmh/AnularViajeWmh`
    (solo si el viaje no tiene órdenes). **Implementado por Planificación el 2026-12-11** (Jesús, `e7de238` en
-   `planificacion-2`; todavía no está en `main`): crea el viaje WMH por cada viaje del TMS y asigna su `journeyId`.
+   `planificacion-2`; ya está en `main`): crea el viaje WMH por cada viaje del TMS y asigna su `journeyId`.
    Probado en QA con el pedido EPA 2200013263 (viaje 8217). Sigue abierto: el usuario de `createdBy` (en QA solo
    funcionó `admin`; hay que pedirle a ePRAC uno propio del TMS, `EFLOW_WMH_USUARIO`), si hay que mandarlo a futuro
    (Jean: "WMH desaparece") y cómo se le quita el viaje a un pedido. Es de Planificación.

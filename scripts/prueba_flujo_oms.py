@@ -1,12 +1,12 @@
 """Driver de PRUEBA del flujo OMS end-to-end en LOCAL (contra Aurora por el túnel).
 
 Flujo real (usa el MISMO código que producción, no mocks):
-  EFLOW (read-only) --ingest--> orders (bandeja)
+  EFLOW (API de ePRAC) --ingest--> orders (bandeja)
       -> Planificación (ventana 3 días, por fecha de ENTREGA)
       -> OMS barrido: PRIORIZA (dias_hasta_salida) + LIBERA (ventana por fecha de SALIDA)
 
 Módulos reales que invoca:
-  - backend/planning/src/ingest_orders.py :: ingest_cr()        (extracción EFLOW -> orders)
+  - backend/planning/src/ingest_orders.py :: ingest_cr()        (cola del API de ePRAC -> orders)
   - backend/planning/src/replan.py        :: replanificar_todo() (planifica (hoy, hoy+3])
   - backend/oms/src/app.py                :: correr()            (barrido ADR-013)
 
@@ -19,17 +19,16 @@ Uso (desde la raíz del repo):
   python scripts/prueba_flujo_oms.py priorizar [--hoy YYYY-MM-DD]  # pasadas 1 y 1b del OMS, SIN liberar
   python scripts/prueba_flujo_oms.py qa              # ingest -> plan -> priorizar -> estado (sin liberar)
 
-Modo QA (EFLOW_API_MODE=qa en .env.local): eFlow se usa SOLO por el API de QA (EFLOW_QA_HOST/_USER/
-_PASSWORD) y NO se cargan las credenciales SQL (*_EFLOW), que apuntan a producción. En este modo sí se
-escribe en eFlow QA: CambiarPrioridadExpedicion (priorizar) y AsignarNumeroViajeWMH (plan). Con
-EFLOW_API_WRITE=off se envía nada (solo lectura).
+eFlow se usa SOLO por el API de QA (EFLOW_QA_HOST/_USER/_PASSWORD); las credenciales SQL (*_EFLOW),
+que apuntan a producción, se descartan. Se escribe en eFlow QA: CambiarPrioridadExpedicion (priorizar),
+GenerarAcciones (liberar) y AsignarNumeroViajeWMH (plan). Con EFLOW_API_WRITE=off no se envía nada.
 
 Prerrequisitos (ver docs/pruebas-flujo-oms-local.md):
   - Túnel a Aurora en localhost:15432  (AWS_PROFILE=olo-tms)
-  - VPN/red interna hacia EFLOW (Host_EFLOW = 10.17.224.20)
-  - .env / .env.local con TMS_DB_* y las creds EFLOW (Host_EFLOW/Port_EFLOW/BD_EFLOW/User_EFLOW/Pass_EFLOW
-    o las estándar EFLOW_CR_*). EFLOW se toca SOLO LECTURA.
-  - Python con pytds + pg8000 instalados.
+  - VPN/red interna hacia el API de ePRAC (eFlow QA)
+  - .env / .env.local con TMS_DB_* y EFLOW_QA_HOST/_USER/_PASSWORD (API de ePRAC; nunca SQL).
+    EFLOW_API_WRITE=off para no escribir en eFlow.
+  - Python con pg8000 instalado.
 """
 import os
 import subprocess
@@ -58,27 +57,15 @@ def _cargar_env() -> None:
     # Planificación/OMS escriben DML -> usar el app user; modo live para leer de la BD.
     os.environ.setdefault("TMS_DB_USER", "tms_app")
     os.environ["OMS_SOURCE"] = "live"
-    if os.environ.get("EFLOW_API_MODE", "").strip().lower() == "qa":
-        # Modo QA: eFlow SOLO por el API de QA. Las creds SQL (*_EFLOW) son de PRODUCCIÓN: no se cargan.
-        for k in [k for k in os.environ if k.startswith("EFLOW_CR_")]:
-            del os.environ[k]
-        faltan = [k for k in ("EFLOW_QA_HOST", "EFLOW_QA_USER", "EFLOW_QA_PASSWORD") if not os.environ.get(k)]
-        if faltan or not os.environ["EFLOW_QA_HOST"].lower().startswith("http"):
-            sys.exit(f"Modo QA: faltan {faltan or ['EFLOW_QA_HOST con la URL http del API']} en .env.local")
-        escritura = os.environ.get("EFLOW_API_WRITE", "on")
-        print(f"[eFlow] API de QA {os.environ['EFLOW_QA_HOST']} (escrituras: {escritura}); SQL de producción NO cargado",
-              flush=True)
-        return
-    # El código real espera EFLOW_CR_*; si solo están los nombres *_EFLOW, se mapean.
-    alias = {"EFLOW_CR_HOST": "Host_EFLOW", "EFLOW_CR_PORT": "Port_EFLOW",
-             "EFLOW_CR_USER": "User_EFLOW", "EFLOW_CR_PASSWORD": "Pass_EFLOW",
-             "EFLOW_CR_DB_SAP": "BD_EFLOW"}
-    for estandar, viejo in alias.items():
-        if not os.environ.get(estandar) and os.environ.get(viejo):
-            os.environ[estandar] = os.environ[viejo]
-    # Planificación/OMS escriben DML -> usar el app user; modo live para leer de la BD.
-    os.environ.setdefault("TMS_DB_USER", "tms_app")
-    os.environ["OMS_SOURCE"] = "live"
+    # eFlow SOLO por el API de ePRAC. Las creds SQL (*_EFLOW / EFLOW_CR_*) son de PRODUCCIÓN: no se usan.
+    for k in [k for k in os.environ if k.startswith("EFLOW_CR_")]:
+        del os.environ[k]
+    faltan = [k for k in ("EFLOW_QA_HOST", "EFLOW_QA_USER", "EFLOW_QA_PASSWORD") if not os.environ.get(k)]
+    if faltan or not os.environ["EFLOW_QA_HOST"].lower().startswith("http"):
+        sys.exit(f"Faltan {faltan or ['EFLOW_QA_HOST con la URL http del API']} en .env.local")
+    escritura = os.environ.get("EFLOW_API_WRITE", "on")
+    print(f"[eFlow] API de QA {os.environ['EFLOW_QA_HOST']} (escrituras: {escritura}); SQL de producción NO cargado",
+          flush=True)
 
 
 def _path(*subdirs: str) -> None:
@@ -127,7 +114,7 @@ def cmd_ingest(dry_run: bool, limite: int) -> None:
     print(f"== INGEST EFLOW -> orders (dry_run={dry_run}, limite={limite}) ==")
     res = ingest_orders.ingest_cr(limite=limite, dry_run=dry_run)
     print(f"  leidos={res['leidos']} upserted={res['upserted']} saltados={res['saltados']} "
-          f"espejadas={res['espejadas']}")
+          f"salidos={res['salidos']}")
     if res["faltantes"]:
         print("  faltantes (FK sin resolver):")
         for f in res["faltantes"]:
@@ -180,8 +167,6 @@ def cmd_priorizar(hoy: str | None) -> None:
 
 
 def cmd_qa() -> None:
-    if os.environ.get("EFLOW_API_MODE", "").strip().lower() != "qa":
-        sys.exit("El comando 'qa' exige EFLOW_API_MODE=qa en .env.local")
     for etapa in ("estado", "ingest", "plan", "priorizar", "estado"):
         print(f"\n########## {etapa.upper()} ##########", flush=True)
         r = subprocess.run([sys.executable, __file__, etapa])

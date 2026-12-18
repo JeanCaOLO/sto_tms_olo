@@ -9,22 +9,19 @@ hoy en adelante. UPSERT idempotente por la clave de eFlow
 (eflow_id_almacen, eflow_id_compania, eflow_id_sucursal, eflow_id_expedicion):
 re-ingestar NO duplica, actualiza estado/fecha/peso.
 
-Read-only contra eFlow; escribe el UPSERT en `orders`. No se leen líneas ni artículos:
-planificación trabaja solo con la cabecera del pedido.
-
-FLAG `EFLOW_API_MODE` (tms_common.eflow_api): `mock` (default) lee por SQL como siempre;
-`qa` lee la cola por el API REST de eFlow QA (ObtenerExpediciones). El API NO trae peso,
-volumen, líneas, dirección, coordenadas ni ruta: en `qa` esas columnas se CONSERVAN si el
-pedido ya existe (COALESCE) y quedan NULL si es nuevo; no se espeja a sim_expedicionescabecera
-ni se leen líneas (no hay API para eso).
+Read-only contra eFlow y SOLO por el API REST de ePRAC (ObtenerExpediciones v3.5.1.1; nunca SQL).
+Escribe el UPSERT en `orders` y las líneas en `tbl_order_items` (ingest_items; Guías y Devoluciones las leen).
+El API trae totales, dirección y líneas; NO trae coordenadas ni una ruta que sea zona del TMS. Lo que llegue
+NULL se CONSERVA si el pedido ya existe (COALESCE); coordenadas y dirección faltantes salen del punto de
+entrega del cliente en Aurora.
 """
 import os
 from datetime import date, timedelta
 
 import cliente_retira
+import ingest_items
 import salientes
-import sim_eflow_sync
-from tms_common import eflow_api, eflow_db, pg
+from tms_common import eflow_api, pg
 
 PAIS = "cr"
 # Constantes de scope de CR (countries/organizations/warehouses de tms_olo).
@@ -32,36 +29,20 @@ ORG_CR = "11111111-1111-1111-1111-111111111111"
 WAREHOUSE_CR = "56ce1ef7-cdc5-4b20-89dc-30362101ab3b"
 
 
-def _eflow_disp_disp(limite: int) -> list[dict]:
-    sap = eflow_db.db_names(PAIS).db_sap
-    sql = f"""
-SELECT TOP (%(limite)s)
-  e.IDCOMPANIA, e.IDALMACEN, e.IDSUCURSAL, e.IDEXPEDICION, e.IDCLIENTE,
-  e.RUTA, e.PRIORIDAD, e.TPEXES, e.TPEXSI,
-  CONVERT(varchar(10), e.FECHAEXPEDICIONPLANIFICADA, 23) AS FECHA,
-  e.PESOPEDIDO_TOTAL, e.CUBICAJEPEDIDO_TOTAL, e.COSTO_TOTAL,
-  e.OBSERVACIONESEXPEDICION AS OBSERVACIONES, NULL AS CANT_LINEAS,
-  cl.DIRECCIONLARGA, cl.LATITUD, cl.LONGITUD
-FROM {sap}.dbo.EXPEDICIONESCABECERA e
-LEFT JOIN {sap}.dbo.CLIENTES cl
-  ON cl.IDCLIENTE = e.IDCLIENTE AND cl.IDCOMPANIA = e.IDCOMPANIA
-WHERE e.FECHACIERRE IS NULL AND e.NUMEROVIAJEWMH IS NULL
-  AND e.TPEXES = 'DISP' AND e.TPEXSI = 'DISP'
-  AND e.FECHAEXPEDICIONPLANIFICADA >= CAST(GETDATE() AS date)
-ORDER BY e.FECHAEXPEDICIONPLANIFICADA"""
-    return eflow_db.query(PAIS, sql, {"limite": limite})
-
-
-def _eflow_api_disp_disp(limite: int) -> list[dict]:
-    """Cola DISP/DISP desde el API de eFlow QA, con la forma de fila que espera el ingest.
+def _eflow_api_disp_disp(limite: int) -> tuple[list[dict], set[tuple[str, str]]]:
+    """Cola DISP/DISP desde el API de ePRAC, con la forma de fila que espera el ingest.
 
     El API filtra por rango de fechas: se pide una ventana ancha (EFLOW_API_DIAS_ATRAS /
-    EFLOW_API_DIAS_ADELANTE, 30 por defecto) y se aplican aquí las mismas reglas que el SQL:
-    sin viaje asignado y fecha planificada de hoy en adelante."""
+    EFLOW_API_DIAS_ADELANTE, 30 por defecto) y se aplican aquí las reglas de la cola:
+    sin viaje asignado y fecha planificada de hoy en adelante. Trae totales, dirección y las líneas
+    (`DETALLES`, para ingest_items). La `ruta` de eFlow ("04", "44") no es la zona del TMS: RUTA va None.
+    Devuelve (filas, en_cola): `en_cola` son TODAS las {(expedición, compañía)} DISP/DISP que
+    devolvió el API (sin filtrar ni cortar por `limite`), para detectar los salientes."""
     hoy = date.today()
     atras = int(os.environ.get("EFLOW_API_DIAS_ATRAS", "30"))
     adelante = int(os.environ.get("EFLOW_API_DIAS_ADELANTE", "30"))
     items = eflow_api.obtener_expediciones(hoy - timedelta(days=atras), hoy + timedelta(days=adelante), "DISP", "DISP")
+    en_cola = {(str(it["idExpedicion"]), str(it["idCompania"])) for it in items}
     filas = []
     for it in items:
         fecha = str(it.get("fechaExpedicionPlanificada") or "")[:10]
@@ -71,11 +52,14 @@ def _eflow_api_disp_disp(limite: int) -> list[dict]:
             "IDCOMPANIA": it["idCompania"], "IDALMACEN": it["idAlmacen"], "IDSUCURSAL": it["idSucursal"],
             "IDEXPEDICION": it["idExpedicion"], "IDCLIENTE": it.get("idCliente"), "RUTA": None,
             "PRIORIDAD": it.get("prioridad"), "TPEXES": it.get("estado"), "TPEXSI": it.get("situacion"),
-            "FECHA": fecha, "PESOPEDIDO_TOTAL": None, "CUBICAJEPEDIDO_TOTAL": None, "COSTO_TOTAL": None,
-            "OBSERVACIONES": it.get("observaciones"), "CANT_LINEAS": None,
-            "DIRECCIONLARGA": None, "LATITUD": None, "LONGITUD": None})
+            "FECHA": fecha, "PESOPEDIDO_TOTAL": it.get("pesoPedidoTotal"),
+            "CUBICAJEPEDIDO_TOTAL": it.get("cubicajePedidoTotal"), "COSTO_TOTAL": it.get("costoTotal"),
+            "OBSERVACIONES": it.get("observaciones"),
+            "CANT_LINEAS": len(it["detalles"]) if it.get("detalles") is not None else None,
+            "DIRECCIONLARGA": it.get("direccionPedido"), "LATITUD": None, "LONGITUD": None,
+            "DETALLES": it.get("detalles") or []})
     filas.sort(key=lambda r: r["FECHA"])
-    return filas[:limite]
+    return filas[:limite], en_cola
 
 
 def _mapa(sql: str, params: list, clave: str, valor: str) -> dict:
@@ -141,7 +125,7 @@ DO UPDATE SET
   -- Fecha cambiada a mano en la Bandeja (sql/57): eFlow ya no la pisa; lo suyo queda en delivery_date_eflow.
   delivery_date = CASE WHEN orders.delivery_date_changed_at IS NULL THEN EXCLUDED.delivery_date ELSE orders.delivery_date END,
   delivery_date_eflow = EXCLUDED.delivery_date_eflow, planned_dispatch_at = EXCLUDED.planned_dispatch_at,
-  -- COALESCE: el API REST de eFlow (EFLOW_API_MODE=qa) no trae estos campos; si llegan NULL se conserva lo ya cargado.
+  -- COALESCE: el API de ePRAC no trae estos campos; si llegan NULL se conserva lo ya cargado.
   total_weight = COALESCE(EXCLUDED.total_weight, orders.total_weight),
   total_volume = COALESCE(EXCLUDED.total_volume, orders.total_volume),
   total_items = COALESCE(EXCLUDED.total_items, orders.total_items),
@@ -153,7 +137,7 @@ DO UPDATE SET
   wms_status = EXCLUDED.wms_status, wms_situation = EXCLUDED.wms_situation,
   observaciones = EXCLUDED.observaciones, es_cliente_retira = EXCLUDED.es_cliente_retira,
   final_customer_id = EXCLUDED.final_customer_id, updated_at = now()
--- Liberado por el OMS = congelado: eFlow real sigue en DISP/DISP (el OMS aún no le escribe) y
+-- Liberado por el OMS = congelado: eFlow puede seguir devolviéndolo en DISP/DISP un rato y
 -- pisaba el GENE del OMS y los datos de un viaje ya liberado. Tras liberar, la ingesta no lo toca.
 WHERE orders.oms_processed_at IS NULL"""
 
@@ -184,8 +168,7 @@ def _prioridad(v) -> int | None:
 
 def ingest_cr(limite: int = 500, dry_run: bool = False) -> dict:
     """Sincroniza la cola DISP/DISP de eFlow CR en `orders`. dry_run no escribe."""
-    qa = eflow_api.activo()
-    filas = _eflow_api_disp_disp(limite) if qa else _eflow_disp_disp(limite)
+    filas, en_cola = _eflow_api_disp_disp(limite)
     customers, finals, branches = _lookups(filas)
     puntos = _puntos_entrega(list(finals.values()))
     upserted = 0
@@ -209,11 +192,10 @@ def ingest_cr(limite: int = 500, dry_run: bool = False) -> dict:
                 str(r["IDEXPEDICION"]), str(r["IDCLIENTE"]) if r["IDCLIENTE"] is not None else None,
             ])
         upserted += 1
-    # Los que salieron de la cola (despachados/cerrados en eFlow) dejan la bandeja.
-    # En `qa` no hay lectura por llave en el API (ObtenerExpediciones exige estado+situación): no se refrescan.
-    salidos = 0 if (dry_run or qa) else salientes.refrescar(
-        PAIS, ORG_CR, {(str(r["IDEXPEDICION"]), str(r["IDCOMPANIA"])) for r in filas})
-    # Espejo de la cabecera de eFlow (sim_expedicionescabecera) para el write-back.
-    espejadas = 0 if (dry_run or qa) else sim_eflow_sync.sincronizar()
-    return {"leidos": len(filas), "upserted": upserted, "saltados": len(faltantes), "salidos": salidos, "espejadas": espejadas,
-            "faltantes": faltantes[:20], "dry_run": dry_run, "fuente": eflow_api.modo()}
+    # Los que salieron de la cola (despachados/cerrados/en viaje en eFlow) dejan la bandeja.
+    salidos = 0 if dry_run else salientes.refrescar(ORG_CR, en_cola)
+    # Líneas del pedido (v3.5.1.1, `detalles`).
+    lineas = 0 if dry_run else ingest_items.sincronizar(ORG_CR, [str(r["IDEXPEDICION"]) for r in filas],
+                                                        [d for r in filas for d in r.get("DETALLES", [])])
+    return {"leidos": len(filas), "upserted": upserted, "saltados": len(faltantes), "salidos": salidos,
+            "lineas": lineas, "faltantes": faltantes[:20], "dry_run": dry_run, "fuente": "api"}

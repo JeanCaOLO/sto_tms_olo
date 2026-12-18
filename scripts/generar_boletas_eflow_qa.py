@@ -177,7 +177,7 @@ def leer_maestros_qa() -> tuple[dict, dict, dict]:
 
 def leer_historia(dias: int) -> dict:
     """Pedidos EXPERP reales de Cofersa/EPA en QA, resumidos para imitar precios, zonas, referencias y tamaños."""
-    os.environ["EFLOW_API_MODE"], os.environ["EFLOW_API_WRITE"] = "qa", "off"
+    os.environ["EFLOW_API_WRITE"] = "off"
     from tms_common import eflow_api
 
     hoy, pedidos = date.today(), {}

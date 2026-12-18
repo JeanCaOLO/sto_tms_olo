@@ -2,7 +2,7 @@
 
 Contraparte del OMS al plan de pruebas de Planificación (2026-10-21), CORREGIDA al
 modelo real: NO existe oms.pedidos; el OMS escribe en public.tbl_orders y la costura en
-sim_expedicionescabecera; priorizar deja DISP (no GENE, no oms_processed_at) y liberar
+eFlow por el API de ePRAC; priorizar deja DISP (no GENE, no oms_processed_at) y liberar
 pone GENE + oms_processed_at solo dentro de la ventana dispatch_date − dias_prep_picking.
 
 Por defecto es READ-ONLY: solo consulta Aurora y verifica invariantes del estado
@@ -102,19 +102,12 @@ def verificar(cur) -> list[tuple[str, bool, str]]:
     r.append(("Fuera de ventana NO liberado (dispatch_date > hoy+1)", fuera_lib == 0,
               f"{fuera_lib} liberados fuera de ventana (debe ser 0)"))
 
-    # T11 / costura — cada liberado tiene su fila en el espejo con TPEXSI='GENE'.
-    sin_espejo = _uno(cur, """
-        select count(*) from tbl_orders o
-        where o.oms_processed_at is not null
-          and not exists (
-            select 1 from sim_expedicionescabecera s
-            where s."IDALMACEN"   = o.eflow_id_almacen
-              and s."IDCOMPANIA"  = o.eflow_id_compania
-              and s."IDSUCURSAL"  = o.eflow_id_sucursal
-              and s."IDEXPEDICION"= o.eflow_id_expedicion
-              and s."TPEXSI" = 'GENE')""")
-    r.append(("Cada liberado tiene fila GENE en sim_expedicionescabecera", sin_espejo == 0,
-              f"{sin_espejo} liberados sin espejo GENE (debe ser 0)"))
+    # T11 / costura — cada liberado quedó 'completado' (escritura 2 al API de ePRAC confirmada).
+    sin_confirmar = _uno(cur, """
+        select count(*) from tbl_orders
+        where oms_processed_at is not null and handoff_status is distinct from 'completado'""")
+    r.append(("Cada liberado tiene la escritura 2 confirmada (completado)", sin_confirmar == 0,
+              f"{sin_confirmar} liberados sin confirmar en eFlow (disparo_pendiente; debe ser 0)"))
 
     # T12 — hay bitácora del OMS (la pestaña Logs lee de aquí).
     tiene_logs = _uno(cur, "select case when to_regclass('public.tbl_oms_logs') is null then 0 else 1 end")
