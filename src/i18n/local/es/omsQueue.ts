@@ -31,7 +31,6 @@ export default {
   'omsQueue.colDispatchDate': 'Fecha Entrega',
   'omsQueue.colSalidaDate': 'Fecha Salida',
   'omsQueue.colCreatedDate': 'Fecha creación',
-  'omsQueue.colScore': 'Score',
   'omsQueue.colStatus': 'Estado',
   'omsQueue.colSituation': 'Situación',
 };
