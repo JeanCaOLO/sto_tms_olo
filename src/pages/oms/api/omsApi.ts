@@ -268,10 +268,15 @@ export const omsApi = {
   // Acción manual "Liberar pedido" (DECIDED 2026-11-04): POST /api/v1/oms/pedidos/liberar.
   // Cofersa → prioridad 0 + GENE; EPA conserva su prioridad. Lanza si el backend rechaza
   // o si ningún pedido quedó liberado (p. ej. ya no estaba en la cola).
-  async liberarPedidos(idExpediciones: string[], motivo?: string): Promise<{ liberados: number; pendientes: number }> {
+  // El pedido va con la llave EFLOW completa: el nº de expedición solo puede repetirse
+  // entre compañías o almacenes.
+  async liberarPedidos(pedidos: QueueOrder[], motivo?: string): Promise<{ liberados: number; pendientes: number }> {
+    const llaves = pedidos.map((o) => ({
+      id_almacen: o.warehouseId, id_compania: o.companyId, id_sucursal: o.branchId, id_expedicion: o.ref,
+    }));
     const { ok, body } = await apiFetch('/v1/oms/pedidos/liberar', {
       method: 'POST',
-      body: JSON.stringify({ id_expediciones: idExpediciones, ...(motivo ? { motivo } : {}) }),
+      body: JSON.stringify({ pedidos: llaves, ...(motivo ? { motivo } : {}) }),
     });
     if (!ok) throw new Error(body?.error?.message ?? 'No se pudo liberar el pedido.');
     const data = body?.data ?? {};
