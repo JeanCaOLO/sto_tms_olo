@@ -246,7 +246,8 @@ def registrar_corrida(run, contexto: dict, pedidos: list[dict], flota: list[dict
                        sede.region, sede.origen, informe.get("fuente_matriz"), len(pedidos), len(viajes),
                        informe.get("km"), duracion_ms, informe.get("error"),
                        json.dumps({**_parametros(), "informe": {k: informe.get(k) for k in
-                                                                ("costo_colones", "terceros", "tn_modo", "sin_camion")}},
+                                                                ("costo_colones", "terceros", "tn_modo", "sin_camion",
+                                                                 "salida_recortada")}},
                                   default=str),
                        json.dumps(entrada, default=str),
                        json.dumps(resultado, default=str), contexto["created_by"]])
@@ -319,6 +320,10 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
         inicio = time.monotonic()
         viajes = motor_ruteo.asignar_y_ordenar(normales, flota, sede, usos, informe=informe, costos=costos_flota)
         tiempo_salida.ajustar(viajes, sede, informe)  # T-n por carretera si TN_MODO=carretera (fase 5)
+        recortados = tiempo_salida.sin_salida_pasada(viajes, fecha)
+        if recortados:
+            informe["salida_recortada"] = recortados
+            log.warning("plan %s %s: %s viajes con salida en el pasado, recortada a hoy", customer, fecha, recortados)
         if informe.get("sin_camion"):  # se acabó la flota: van en viajes sin camión, transporte los asigna
             log.warning("plan %s %s: %s pedidos en viajes sin camión", customer, fecha, len(informe["sin_camion"]))
         duracion_ms = round((time.monotonic() - inicio) * 1000)
@@ -332,7 +337,9 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
         recolectas.agendar(run, org, warehouse, customer, fecha, motor_ruteo.clave, created_by)  # devoluciones → paradas collection
         if retira:  # grupo de cliente-retira: zona RETIRA, sin camión
             seq += 1
-            _persistir_viaje(run, plan_id, seq, _viaje_retira(retira, sede), run_id, f"{prefijo}-{seq:03d}", eflow_pend)
+            viaje_retira = _viaje_retira(retira, sede)
+            tiempo_salida.sin_salida_pasada([viaje_retira], fecha)
+            _persistir_viaje(run, plan_id, seq, viaje_retira, run_id, f"{prefijo}-{seq:03d}", eflow_pend)
         return plan_id
 
     plan_id = str(pg.run_in_transaction(trabajo))
