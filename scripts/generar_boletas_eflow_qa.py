@@ -379,13 +379,15 @@ def _abrir_plantilla(plantilla_path: Path):
     return wb, base, base.cell(PRIMERA_LINEA, 15).number_format
 
 
-def _llenar(ws, e: dict, fecha_carga: str, almacen_destino: str, formato_numero: str) -> None:
+def _llenar(ws, e: dict, d: date, almacen_destino: str, formato_numero: str) -> None:
     """Escribe un pedido en la hoja `ws` (la hoja se llama como el pedido)."""
-    entrega = _texto_fecha(e["entrega"])
+    fecha_carga, entrega = _texto_fecha(d), _texto_fecha(e["entrega"])
     ws.title = e["pedido"]
     ws.print_area = "A1:Q107"
-    ws["C18"].value = fecha_carga
-    ws["C18"].number_format = "@"
+    # C18 es la fecha que se ve en el encabezado (la plantilla trae =TODAY()). Va como fecha de Excel con el formato de
+    # la plantilla, como en los dos archivos que eFlow cargó (2026-12-14 y 9900000001-test). La "Fecha" que importa
+    # eFlow es P10, que sí va como texto.
+    ws["C18"].value = datetime(d.year, d.month, d.day)
     ws["Q95"].value = round(sum(l["total"] for l in e["lineas"]), 2)
     ws["P6"].value, ws["P7"].value, ws["P8"].value = e["ref1"], e["ref2"], e["ref3"]
     ws["P9"].value = e["pedido"]
@@ -419,6 +421,41 @@ def _guardar(wb, salida: Path) -> None:
     a_cadenas_compartidas(salida)
 
 
+def _simplificar(wb) -> None:
+    """Deja el libro como el de un pedido que eFlow sí carga suelto (`9900000001-test.xlsx`, 2026-12-21): solo la hoja
+    del pedido. Sin la hoja SERIES (ningún artículo elegido maneja series), sin el vínculo a otro libro, sin la
+    protección del libro y sin los nombres globales de la plantilla (DATA1..11, TEST*, `SL` apunta al libro vinculado).
+    Con la plantilla completa, un libro de un solo pedido da en eFlow "No hay ninguna fila en la posición 1"."""
+    del wb[HOJA_SERIES]
+    wb.security = None
+    wb._external_links = []
+    for nombre in list(wb.defined_names):
+        del wb.defined_names[nombre]
+    wb.custom_doc_props.props = []
+    wb.active = 0
+
+
+def _lista_de_hojas(xlsx: Path) -> None:
+    """Escribe en `docProps/app.xml` la lista de hojas (HeadingPairs/TitlesOfParts), como la guarda Excel y como la trae
+    el archivo que eFlow carga. openpyxl no la escribe."""
+    with zipfile.ZipFile(xlsx) as z:
+        partes = {n: z.read(n) for n in z.namelist()}
+    hojas = re.findall(r'<sheet [^>]*name="([^"]+)"', partes["xl/workbook.xml"].decode("utf-8"))
+    titulos = "".join(f"<vt:lpstr>{h}</vt:lpstr>" for h in hojas)  # el nombre ya viene escapado como XML
+    partes["docProps/app.xml"] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+        '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" '
+        'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
+        "<Application>Microsoft Excel</Application><DocSecurity>0</DocSecurity>"
+        '<HeadingPairs><vt:vector size="2" baseType="variant"><vt:variant><vt:lpstr>Worksheets</vt:lpstr></vt:variant>'
+        f'<vt:variant><vt:i4>{len(hojas)}</vt:i4></vt:variant></vt:vector></HeadingPairs>'
+        f'<TitlesOfParts><vt:vector size="{len(hojas)}" baseType="lpstr">{titulos}</vt:vector></TitlesOfParts>'
+        "</Properties>").encode("utf-8")
+    with zipfile.ZipFile(xlsx, "w", zipfile.ZIP_DEFLATED) as z:
+        for nombre, datos in partes.items():
+            z.writestr(nombre, datos)
+
+
 def _texto_fecha(d: date) -> str:
     return datetime(d.year, d.month, d.day).strftime(FORMATO_FECHA)
 
@@ -428,19 +465,23 @@ def escribir_excel(plantilla_path: Path, salida: Path, d: date, expediciones: li
     wb, base, formato_numero = _abrir_plantilla(plantilla_path)
     hojas = [base] + [wb.copy_worksheet(base) for _ in range(len(expediciones) - 1)]
     for ws, e in zip(hojas, expediciones):
-        _llenar(ws, e, _texto_fecha(d), almacen_destino, formato_numero)
+        _llenar(ws, e, d, almacen_destino, formato_numero)
     _guardar(wb, salida)
 
 
 def escribir_carpeta(plantilla_path: Path, carpeta: Path, d: date, expediciones: list[dict],
                      almacen_destino: str) -> list[Path]:
-    """Un libro por pedido (`<pedido>.xlsx`), cada uno con su hoja S.O. y SERIES como la plantilla."""
+    """Un libro por pedido (`<pedido>.xlsx`) con una sola hoja, la del pedido (ver `_simplificar`)."""
     archivos = []
     for i, e in enumerate(expediciones, 1):
         wb, base, formato_numero = _abrir_plantilla(plantilla_path)
-        _llenar(base, e, _texto_fecha(d), almacen_destino, formato_numero)
+        _llenar(base, e, d, almacen_destino, formato_numero)
+        _simplificar(wb)
         archivo = carpeta / f"{e['pedido']}.xlsx"
-        _guardar(wb, archivo)
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        wb.save(archivo)
+        a_cadenas_compartidas(archivo)
+        _lista_de_hojas(archivo)
         archivos.append(archivo)
         if i % 50 == 0:
             print(f"    {i}/{len(expediciones)} archivos")
@@ -493,9 +534,11 @@ def a_cadenas_compartidas(xlsx: Path) -> None:
             z.writestr(nombre, datos)
 
 
-def verificar(archivos: list[Path], d: date, clientes, articulos, aurora_ok, almacen_destino: str) -> list[str]:
-    """Relee los Excel ya guardados y los valida contra lo leído de QA (no confía en el armado). Con varios archivos
-    (uno por pedido), cada uno debe tener una sola hoja de pedido llamada como el archivo; el stock se suma entre todos."""
+def verificar(archivos: list[Path], d: date, clientes, articulos, aurora_ok, almacen_destino: str,
+              simple: bool = False) -> list[str]:
+    """Relee los Excel ya guardados y los valida contra lo leído de QA (no confía en el armado). `simple` = un archivo
+    por pedido (`--carpeta`): cada uno con solo la hoja del pedido, llamada como el archivo. El stock se suma entre
+    todos los archivos."""
     import openpyxl
 
     errores, pedidos, pedido_por_art, hojas = [], set(), Counter(), []
@@ -506,16 +549,26 @@ def verificar(archivos: list[Path], d: date, clientes, articulos, aurora_ok, alm
                 errores.append(f"{archivo.name}: el libro tiene cadenas en línea: eFlow las leería vacías")
             if any(b"<f>" in z.read(n) or b"<f " in z.read(n) for n in z.namelist() if n.startswith("xl/worksheets/")):
                 errores.append(f"{archivo.name}: el libro tiene fórmulas: eFlow leería su resultado, que openpyxl no guarda")
+            if simple:  # ver _simplificar y _lista_de_hojas
+                libro = z.read("xl/workbook.xml").decode("utf-8")
+                if any("externalLink" in n for n in z.namelist()) or "<workbookProtection" in libro:
+                    errores.append(f"{archivo.name}: quedó el vínculo a otro libro o la protección de la plantilla")
+                if re.search(r'<definedName (?![^>]*localSheetId)', libro):
+                    errores.append(f"{archivo.name}: quedaron nombres globales de la plantilla")
+                if f"<vt:lpstr>{archivo.stem}</vt:lpstr>" not in z.read("docProps/app.xml").decode("utf-8"):
+                    errores.append(f"{archivo.name}: docProps/app.xml no lista la hoja del pedido")
         wb = openpyxl.load_workbook(archivo)
         propias = [ws for ws in wb.worksheets if ws.title != HOJA_SERIES]
-        if wb.sheetnames[-1] != HOJA_SERIES:
+        if simple and wb.sheetnames != [archivo.stem]:
+            errores.append(f"{archivo.name}: debe tener solo la hoja del pedido, llamada como el archivo ({wb.sheetnames})")
+        if not simple and wb.sheetnames[-1] != HOJA_SERIES:
             errores.append(f"{archivo.name}: falta la hoja {HOJA_SERIES!r} al final")
-        if len(archivos) > 1 and [ws.title for ws in propias] != [archivo.stem]:
-            errores.append(f"{archivo.name}: debe tener una sola hoja de pedido, llamada como el archivo")
         hojas += propias
     fecha_carga = _texto_fecha(d)
     for ws in hojas:
         cia, cli, ped = ws["P13"].value, ws["P15"].value, ws["P9"].value
+        if ws["C18"].value != datetime(d.year, d.month, d.day):
+            errores.append(f"{ws.title}: la fecha del encabezado C18 es {ws['C18'].value!r}")
         if ped in pedidos or ws.title != ped:
             errores.append(f"{ws.title}: pedido repetido o la hoja no se llama como el pedido")
         pedidos.add(ped)
@@ -572,7 +625,8 @@ def main() -> None:
     p.add_argument("--plantilla", required=True, type=Path, help="boleta limpia (hojas S.O. y SERIES)")
     destino = p.add_mutually_exclusive_group(required=True)
     destino.add_argument("--salida", type=Path, help="un solo Excel con una hoja por pedido")
-    destino.add_argument("--carpeta", type=Path, help="carpeta con un Excel por pedido (<pedido>.xlsx); se crea si no existe")
+    destino.add_argument("--carpeta", type=Path, help="carpeta con un Excel por pedido (<pedido>.xlsx) que trae solo la hoja del pedido; "
+                              "se crea si no existe")
     p.add_argument("--fecha-carga", required=True, type=date.fromisoformat, help="día en que se carga en QA (D)")
     p.add_argument("--cofersa", type=int, default=150)
     p.add_argument("--epa", type=int, default=50)
@@ -662,7 +716,8 @@ def main() -> None:
         escribir_excel(args.plantilla, args.salida, args.fecha_carga, expediciones, args.almacen_destino)
         archivos = [args.salida]
     print("5/5 Verificando el Excel guardado...")
-    errores = verificar(archivos, args.fecha_carga, clientes, articulos, aurora_ok, args.almacen_destino)
+    errores = verificar(archivos, args.fecha_carga, clientes, articulos, aurora_ok, args.almacen_destino,
+                        simple=bool(args.carpeta))
 
     if args.resumen:
         with open(args.resumen, "w", encoding="utf-8", newline="") as f:
