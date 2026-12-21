@@ -239,3 +239,4 @@ Da distancias y tiempos reales por carretera al motor de ruteo de Planificación
 | 2026-12-17 | Desde `main` (PR #62): `dev-tms-planning` (ruta GET /api/v1/planificacion/viajes/buscar) y frontend redesplegados: buscador de viajes en Planificación. Verificado: `estado_ruteo` ok, ruta nueva responde 401 sin token. | Claude |
 | 2026-12-18 | Desde `main` (PR #63): `dev-tms-planning` redesplegado (la salida de un viaje no queda antes del día en que se planifica). Verificado: `estado_ruteo` ok. | Claude |
 | 2026-12-21 | Desde `main` (PR #65): `dev-tms-planning` redesplegado (ventana de planificación y bandeja en días de trabajo, con `tbl_holidays`; parámetro `DiasCorrida` = MON-FRI en dev). Verificado: `estado_ruteo` ok, bandeja responde 401 sin token, schedules con MON-FRI. | Claude |
+| 2026-12-21 | Desde `main` (hasta PR #65, incluye #64 del OMS): frontend redesplegado. Verificado: job Amplify SUCCEED, sitio responde 200. | Claude |
