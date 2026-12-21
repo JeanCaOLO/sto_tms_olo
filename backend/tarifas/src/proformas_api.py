@@ -12,6 +12,8 @@ from tms_common.errors import HttpError
 from tms_common.event import auth_user, json_body, path_param
 from tms_common.responses import json_response
 
+import correspondencia
+import correspondencia_rules
 import proformas_flow
 import tarifas_carrier
 import tarifas_db
@@ -35,6 +37,12 @@ DIRECT_STATUS_MESSAGE = "El estado y las fases de una proforma cambian solo con 
 
 def check_direct_write(table: str, kind: str, values: object) -> None:
     """La API genérica no puede saltarse el flujo: ni cambiar fases ni el estado de una proforma."""
+    if correspondencia_rules.enabled():
+        if table == "tarifas_proforma_email_config":
+            raise HttpError(405, "Configura el correo desde Correspondencia.")
+        if table == PROFORMAS and isinstance(values, dict) and (
+                kind == "update" and "email_sent_at" in values or values.get("email_sent_at") is not None):
+            raise HttpError(405, "La confirmación de envío se registra desde Correspondencia.")
     if table == CLAIMS and kind in ("insert", "update", "delete"):
         raise HttpError(405, "Los reclamos cambian solo con la decisión de la proforma (rechazar, apelar, reiniciar).")
     if table == ITEMS and kind == "delete":
@@ -147,6 +155,9 @@ def decide(event: dict) -> dict:
         sql, params = _audit_sql(proforma_id, action, actor, caller.role_name, proforma["status"], plan["status"],
                                  (str(body.get("comment") or "").strip() or None))
         run(sql, params)
+        if (correspondencia_rules.enabled() and proforma["status"] != "Aprobado"
+                and plan["status"] == "Aprobado"):
+            correspondencia.enqueue_approval(run, proforma, actor)
         return []
 
     tarifas_db.run_in_transaction(apply, retries=2)

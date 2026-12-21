@@ -42,6 +42,7 @@ import tarifas_carrier
 from tarifas_business_rules import MARKS_TABLE, MARK_CONFLICT
 import tarifas_db
 import tarifas_metrics
+import correspondencia
 import proformas_api
 import returns_gate
 import tarifas_perms
@@ -366,8 +367,11 @@ _reads = tms_handler({_as_get(key): fn for key, fn in READ_POSTS.items()})
 
 def handler(event: dict, context: object) -> dict:
     """Despacha la request y deja una línea de métricas (ver `tarifas_metrics`)."""
-    if event.get("action") == "authorize_send":  # invocación directa desde la Lambda de envío (sin HTTP)
-        return proformas_api.authorize_send(event)
+    if "requestContext" not in event and "routeKey" not in event:
+        if event.get("action") == "authorize_send":
+            return proformas_api.authorize_send(event)
+        if event.get("action") == "correspondence":
+            return correspondencia.dispatch(event)
     key = route_key(event)
     tarifas_metrics.start()
     status = 500

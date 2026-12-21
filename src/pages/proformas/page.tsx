@@ -2,6 +2,7 @@
 // Secciones: Por aprobar (cada aprobador, su turno) · En proceso, Reclamos y Completadas (Liquidador y administradores) · Bitácora.
 
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import Card from '../../components/base/Card';
 import TabBar from '../../components/base/TabBar';
@@ -10,9 +11,11 @@ import DateRangeFilter from '../../components/feature/DateRangeFilter';
 import StatCard from '../../components/feature/StatCard';
 import CountryScopeBar from '../../components/feature/CountryScopeBar';
 import { useActiveCountry } from '../../hooks/useActiveCountry';
+import { useAuth } from '../../hooks/useAuth';
 import { useModulePermissions } from '../../hooks/use-module-permissions';
 import { useTarifasActor } from '../../hooks/useTarifasActor';
 import { formatLocalCurrencyTotal } from '../../lib/tarifas/format';
+import { correspondenceAdmin, globalMailEnabled } from '../../lib/tarifas/correspondencia';
 import { CLAIMS_LIMIT } from '../../lib/tarifas/proformas/claims';
 import { canManageProformas, HISTORY_LIMIT, isCarrierRole, isWaitingFor, pendingForActor, rangeFor, TODAY_RANGE } from '../../lib/tarifas/proformas';
 import DetalleProformaModal from './components/DetalleProformaModal';
@@ -37,6 +40,7 @@ const SECTION_SCOPE = { process: 'review', done: 'done', log: 'all' } as const;
 
 export default function ProformasPage() {
   const { t } = useTranslation();
+  const { appUser } = useAuth();
   const { country, countryId, problem, selectedName, loading: loadingCountries } = useActiveCountry();
   const { canEdit } = useModulePermissions('tarifas.proformas');
   const { canEdit: canConfigure } = useModulePermissions('tarifas.config');
@@ -96,7 +100,7 @@ export default function ProformasPage() {
 
       <CountryScopeBar country={country} problem={problem} selectedName={selectedName} loading={loadingCountries} />
       {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      {google.notice && (
+      {!globalMailEnabled && google.notice && (
         <div className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${google.notice.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-red-200 bg-red-50 text-red-700'}`}>
           <span>{google.notice.text}</span>
           <button type="button" aria-label={t('proformas.dismissNotice')} className="cursor-pointer" onClick={google.dismiss}><i className="ri-close-line" /></button>
@@ -150,7 +154,13 @@ export default function ProformasPage() {
         {tab === 'config' && canConfigure && countryId ? (
           <div className="space-y-4">
             <FlowPhasesEditor countryId={countryId} />
-            <EmailConfigForm countryId={countryId} />
+            {!globalMailEnabled && <EmailConfigForm countryId={countryId} />}
+            {globalMailEnabled && appUser?.email.toLowerCase() === correspondenceAdmin && (
+              <Link className="inline-flex text-sm font-medium text-teal-700 underline"
+                to="/configuracion?section=correspondencia">
+                {t('settings.tabCorrespondence', { defaultValue: 'Correspondencia' })}
+              </Link>
+            )}
           </div>
         ) : tab === 'log' ? (
           <ProformaBitacora numbers={numbers} range={range} />

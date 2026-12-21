@@ -9,6 +9,8 @@ import Button from '../../../components/base/Button';
 import type { GoogleStatus, ProformaDetail } from '../../../lib/tarifas/proformas';
 import GoogleConnection from '../config/GoogleConnection';
 import { useEnviarProforma } from '../hooks/useEnviarProforma';
+import { globalMailEnabled } from '../../../lib/tarifas/correspondencia';
+import EnviarProformaGlobal from './EnviarProformaGlobal';
 
 const FIELD = 'mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500';
 
@@ -18,7 +20,11 @@ interface Props {
   onSent: () => void;
 }
 
-export default function EnviarProformaModal({ detail, onClose, onSent }: Props) {
+export default function EnviarProformaModal(props: Props) {
+  return globalMailEnabled ? <EnviarProformaGlobal {...props} /> : <EnviarProformaLegacy {...props} />;
+}
+
+function EnviarProformaLegacy({ detail, onClose, onSent }: Props) {
   const { t } = useTranslation();
   const m = useEnviarProforma(detail, onSent);
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
