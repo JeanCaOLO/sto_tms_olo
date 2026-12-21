@@ -482,6 +482,19 @@
 > a `orders.priority`). La costura queda así con **dos verbos** = dos endpoints EPRAC.
 > Fuente: `docs/work/2026-11/2026-11-04-sync-prioridad-eflow-y-liberacion-manual.md`.
 
+>
+> **AJUSTE (2026-12, días de trabajo y horario)**: (1) la ventana de liberación es
+> `hoy >= salida − N días de TRABAJO` (sin domingos ni feriados de `tbl_holidays`; el
+> sábado se trabaja), no `dispatch_date − dias_prep_picking` en calendario: salida sáb
+> 26-12 con el 24 y el 25 feriados, N = 1 → se libera el mié 23. El cálculo es propio del
+> OMS (`dias_trabajo.py`); Planificación no cambia su fecha de salida y solo comparte la
+> tabla. (2) El barrido **deja de ser 5×/día**: corre **una vez por hora, a los :15, de
+> 05:15 a 16:15 hora de Costa Rica, todos los días** (EventBridge Scheduler `ScheduleV2`
+> con zona `America/Costa_Rica`; Planificación replanifica a la hora en punto). (3) Cada
+> liberación estampa su **motivo** en `oms_release_reason` (`ventana`, `dia_no_laborable`,
+> `sin_fecha_salida`, `cliente_retira`, `manual`). Liberar en un día no laborable no se
+> restringe. La prioridad de Cofersa sigue en días de calendario. Ver
+> `docs/oms/pendientes/06-feriados-liberacion.md`.
 - **Contexto**: El negocio (reuniones 2026-10-19/20) pidió **no** mandar los
   pedidos a eFlow apenas se priorizan, sino **el día antes de la salida del viaje**.
   La **unidad de liberación es el viaje** (todos sus pedidos se liberan juntos).
@@ -497,7 +510,8 @@
   del plan.
 
 - **Decisión**:
-  1. Un **único barrido programado** (v1: 5×/día; frecuencia y hora de corte =
+  1. Un **único barrido programado** (v1: una corrida por hora, 05:15–16:15 hora de CR,
+     todos los días — ver AJUSTE 2026-12; frecuencia y hora de corte =
      parámetro a futuro, por compañía) ejecuta **dos pasadas** sobre `orders`, grano
      pedido:
      - **Priorizar**: cola = `planning_run_id IS NOT NULL AND oms_processed_at IS NULL`
@@ -512,8 +526,9 @@
        `oms_processed_at` ni saca el pedido de la cola. EPA (pass-through) **no** se
        sincroniza.
      - **Liberar**: de lo priorizado-no-liberado, los que
-       `now() >= dispatch_date − dias_prep_picking` (`dias_prep_picking = 1` por
-       defecto; **política del OMS**, parametrizable por compañía a futuro) →
+       `hoy >= dispatch_date − N días de trabajo` (N = `tbl_zones.dias_anticipo`, o
+       `dias_prep_picking = 1` por defecto; **política del OMS**, parametrizable por
+       compañía a futuro; domingos y feriados no cuentan) →
        escribe `GENE`+`PRIORIDAD` por la costura `EscritorSituacion` (→
        `sim_expedicionescabecera`) y estampa `oms_processed_at = now()`. **El número
        de `PRIORIDAD` que va a eFlow al liberar depende de la compañía (v4.3)**:
