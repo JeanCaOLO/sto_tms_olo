@@ -7,3 +7,4 @@
 | 03 | Cola solo planificados (`getQueue` filtra `planning_run_id`) + Planificación pisa `wms_situation` desde eFlow | OMS hecho; Planif. pendiente |
 | 04 | Integración con API REST de eFlow QA (única vía a eFlow desde 2026-12-15; en AWS falta red): verificada en QA el 2026-11-23; protección contra liberar dos veces hecha 2026-12-11 (falta verificar en QA); faltan número de viaje (WMH), bajada y decisión sobre Cross Docking | pendiente por verificar / por implementar |
 | 05 | Liberación manual por llave EFLOW completa y sin tope de 100 (hecho 2026-12-18): falta desplegar backend y frontend juntos y probar en QA | pendiente por verificar |
+| 06 | Liberar saltando domingos y feriados de CR: `tbl_holidays` y `oms_release_reason` **aplicadas 2026-12-21**; falta el cálculo, el horario del barrido, la Cola/Panel y las pruebas | pendiente por implementar |
