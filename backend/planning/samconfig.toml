@@ -21,7 +21,8 @@ parameter_overrides = [
   "CommonLayerArn=/dev/tms/common-layer-arn",
   "SubnetIds=/dev/tms/network/subnets",
   "SecurityGroupId=/dev/tms/network/lambda-sg",
-  "CorridasProgramadas=false"
+  "CorridasProgramadas=false",
+  "DiasCorrida=MON-FRI"
 ]
 tags = ["Project=TMS", "Environment=DEV", "Name=dev-tms-planning"]
 
