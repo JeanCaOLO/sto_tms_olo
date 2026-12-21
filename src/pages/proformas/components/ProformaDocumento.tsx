@@ -1,6 +1,7 @@
 // Documento de la proforma que se convierte en PDF. Estilos en línea y colores simples: html2canvas no
 // entiende todo el CSS moderno, y el PDF no debe depender del tema de la app.
 
+import { tr } from '../../../i18n/tr';
 import { formatMoney } from '../../../lib/tarifas/format';
 import { formatLocalDate } from '../../../lib/tarifas/localDate';
 import type { ProformaDetail } from '../../../lib/tarifas/proformas';
@@ -12,17 +13,17 @@ export default function ProformaDocumento({ detail }: { detail: ProformaDetail }
   const included = items.filter((i) => i.included);
   return (
     <div style={{ width: 794, padding: 40, background: '#ffffff', color: '#0f172a', fontFamily: 'Arial, sans-serif' }}>
-      <h1 style={{ fontSize: 22, margin: 0 }}>Proforma {proforma.number}</h1>
+      <h1 style={{ fontSize: 22, margin: 0 }}>{tr('proformas.documentTitle', { number: proforma.number })}</h1>
       <p style={{ fontSize: 13, margin: '6px 0 20px', color: '#475569' }}>
-        Transportista: <strong>{proforma.carrierName}</strong> · Fecha: {formatLocalDate(proforma.createdAt)}
+        {tr('proformas.documentCarrier')} <strong>{proforma.carrierName}</strong> · {tr('proformas.documentDate', { date: formatLocalDate(proforma.createdAt) })}
       </p>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ background: '#f1f5f9', textAlign: 'left' }}>
-            <th style={CELL}>Liquidación</th>
-            <th style={CELL}>Viaje</th>
-            <th style={CELL}>Fecha</th>
-            <th style={{ ...CELL, textAlign: 'right' }}>Total</th>
+            <th style={CELL}>{tr('proformas.settlement')}</th>
+            <th style={CELL}>{tr('proformas.trip')}</th>
+            <th style={CELL}>{tr('proformas.date')}</th>
+            <th style={{ ...CELL, textAlign: 'right' }}>{tr('proformas.total')}</th>
           </tr>
         </thead>
         <tbody>
@@ -40,7 +41,7 @@ export default function ProformaDocumento({ detail }: { detail: ProformaDetail }
         </tbody>
       </table>
       <p style={{ textAlign: 'right', fontSize: 16, fontWeight: 700, marginTop: 16 }}>
-        Total: {formatMoney(String(proforma.totalAmount), proforma.currency)}
+        {tr('proformas.documentTotal', { amount: formatMoney(String(proforma.totalAmount), proforma.currency) })}
       </p>
     </div>
   );

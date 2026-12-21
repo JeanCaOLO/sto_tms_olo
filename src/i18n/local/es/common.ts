@@ -34,4 +34,7 @@ export default {
   'table.perPage': 'por página',
   'table.page': 'Página',
   'table.of': 'de',
+  'table.collapseRow': "Contraer",
+  'table.expandRow': "Extender",
+  'table.expandDetail': "Extender para ver el detalle",
 };

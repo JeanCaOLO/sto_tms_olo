@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n/tr';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatMoney } from '../../../lib/tarifas/format';
 import {
@@ -38,7 +39,7 @@ export function useEnviarProforma(detail: ProformaDetail, onSent: () => void) {
         setSubject(fillTemplate(cfg.subjectTemplate, vars));
         setBody(fillTemplate(cfg.bodyTemplate, vars));
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'No se pudo preparar el correo.');
+        if (!cancelled) setError(e instanceof Error ? e.message : tr('proformas.prepareEmailError'));
       }
     })();
     return () => { cancelled = true; };
@@ -55,7 +56,7 @@ export function useEnviarProforma(detail: ProformaDetail, onSent: () => void) {
       downloadBlob(await renderProformaPdf(detail), fileName);
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo generar el PDF.');
+      setError(e instanceof Error ? e.message : tr('proformas.generatePdfError'));
       return false;
     } finally {
       setBusy(false);
@@ -80,7 +81,7 @@ export function useEnviarProforma(detail: ProformaDetail, onSent: () => void) {
       const pdfBase64 = await blobToBase64(await renderProformaPdf(detail));
       await sendProformaDirect({ proformaId: proforma.id, to: recipients, subject, body, pdfBase64, fileName });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo enviar el correo.');
+      setError(e instanceof Error ? e.message : tr('proformas.sendEmailError'));
       setBusy(false);
       sendingRef.current = false;
       return;
@@ -90,7 +91,7 @@ export function useEnviarProforma(detail: ProformaDetail, onSent: () => void) {
     const marked = await markEmailSent(proforma.id, recipients);
     setBusy(false);
     sendingRef.current = false;
-    if (marked.error) setError(`El correo se envió, pero no se pudo registrar: ${marked.error}`);
+    if (marked.error) setError(tr('proformas.recordEmailError', { error: marked.error }));
     else onSent();
   }, [detail, proforma.id, recipients, subject, body, fileName, onSent, sent]);
 

@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n/tr';
 import { useCallback, useEffect, useState } from 'react';
 import { listRoles, listUsers, type AdminRole, type AdminUser } from '../../configuracion/admin/admin-api';
 import { assignPendingSettlements, listFlowPhases, saveFlowPhases, type FlowPhaseDraft } from '../../../lib/tarifas/proformas';
@@ -43,7 +44,7 @@ export function useFlowEditor(countryId: string) {
         setRoles(roleList);
         setUsers(userList);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'No se pudo cargar la configuración (requiere rol administrador).');
+        if (!cancelled) setError(e instanceof Error ? e.message : tr('proformas.flowLoadError'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -62,13 +63,13 @@ export function useFlowEditor(countryId: string) {
       // Con fases configuradas, las liquidaciones que esperaban sin proforma se agrupan ya.
       const swept = await assignPendingSettlements(countryId);
       const made = swept.created + swept.added;
-      const base = 'Fases guardadas. Las proformas nuevas las usarán; las ya creadas conservan las suyas.';
+      const base = tr('proformas.flowSaved');
       if (swept.error) {
         // Las fases sí se guardaron; lo que falló es agrupar las pendientes: no se anuncia como hecho.
         setNotice(base);
-        setError(`No se pudieron agrupar las liquidaciones pendientes: ${swept.error}`);
+        setError(tr('proformas.sweepError', { error: swept.error }));
       } else {
-        setNotice(`${base}${made > 0 ? ` Se agruparon ${made} liquidaciones pendientes.` : ''}`);
+        setNotice(`${base}${made > 0 ? ' ' + tr('proformas.sweepCount', { count: made }) : ''}`);
       }
     }
   }, [countryId, drafts, roles, users]);

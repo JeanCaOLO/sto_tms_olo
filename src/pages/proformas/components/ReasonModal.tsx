@@ -1,5 +1,6 @@
 // Pide un texto (motivo o comentario) antes de una acción delicada. Reemplaza a window.prompt/confirm.
 
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import Modal from '../../../components/base/Modal';
 import Button from '../../../components/base/Button';
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export default function ReasonModal({ title, label, confirmLabel, required = true, danger = false, busy = false, error = null, onConfirm, onClose }: Props) {
+  const { t } = useTranslation();
   const [text, setText] = useState('');
   const missing = required && !text.trim();
   return (
@@ -36,9 +38,9 @@ export default function ReasonModal({ title, label, confirmLabel, required = tru
         </label>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>{t('proformas.cancel')}</Button>
           <Button variant={danger ? 'danger' : 'primary'} disabled={missing || busy} onClick={() => onConfirm(text.trim())}>
-            {busy ? 'Guardando…' : confirmLabel}
+            {busy ? t('proformas.saving') : confirmLabel}
           </Button>
         </div>
       </div>

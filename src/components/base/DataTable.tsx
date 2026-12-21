@@ -769,8 +769,8 @@ export default function DataTable<T>({
                           type="button"
                           onClick={() => toggleExpanded(rowId)}
                           aria-expanded={isOpen}
-                          aria-label={isOpen ? 'Contraer' : 'Extender'}
-                          title={isOpen ? 'Contraer' : 'Extender para ver el detalle'}
+                          aria-label={t(isOpen ? 'table.collapseRow' : 'table.expandRow')}
+                          title={t(isOpen ? 'table.collapseRow' : 'table.expandDetail')}
                           className="w-6 h-6 rounded text-slate-500 hover:bg-slate-100 cursor-pointer"
                         >
                           <i className={isOpen ? 'ri-subtract-line' : 'ri-add-line'}></i>

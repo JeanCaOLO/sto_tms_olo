@@ -45,23 +45,25 @@ describe('mensaje de un viaje con devoluciones sin recibir', () => {
 });
 
 describe('el viaje trae sus devoluciones sin recibir', () => {
-  it('getTrip cuenta solo las pending y approved de ese viaje', async () => {
+  it('getTrip cuenta las pendientes, aprobadas y en revisión de ese viaje', async () => {
     const trip = await viaje();
     devolucion(trip.id, 'pending');
     devolucion(trip.id, 'approved');
+    devolucion(trip.id, 'in_review');
     devolucion(trip.id, 'received');
     devolucion(trip.id, 'completed');
     devolucion(trip.id, 'rejected');
     devolucion(trip.id, 'cancelled');
     devolucion('otro-viaje', 'pending');
-    expect((await getTrip(trip.id))?.openReturns).toBe(2);
+    expect((await getTrip(trip.id))?.openReturns).toBe(3);
   });
 
   it('la lista de viajes por liquidar también las trae', async () => {
     const trip = await viaje();
-    devolucion(trip.id, 'pending');
+    devolucion(trip.id, 'in_review');
     const listed = (await listLiquidableTrips({ countryId: 'VE', carrierId: 'CARRIER_VE_1' })).find((t) => t.id === trip.id);
     expect(listed?.openReturns).toBe(1);
+    expect(notLiquidableReason(listed!)).toContain('1 devolución sin recibir');
   });
 
   it('sin devoluciones el conteo es 0', async () => {
