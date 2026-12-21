@@ -1,6 +1,7 @@
 // Indicador de liquidación irregular: círculo con un signo de exclamación amarillo. Sin alertas no se muestra
 // nada (todo en verde). El tooltip lista qué revisar antes de aprobar.
 
+import { useTranslation } from 'react-i18next';
 import type { IrregularFlag } from '../../../lib/tarifas/proformas';
 
 interface Props {
@@ -10,8 +11,9 @@ interface Props {
 }
 
 export default function IrregularBadge({ flags, summary }: Props) {
+  const { t } = useTranslation();
   if (flags.length === 0) return null;
-  const title = [summary ?? 'Revisar a detalle antes de aprobar', ...flags.map((f) => `• ${f.label}`)].join('\n');
+  const title = [summary ?? t('proformas.reviewAlerts'), ...flags.map(({ code, label, count }) => `• ${t(`proformas.alert.${code}`, { count, defaultValue: label })}`)].join('\n');
   return (
     <span
       role="img"

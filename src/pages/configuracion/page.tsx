@@ -8,6 +8,8 @@ import Input from '../../components/base/Input';
 import Select from '../../components/base/Select';
 import UsersTab from './components/UsersTab';
 import RolesTab from './components/RolesTab';
+import CorrespondenciaPanel from './CorrespondenciaPanel';
+import { correspondenceAdmin, globalMailEnabled } from '../../lib/tarifas/correspondencia';
 
 interface Organization {
   id: string;
@@ -18,12 +20,17 @@ interface Organization {
   logo_url?: string;
 }
 
-type TabType = 'organization' | 'users' | 'roles' | 'preferences';
+type TabType = 'organization' | 'users' | 'roles' | 'preferences' | 'correspondence';
 
 export default function ConfiguracionPage() {
   const { t } = useTranslation();
   const { appUser } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabType>('organization');
+  const showCorrespondence = globalMailEnabled && appUser?.email.toLowerCase() === correspondenceAdmin;
+  const [requestedTab, setActiveTab] = useState<TabType>(() => {
+    const query = new URLSearchParams(window.location.search);
+    return query.get('section') === 'correspondencia' ? 'correspondence' : 'organization';
+  });
+  const activeTab = requestedTab === 'correspondence' && !showCorrespondence ? 'organization' : requestedTab;
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -114,7 +121,10 @@ export default function ConfiguracionPage() {
     { id: 'organization' as TabType, label: t('settings.tabOrganization'), icon: 'ri-building-line' },
     { id: 'users' as TabType, label: t('settings.tabUsers'), icon: 'ri-user-line' },
     { id: 'roles' as TabType, label: t('settings.tabRoles'), icon: 'ri-shield-user-line' },
-    { id: 'preferences' as TabType, label: t('settings.tabPreferences'), icon: 'ri-settings-3-line' }
+    { id: 'preferences' as TabType, label: t('settings.tabPreferences'), icon: 'ri-settings-3-line' },
+    ...(showCorrespondence ? [{ id: 'correspondence' as const, label: t('settings.tabCorrespondence', {
+      defaultValue: 'Correspondencia',
+    }), icon: 'ri-mail-settings-line' }] : []),
   ];
 
   if (loading) {
@@ -279,6 +289,8 @@ export default function ConfiguracionPage() {
           {activeTab === 'roles' && (
             <RolesTab />
           )}
+
+          {activeTab === 'correspondence' && showCorrespondence && <CorrespondenciaPanel />}
 
           {activeTab === 'preferences' && (
             <Card className="p-6">

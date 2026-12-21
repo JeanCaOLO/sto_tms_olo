@@ -1,14 +1,15 @@
 // Línea de tiempo de las fases: quién aprobó cuándo, quién falta y qué fases se quitaron.
 
+import { useTranslation } from 'react-i18next';
 import Badge from '../../../components/base/Badge';
 import { formatLocalDateTime } from '../../../lib/tarifas/localDate';
 import { currentPhase, type PhaseState, type ProformaPhase } from '../../../lib/tarifas/proformas';
 
 const STATE: Record<PhaseState, { label: string; variant: 'default' | 'success' | 'danger' | 'warning'; icon: string }> = {
-  pendiente: { label: 'Pendiente', variant: 'default', icon: 'ri-time-line' },
-  aprobada: { label: 'Aprobada', variant: 'success', icon: 'ri-checkbox-circle-line' },
-  rechazada: { label: 'Rechazada', variant: 'danger', icon: 'ri-close-circle-line' },
-  omitida: { label: 'Quitada', variant: 'warning', icon: 'ri-skip-forward-line' },
+  pendiente: { label: 'proformas.phasePending', variant: 'default', icon: 'ri-time-line' },
+  aprobada: { label: 'proformas.phaseApproved', variant: 'success', icon: 'ri-checkbox-circle-line' },
+  rechazada: { label: 'proformas.phaseRejected', variant: 'danger', icon: 'ri-close-circle-line' },
+  omitida: { label: 'proformas.phaseRemoved', variant: 'warning', icon: 'ri-skip-forward-line' },
 };
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export default function PhaseTimeline({ phases, onSkip, reviewing = true }: Props) {
+  const { t } = useTranslation();
   const current = reviewing ? currentPhase(phases) : null;
   return (
     <ol className="space-y-2">
@@ -32,15 +34,16 @@ export default function PhaseTimeline({ phases, onSkip, reviewing = true }: Prop
             <div className="min-w-0 flex-1 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-slate-800">{p.position}. {p.name}</span>
-                <Badge variant={meta.variant} size="sm">{meta.label}</Badge>
-                {isCurrent && <span className="text-xs text-teal-700">En curso</span>}
+                <Badge variant={meta.variant} size="sm">{t(meta.label)}</Badge>
+                {isCurrent && <span className="text-xs text-teal-700">{t('proformas.inProgress')}</span>}
               </div>
               <div className="text-xs text-slate-500">
-                Aprueba: {p.approverLabel} {p.approverType === 'role' ? '(cualquier usuario del rol)' : '(usuario específico)'}
+                {t('proformas.approver', { name: p.approverLabel })} {' '}
+                {p.approverType === 'role' ? t('proformas.anyInRole') : t('proformas.specificUser')}
               </div>
               {p.decidedBy && (
                 <div className="text-xs text-slate-500">
-                  {p.state === 'omitida' ? 'Quitada por' : 'Decidida por'} {p.decidedBy}
+                  {t(p.state === 'omitida' ? 'proformas.removedBy' : 'proformas.decidedBy', { name: p.decidedBy })}
                   {p.decidedAt ? ` · ${formatLocalDateTime(p.decidedAt)}` : ''}
                 </div>
               )}
@@ -48,7 +51,7 @@ export default function PhaseTimeline({ phases, onSkip, reviewing = true }: Prop
             </div>
             {onSkip && p.state === 'pendiente' && (
               <button type="button" className="text-xs text-amber-700 hover:underline cursor-pointer" onClick={() => onSkip(p)}>
-                Quitar fase
+                {t('proformas.skipPhase')}
               </button>
             )}
           </li>

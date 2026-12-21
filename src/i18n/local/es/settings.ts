@@ -8,6 +8,7 @@ export default {
   'settings.tabUsers': 'Usuarios',
   'settings.tabRoles': 'Roles',
   'settings.tabPreferences': 'Preferencias',
+  'settings.tabCorrespondence': 'Correspondencia',
   'settings.orgInfoTitle': 'Información de la Organización',
   'settings.orgInfoSubtitle': 'Actualiza los datos de tu empresa',
   'settings.orgName': 'Nombre de la Organización',

@@ -34,7 +34,6 @@ export function useCalculationLifecycle({ tripId, isOpen, settlement, calc }: Pr
     return () => {
       cancelled = true;
       // Es un contador, no un nodo del DOM: se quiere su valor al cerrar.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
       calc.calcSeq.current++;
     };
     // Se recalcula SOLO al abrir o cambiar de viaje/liquidación; `runCalc` cambia en cada render y haría un bucle.

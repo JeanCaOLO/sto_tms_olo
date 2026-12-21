@@ -8,7 +8,7 @@ export { canApprove } from './canApprove';
 export { resolveStatus } from './resolveStatus';
 export { approvePhase, rejectPhase } from './decidePhase';
 export { skipPhase } from './skipPhase';
-export { phaseLabel } from './phaseLabel';
+export { phaseLabel, proformaStatusLabel } from './phaseLabel';
 export { buildPhases } from './buildPhases';
 export { proformaTotal, toggleItem } from './proformaTotals';
 export { canManageProformas } from './canManageProformas';

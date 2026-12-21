@@ -13,7 +13,7 @@ parameter_overrides = [
   "Environment=dev",
   "CommonStackName=dev-tms-common-services",
   "TarifasFunctionName=dev-tms-tarifas-tarifas-api",
-  "GoogleRedirectUri=https://CAMBIAR.execute-api.us-east-2.amazonaws.com/api/tarifas-mail/google/callback",
+  "GoogleRedirectUri=https://pmc95jqekl.execute-api.us-east-2.amazonaws.com/dev/api/tarifas-mail/google/callback",
   "AppUrl=https://sandbox.d1q6tzcx0ew3rk.amplifyapp.com"
 ]
 tags = ["Project=TMS", "Environment=DEV", "Name=dev-tms-tarifas-mail"]

@@ -63,16 +63,18 @@ def verify_state(state: str, key: str, now: float | None = None) -> str:
     return str(body["u"])
 
 
-def build_auth_url(client: dict, redirect_uri: str, state: str) -> str:
+def build_auth_url(client: dict, redirect_uri: str, state: str, *, login_hint: str = "") -> str:
     params = {
         "client_id": client["client_id"], "redirect_uri": redirect_uri, "response_type": "code",
         "scope": " ".join(SCOPES), "access_type": "offline", "prompt": "consent",
         "include_granted_scopes": "true", "state": state,
     }
+    if login_hint:
+        params["login_hint"] = login_hint
     return f"{AUTH_URL}?{urlencode(params)}"
 
 
-def exchange_code(client: dict, redirect_uri: str, code: str) -> dict:
+def exchange_code(client: dict, redirect_uri: str, code: str, *, require_verified_email: bool = False) -> dict:
     """Cambia el código por tokens y devuelve `{refresh_token, email}`."""
     try:
         tokens = http_util.post_form(TOKEN_URL, {
@@ -84,6 +86,8 @@ def exchange_code(client: dict, redirect_uri: str, code: str) -> dict:
         info = http_util.get_json(USERINFO_URL, tokens["access_token"])
     except http_util.UpstreamError as err:
         raise OAuthError(502, str(err)) from err
+    if require_verified_email and (not isinstance(info.get("email"), str) or info.get("email_verified") is not True):
+        raise OAuthError(403, "Google no verificó la identidad del buzón.")
     return {"refresh_token": refresh, "email": info.get("email", "")}
 
 

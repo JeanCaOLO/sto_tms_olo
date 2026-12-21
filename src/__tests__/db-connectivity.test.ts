@@ -10,6 +10,7 @@
 // Objetivo (pedido explícito): verificar la conexión a la BD de AWS y
 // encontrar dónde se rompe el flujo. No es una suite de lógica de negocio.
 
+import process from 'node:process';
 import { afterAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
