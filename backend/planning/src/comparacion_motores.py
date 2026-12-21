@@ -18,6 +18,7 @@ import logging
 import time
 
 import costos
+import dias_trabajo
 import matriz_distancias
 import motor_ruteo
 import plan_builder
@@ -28,13 +29,13 @@ from ruta_geo import SEDE_CR, Sede
 from tms_common import pg
 
 # Mismos días que replanifica el replan (ventana desde mañana), por almacén y compañía.
-_DIAS = """
+_DIAS = f"""
 SELECT DISTINCT o.organization_id::text AS org, o.warehouse_id::text AS wh, o.customer_id::text AS cust,
        c.name AS compania, o.delivery_date::text AS d
 FROM tbl_orders o JOIN tbl_customers c ON c.id = o.customer_id
 WHERE o.eflow_id_expedicion IS NOT NULL AND o.wms_status = 'DISP' AND o.wms_situation = 'DISP'
-  AND o.delivery_date >  (now() AT TIME ZONE 'America/Costa_Rica')::date
-  AND o.delivery_date <= (now() AT TIME ZONE 'America/Costa_Rica')::date + %s::int
+  AND o.delivery_date >  {dias_trabajo.HOY_CR}
+  AND o.delivery_date <= {dias_trabajo.fin_ventana_sql('o.warehouse_id', replan.HORIZONTE_DIAS)}
 ORDER BY d, compania"""
 
 _DIAS_HISTORICOS = """
@@ -209,7 +210,7 @@ def comparar_todo(dias_atras: int = 0) -> dict:
     dias = []
     flotas: dict = {}
     terceros: dict = {}
-    fuentes = [("ventana", _DIAS, [replan.HORIZONTE_DIAS], plan_builder._ORDERS)]
+    fuentes = [("ventana", _DIAS, [], plan_builder._ORDERS)]
     if dias_atras > 0:
         fuentes.append(("historico", _DIAS_HISTORICOS, [dias_atras], _PEDIDOS_HISTORICOS))
     for origen, sql_dias, params, sql_pedidos in fuentes:

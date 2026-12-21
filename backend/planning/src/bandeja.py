@@ -1,7 +1,8 @@
 """Pedidos en Bandeja: lo que Planificación tiene para armar viajes.
 
-- delivery = pedidos DISP/DISP de eFlow ya guardados en `orders`, con entrega a más de 3 días
-  de hoy (hora de Costa Rica): lo más cercano ya es del OMS (decisión 2026-12-16).
+- delivery = pedidos DISP/DISP de eFlow ya guardados en `orders`, con entrega después de la
+  ventana de planificación (3 días de trabajo desde mañana, ver dias_trabajo): lo más
+  cercano ya está en planificación (decisiones 2026-12-16 y 2026-12-21).
 - pickup   = devoluciones abiertas (`returns` pending/approved, creadas en el TMS o
   en la app del chofer): hay que pasar a recogerlas. Usan los datos del pedido
   original (cliente, zona, dirección) y se etiquetan como devolución en la vista.
@@ -10,9 +11,11 @@ Cada fila trae el nº de pedido y el viaje que le dio la planificación (null si
 tiene), para que la vista muestre si ya está planificado (reunión 2026-12-15).
 """
 
+import dias_trabajo
+import replan
 from tms_common import pg
 
-_DELIVERY = """
+_DELIVERY = f"""
 SELECT o.id, 'delivery' AS kind, NULL AS return_number, NULL AS return_reason, NULL AS return_status,
        o.eflow_id_expedicion, o.eflow_id_almacen, o.eflow_id_compania, o.eflow_id_sucursal,
        fc.name AS final_customer_name,
@@ -26,8 +29,8 @@ LEFT JOIN tbl_zones tz ON tz.id = o.tms_zone_id  -- sin ruta de eFlow: la zona T
 WHERE o.organization_id = %s
   AND o.wms_status = 'DISP' AND o.wms_situation = 'DISP'
   AND o.eflow_id_expedicion IS NOT NULL
-  AND o.delivery_date >= (now() AT TIME ZONE 'America/Costa_Rica')::date + 4  -- solo a más de 3 días (decisión 2026-12-16)
-{scope}"""
+  AND o.delivery_date > {dias_trabajo.fin_ventana_sql('o.warehouse_id', replan.HORIZONTE_DIAS)}  -- después de la ventana (2026-12-21)
+{{scope}}"""
 
 _PICKUP = """
 SELECT r.id, 'pickup' AS kind, r.return_number, r.reason AS return_reason, r.status AS return_status,
