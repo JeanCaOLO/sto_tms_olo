@@ -4,7 +4,7 @@ Description: TMS - OMS | Motor de reglas de priorizacion (esqueleto 1a entrega, 
 
 # NOTA (W1/W2/W3 del external-dependency-map ya cableados, 2026-10-21):
 # Lambda + Layer tms_common + rutas HTTP API, MAS:
-#   W1 - EventBridge Schedule que invoca el barrido (correr()) 5x/dia.
+#   W1 - EventBridge Scheduler (ScheduleV2, hora de CR) que invoca el barrido (correr()) cada hora.
 #   W2 - ruta HTTP de la accion manual "Procesar a Eflow".
 #   W3 - escritura 2 a eFlow SOLO por el API de ePRAC (eflow_api); credenciales en la
 #        clave `api` del secreto EFLOW_SECRET_NAME. Nunca SQL contra eFlow.
@@ -32,10 +32,12 @@ Parameters:
       El sandbox se despliega con OmsSource=live.
   BarridoSchedule:
     Type: String
-    Default: cron(0 12,15,18,21,23 * * ? *)
+    Default: cron(15 5-16 * * ? *)
     Description: >
-      Expresion de EventBridge para el barrido (W1). Default = 5x/dia (UTC) para
-      qa/prod. En dev se usa rate(3 hours) via samconfig (antes rate(15 minutes)).
+      Expresion de EventBridge Scheduler para el barrido (W1), en hora de Costa Rica.
+      Default = a los :15 de cada hora, de 05:15 a 16:15, todos los dias (qa/prod).
+      Planificacion replanifica a la hora en punto (05:00 a 16:00). En dev se usa
+      rate(3 hours) via samconfig.
   SubnetIds:
     Type: AWS::SSM::Parameter::Value<List<String>>
   SecurityGroupId:
@@ -88,18 +90,22 @@ Resources:
           # Escritura 2 (W3): credenciales del API de ePRAC en la clave `api` de este secreto.
           EFLOW_SECRET_NAME:
             Fn::ImportValue: !Sub ${CommonStackName}-EflowSecretName
-      # W1 - Trigger programado del barrido (ADR-013, BARRIDO_VECES_POR_DIA=5).
-      # EventBridge invoca la funcion con un "Scheduled Event"; app.handler lo
-      # detecta y corre correr() (priorizar + liberar). Horas en UTC (CR = UTC-6):
-      # 12,15,18,21,23 UTC ~ 06,09,12,15,17 CR. Frecuencia/hora de corte por
+      # W1 - Trigger programado del barrido (ADR-013): una corrida por hora. EventBridge
+      # Scheduler (ScheduleV2) evalua la expresion en hora de Costa Rica (sin horario de
+      # verano): a los :15, de 05:15 a 16:15, TODOS los dias. app.handler detecta el
+      # evento y corre correr() (priorizar + liberar). Frecuencia/hora de corte por
       # compania = futuro. Ajustable sin tocar codigo.
       Events:
         BarridoProgramado:
-          Type: Schedule
+          Type: ScheduleV2
           Properties:
-            Schedule: !Ref BarridoSchedule
+            ScheduleExpression: !Ref BarridoSchedule
+            ScheduleExpressionTimezone: America/Costa_Rica
             Description: Barrido OMS (priorizar + liberar, ADR-013)
-            Enabled: !If [CorridasActivas, true, false]
+            State: !If [CorridasActivas, ENABLED, DISABLED]
+            # Scheduler no manda un "Scheduled Event" por defecto: este Input replica esa
+            # forma para que app.handler (_es_evento_programado) corra correr().
+            Input: '{"source": "aws.events", "detail-type": "Scheduled Event"}'
 
   OmsApiIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -170,6 +176,18 @@ Resources:
         Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
       Target: !Sub integrations/${OmsApiIntegration}
 
+  # Agenda "Por liberar pronto" del Panel: dia de liberacion en dias de trabajo + motivo.
+  # Gated por rol en el codigo (permissions.require("oms","view") en por_liberar).
+  OmsPorLiberarRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
+      RouteKey: GET /api/v1/oms/por-liberar
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
+      Target: !Sub integrations/${OmsApiIntegration}
   # W3 - Escritura 2 (costura EscritorSituacion) por el API de ePRAC. El rol IAM comun
   # ya puede leer el secreto de eFlow; la Lambda necesita red (VpcConfig) hacia el host
   # del API.
