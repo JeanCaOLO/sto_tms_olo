@@ -29,11 +29,11 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 
-from models import PedidoCandidato
+from models import PedidoCandidato, PedidoPK
 
 # SQL de la cola v4: polling de columna sobre public.tbl_orders. Expone la llave EFLOW,
 # numero_viaje, lead_time_days (dinámico), delivery_date, observaciones, scope.
-COLA_SQL = """
+_COLA_SELECT = """
 SELECT o.eflow_id_almacen,
        o.eflow_id_compania,
        o.eflow_id_sucursal,
@@ -58,13 +58,46 @@ LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id
 LEFT JOIN tbl_zones z ON z.id = o.tms_zone_id
 WHERE o.planning_run_id IS NOT NULL
   AND o.oms_processed_at IS NULL
-ORDER BY o.delivery_date NULLS LAST
-LIMIT %s
 """
+_ORDEN = "ORDER BY o.delivery_date NULLS LAST"
+
+COLA_SQL = _COLA_SELECT + _ORDEN + "\nLIMIT %s\n"
+
+# Acciones manuales: el pedido se busca en TODA la cola (sin el tope del barrido) y por la
+# llave EFLOW completa; el nº de expedición solo puede repetirse entre compañías/almacenes.
+POR_LLAVES_SQL = _COLA_SELECT + """  AND (o.eflow_id_almacen, o.eflow_id_compania, o.eflow_id_sucursal, o.eflow_id_expedicion)
+      IN (SELECT * FROM unnest(%s::text[], %s::text[], %s::text[], %s::text[]))
+""" + _ORDEN
+
+POR_VIAJE_SQL = _COLA_SELECT + "  AND o.numero_viaje = %s\n" + _ORDEN
 
 
 def _modo_live() -> bool:
     return os.environ.get("OMS_SOURCE", "mock") == "live"
+
+
+def por_llaves(llaves: list[PedidoPK]) -> list[PedidoCandidato]:
+    """Pedidos de la cola (planificados y sin liberar) con esas llaves EFLOW, sin límite.
+    Una llave que no esté en la cola (ya liberada, sin plan o inexistente) no vuelve."""
+    if not llaves:
+        return []
+    if _modo_live():
+        from tms_common import pg
+
+        columnas = [[getattr(k, campo) for k in llaves]
+                    for campo in ("id_almacen", "id_compania", "id_sucursal", "id_expedicion")]
+        return [_desde_fila(f) for f in pg.query(POR_LLAVES_SQL, columnas)]
+    buscadas = set(llaves)
+    return [p for p in _mock_candidatos() if p.pk in buscadas]
+
+
+def por_viaje(numero_viaje: str) -> list[PedidoCandidato]:
+    """Pedidos de la cola de un nº de viaje, sin límite."""
+    if _modo_live():
+        from tms_common import pg
+
+        return [_desde_fila(f) for f in pg.query(POR_VIAJE_SQL, [numero_viaje])]
+    return [p for p in _mock_candidatos() if p.numero_viaje == numero_viaje]
 
 
 def candidatos(*, limite: int = 100) -> list[PedidoCandidato]:

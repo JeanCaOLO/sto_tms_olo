@@ -5,6 +5,7 @@ PURO y se prueba sin I/O. Estos tests cargan el stack `oms` vía conftest y no
 tocan DB ni red (OMS_SOURCE=mock por default). pytest, un archivo por módulo.
 """
 
+import dataclasses
 from datetime import date, datetime, timezone
 
 import pytest
@@ -721,6 +722,9 @@ def test_procesar_viaje_manual_requiere_permiso(monkeypatch, caller_permissions)
     assert exc.value.status == 403
 
 
+_LLAVE_1002 = {"id_almacen": "0001", "id_compania": "0109", "id_sucursal": "0001", "id_expedicion": "1002"}
+
+
 def _liberar_pedidos_con(monkeypatch, app, *, priorizar: bool, body: dict):
     """Ejecuta `liberar_pedidos` con config fija; devuelve (resp, kw de liberar, logs)."""
     models = load_stack_module("oms", "models")
@@ -741,7 +745,7 @@ def test_liberar_pedidos_cofersa_estampa_cero_y_audita_manual(monkeypatch):
     app = load_stack_module("oms", "app")
     resp, capturado, logs = _liberar_pedidos_con(
         monkeypatch, app, priorizar=True,
-        body={"id_expediciones": ["1002"], "motivo": "cliente urgente"})
+        body={"pedidos": [_LLAVE_1002], "motivo": "cliente urgente"})
     data = body_of(resp)["data"]
     assert data["total"] == 1 and data["liberados"] == 1 and data["no_encontrados"] == []
     assert [c[0] for c in capturado] == ["1002"]
@@ -755,7 +759,7 @@ def test_liberar_pedidos_epa_conserva_prioridad_de_origen(monkeypatch):
     """EPA (pass-through): NUNCA 0; conserva la prioridad de origen (1/2) y no recalcula."""
     app = load_stack_module("oms", "app")
     resp, capturado, _logs = _liberar_pedidos_con(
-        monkeypatch, app, priorizar=False, body={"id_expediciones": ["1002"]})
+        monkeypatch, app, priorizar=False, body={"pedidos": [_LLAVE_1002]})
     data = body_of(resp)["data"]
     assert data["liberados"] == 1
     assert capturado[0][2]["prioridad_liberacion"] is None
@@ -767,11 +771,44 @@ def test_liberar_pedidos_reporta_no_encontrados_y_valida_body(monkeypatch):
 
     app = load_stack_module("oms", "app")
     resp, capturado, _ = _liberar_pedidos_con(
-        monkeypatch, app, priorizar=True, body={"id_expediciones": ["9999"]})
-    assert body_of(resp)["data"]["no_encontrados"] == ["9999"] and capturado == []
-    with pytest.raises(HttpError) as exc:
-        app.liberar_pedidos(http_event("POST /api/v1/oms/pedidos/liberar", body={"id_expediciones": []}))
-    assert exc.value.status == 400
+        monkeypatch, app, priorizar=True, body={"pedidos": [{**_LLAVE_1002, "id_expedicion": "9999"}]})
+    assert body_of(resp)["data"]["no_encontrados"] == [{**_LLAVE_1002, "id_expedicion": "9999"}]
+    assert capturado == []
+    for malo in ({"pedidos": []}, {"id_expediciones": ["1002"]},
+                 {"pedidos": [{"id_expedicion": "1002"}]}, {"pedidos": [{**_LLAVE_1002, "id_almacen": 1}]}):
+        with pytest.raises(HttpError) as exc:
+            app.liberar_pedidos(http_event("POST /api/v1/oms/pedidos/liberar", body=malo))
+        assert exc.value.status == 400
+
+
+def test_liberar_pedidos_usa_la_llave_completa_no_solo_el_numero(monkeypatch):
+    """Mismo nº de expedición en dos compañías: solo se libera el de la llave pedida."""
+    app = load_stack_module("oms", "app")
+    base = app.cola_candidatos._mock_candidatos()
+    otro = dataclasses.replace(next(p for p in base if p.id_expedicion == "1002"), id_compania="0200")
+    monkeypatch.setattr(app.cola_candidatos, "_mock_candidatos", lambda: base + [otro])
+    resp, capturado, _ = _liberar_pedidos_con(
+        monkeypatch, app, priorizar=True, body={"pedidos": [{**_LLAVE_1002, "id_compania": "0200"}]})
+    assert body_of(resp)["data"]["liberados"] == 1
+    assert len(capturado) == 1
+
+
+def test_por_llaves_live_busca_toda_la_cola_por_la_llave_completa(monkeypatch):
+    """En vivo la búsqueda manual no lleva el LIMIT del barrido y filtra por las 4 columnas."""
+    cola = load_stack_module("oms", "cola_candidatos")
+    models = load_stack_module("oms", "models")
+    from tms_common import pg
+
+    llamadas = []
+    monkeypatch.setenv("OMS_SOURCE", "live")
+    monkeypatch.setattr(pg, "query", lambda sql, params=None: llamadas.append((sql, params)) or [])
+    assert cola.por_llaves([models.PedidoPK("0001", "0109", "0001", "1002"),
+                            models.PedidoPK("0002", "0109", "0001", "1003")]) == []
+    sql, params = llamadas[0]
+    assert "LIMIT" not in sql and "oms_processed_at IS NULL" in sql
+    assert params == [["0001", "0002"], ["0109", "0109"], ["0001", "0001"], ["1002", "1003"]]
+    cola.por_viaje("20261010-002")
+    assert "LIMIT" not in llamadas[1][0] and llamadas[1][1] == ["20261010-002"]
 
 
 def test_liberar_pedidos_requiere_permiso(caller_permissions):
@@ -781,7 +818,7 @@ def test_liberar_pedidos_requiere_permiso(caller_permissions):
     caller_permissions.set(make_permissions({"oms": ("view",)}))
     with pytest.raises(HttpError) as exc:
         app.liberar_pedidos(http_event("POST /api/v1/oms/pedidos/liberar",
-                                       body={"id_expediciones": ["1002"]}))
+                                       body={"pedidos": [_LLAVE_1002]}))
     assert exc.value.status == 403
 
 

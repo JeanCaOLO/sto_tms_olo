@@ -154,7 +154,7 @@ export function useColaController() {
     setLiberando(true);
     setLiberarError(null);
     try {
-      await omsApi.liberarPedidos([selected.ref], motivo || undefined);
+      await omsApi.liberarPedidos([selected], motivo || undefined);
       setLiberarOpen(false);
       setSelectedId(null);
       setReloadKey((k) => k + 1);

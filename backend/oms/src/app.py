@@ -19,7 +19,8 @@ Rutas (esqueleto):
                                        salida cuando picking/packing está ocioso).
 - POST /api/v1/oms/pedidos/liberar                    → acción manual "Liberar pedido"
                                        (gated por rol): igual que la de viaje pero por
-                                       `id_expediciones` (+ `motivo` opcional al log).
+                                       llave EFLOW completa en `pedidos` (+ `motivo`
+                                       opcional al log).
 
 ADR-013 desacopla PRIORIZAR (no escribe 'GENE', no estampa oms_processed_at) de
 LIBERAR (escribe 'GENE' por la costura + oms_processed_at = now()). La liberación
@@ -48,7 +49,7 @@ import handoff_pedidos
 import motor_reglas
 import oms_log
 import reglas_config
-from models import PedidoCandidato, RegistroPrioridad
+from models import PedidoCandidato, PedidoPK, RegistroPrioridad
 
 # Permiso del módulo OMS para la acción manual "Procesar a Eflow". Usa el vocabulario
 # de acciones del RBAC (permissions.ACTIONS); "edit" cubre la mutación de liberar.
@@ -278,10 +279,11 @@ def procesar_viaje(event: dict) -> dict:
 
     resolver_config = reglas_config.cargar_resolver()
     try:
+        # Toda la cola del viaje (sin el tope del barrido). Dentro de un viaje el nº de
+        # expedición alcanza: el nº de viaje ya lleva la compañía.
         pedidos = [
-            p for p in cola_candidatos.candidatos()
-            if p.numero_viaje == numero_viaje
-            and (subconjunto is None or p.id_expedicion in subconjunto)
+            p for p in cola_candidatos.por_viaje(numero_viaje)
+            if subconjunto is None or p.id_expedicion in subconjunto
         ]
         resueltos = _resolver_registros(pedidos, resolver_config, hoy)
         # Prioriza (si aplica) y libera; "Procesar a Eflow" ignora la ventana.
@@ -317,27 +319,48 @@ def procesar_viaje(event: dict) -> dict:
     })
 
 
+_CAMPOS_LLAVE = ("id_almacen", "id_compania", "id_sucursal", "id_expedicion")
+
+
+def _llave_texto(pk: PedidoPK) -> tuple:
+    return (pk.id_almacen, pk.id_compania, pk.id_sucursal, pk.id_expedicion)
+
+
+def _llaves_del_body(pedidos) -> set[PedidoPK]:
+    """Valida `pedidos` del body: lista no vacía de llaves EFLOW con los 4 campos en texto."""
+    error = HttpError(400, "pedidos debe ser una lista no vacía de llaves "
+                           "{id_almacen, id_compania, id_sucursal, id_expedicion} en texto")
+    if not isinstance(pedidos, list) or not pedidos:
+        raise error
+    llaves = set()
+    for p in pedidos:
+        if not isinstance(p, dict) or not all(isinstance(p.get(c), str) and p.get(c) for c in _CAMPOS_LLAVE):
+            raise error
+        llaves.add(PedidoPK(*(p[c] for c in _CAMPOS_LLAVE)))
+    return llaves
+
+
 def liberar_pedidos(event: dict) -> dict:
     """Acción manual "Liberar pedido" (gated por rol): libera pedidos puntuales de la cola.
 
     Análogo por PEDIDO de `procesar_viaje` (DECIDED 2026-11-04: la única interacción
-    manual del Responsable OMS es liberar). Body: `{"id_expediciones": [...], "motivo": "opcional"}`.
+    manual del Responsable OMS es liberar). Body:
+    `{"pedidos": [{"id_almacen", "id_compania", "id_sucursal", "id_expedicion"}, ...], "motivo": "opcional"}`.
+    El pedido se identifica por la llave EFLOW COMPLETA (el nº de expedición solo puede
+    repetirse entre compañías) y se busca en toda la cola, sin el tope del barrido.
     Cofersa (priorizar=true): prioridad 0 + GENE + eFlow. EPA (pass-through): conserva su
     prioridad de origen. Ignora la ventana temporal. Reusa `_resolver_registros` y `_liberar`.
     """
     permissions.for_event(event).require(*PERMISO_PROCESAR)
     cuerpo = json_body(event) or {}
-    ids = cuerpo.get("id_expediciones")
-    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i for i in ids):
-        raise HttpError(400, "id_expediciones debe ser una lista no vacía de textos")
+    solicitados = _llaves_del_body(cuerpo.get("pedidos"))
     motivo = (cuerpo.get("motivo") or "").strip() or None
-    solicitados = set(ids)
 
     hoy = datetime.now(timezone.utc).date()
     corrida_id = _corrida_id(hoy)
     resolver_config = reglas_config.cargar_resolver()
     try:
-        pedidos = [p for p in cola_candidatos.candidatos() if p.id_expedicion in solicitados]
+        pedidos = cola_candidatos.por_llaves(sorted(solicitados, key=_llave_texto))
         resueltos = _resolver_registros(pedidos, resolver_config, hoy)
         for pedido, config, registro in resueltos:
             if config.priorizar:
@@ -346,20 +369,20 @@ def liberar_pedidos(event: dict) -> dict:
     except Exception as exc:  # noqa: BLE001 — registra el fallo y re-lanza
         oms_log.registrar("liberar_pedido", f"Liberar pedidos FALLÓ: {exc}",
                           level="error", corrida_id=corrida_id, actor="manual",
-                          detail={"id_expediciones": sorted(solicitados), "motivo": motivo,
-                                  "error": str(exc)})
+                          detail={"pedidos": [asdict(k) for k in sorted(solicitados, key=_llave_texto)],
+                                  "motivo": motivo, "error": str(exc)})
         raise
 
-    encontrados = {p.id_expedicion for p in pedidos}
-    no_encontrados = sorted(solicitados - encontrados)
+    no_encontrados = [asdict(k) for k in sorted(solicitados - {p.pk for p in pedidos}, key=_llave_texto)]
     oms_log.registrar(
         "liberar_pedido",
         f'"Liberar pedido": {len(pedidos)} pedidos, {liberados} liberados, {pendientes} pendientes',
         level="warn" if pendientes else "info",
         corrida_id=corrida_id,
         actor="manual",
-        detail={"id_expediciones": sorted(solicitados), "motivo": motivo, "total": len(pedidos),
-                "liberados": liberados, "pendientes": pendientes, "no_encontrados": no_encontrados},
+        detail={"pedidos": [asdict(k) for k in sorted(solicitados, key=_llave_texto)], "motivo": motivo,
+                "total": len(pedidos), "liberados": liberados, "pendientes": pendientes,
+                "no_encontrados": no_encontrados},
     )
 
     return _ok({

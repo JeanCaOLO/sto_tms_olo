@@ -158,6 +158,7 @@ export default function OmsBandejaPage() {
           onRowClick={(o) => { setSelectedId(o.id); setDetailOpen(true); }}
           searchPlaceholder={t('omsBandeja.search')}
           exportFileName="pedidos_bandeja"
+          columnsKey="oms.bandeja"
           emptyMessage={filtersActive ? t('omsBandeja.emptyFiltered') : t('omsBandeja.emptyNoOrders')}
         />
       )}
