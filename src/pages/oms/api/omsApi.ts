@@ -102,8 +102,6 @@ const QUEUE_SELECT = `
 // Columnas mínimas de orders para derivar el embudo sin traer toda la fila.
 const PANEL_SELECT =
   'priority,oms_score,prioritization_run_id,planning_run_id,oms_processed_at,wms_situation,dispatch_date,lead_time_days,numero_viaje,delivery_date,delivery_date_change_count,closed_at';
-// Política del OMS (ADR-013): la ventana de liberación abre dispatch_date − N días.
-const DIAS_PREP_PICKING_DEFECTO = 1;
 // Acciones de negocio que forman el "Historial OMS" del panel (barrido automático
 // + acciones manuales). Los logs internos/por pedido quedan fuera del historial.
 // Incluye las corridas de Planificación (prefijo `planif_`, backend/planning/src/bitacora.py),
@@ -118,13 +116,6 @@ const HISTORIAL_ACTIONS = new Set([
 function isoDay(value: unknown): string | null {
   if (!value) return null;
   return String(value).slice(0, 10);
-}
-
-// Resta `dias` a una fecha YYYY-MM-DD y devuelve YYYY-MM-DD.
-function restarDias(iso: string, dias: number): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - dias);
-  return d.toISOString().slice(0, 10);
 }
 
 // Normaliza el jsonb `detail` a objeto (el backend puede devolverlo como objeto o string).
@@ -215,6 +206,17 @@ async function passThroughCustomers(): Promise<Set<string>> {
   for (const r of data as any[]) if (r.customer_id) set.add(r.customer_id);
   _passThroughCache = set;
   return set;
+}
+
+// Agenda "Por liberar pronto" (GET /api/v1/oms/por-liberar). Si el backend no responde,
+// el resto del Panel sigue funcionando y la agenda queda vacia (no se inventa nada).
+async function getPorLiberar(): Promise<ProximaLiberacion[]> {
+  const { ok, body } = await apiFetch('/v1/oms/por-liberar');
+  if (!ok) {
+    console.warn('[OMS] por-liberar no disponible:', body?.error?.message);
+    return [];
+  }
+  return (body?.data ?? []) as ProximaLiberacion[];
 }
 
 export const omsApi = {
@@ -363,26 +365,9 @@ export const omsApi = {
       modificacionesFecha: rows.reduce((acc, r) => acc + (Number(r.delivery_date_change_count) || 0), 0),
     };
 
-    // "Por liberar pronto": priorizados-no-liberados por fecha de salida del viaje.
-    // La ventana de liberación abre dispatch_date − dias_prep_picking (default 1).
-    const porFecha = new Map<string, { pedidos: number; viajes: Set<string> }>();
-    for (const r of rows) {
-      if (!(conPlan(r) && sinLiberar(r) && priorizado(r))) continue;
-      const salida = isoDay(r.dispatch_date);
-      if (!salida) continue;
-      const g = porFecha.get(salida) ?? { pedidos: 0, viajes: new Set<string>() };
-      g.pedidos += 1;
-      if (r.numero_viaje) g.viajes.add(String(r.numero_viaje));
-      porFecha.set(salida, g);
-    }
-    const proximas: ProximaLiberacion[] = [...porFecha.entries()]
-      .map(([dispatchDate, g]) => {
-        const ventanaAbre = restarDias(dispatchDate, DIAS_PREP_PICKING_DEFECTO);
-        return { dispatchDate, ventanaAbre, abreHoy: ventanaAbre <= hoyIso, pedidos: g.pedidos, viajes: g.viajes.size };
-      })
-      .sort((a, b) => a.dispatchDate.localeCompare(b.dispatchDate))
-      .slice(0, 8);
-
+    // "Por liberar pronto": lo calcula el backend del OMS (dia de liberacion en dias de
+    // trabajo, sin domingos ni feriados). No se duplica la regla aqui.
+    const proximas = await getPorLiberar();
     return { pipeline, proximas };
   },
 
