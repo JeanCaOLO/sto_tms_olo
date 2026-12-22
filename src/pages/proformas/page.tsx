@@ -12,6 +12,7 @@ import StatCard from '../../components/feature/StatCard';
 import CountryScopeBar from '../../components/feature/CountryScopeBar';
 import { useActiveCountry } from '../../hooks/useActiveCountry';
 import { useAuth } from '../../hooks/useAuth';
+import { useOperationalContext } from '../../hooks/useOperationalContext';
 import { useModulePermissions } from '../../hooks/use-module-permissions';
 import { useTarifasActor } from '../../hooks/useTarifasActor';
 import { formatLocalCurrencyTotal } from '../../lib/tarifas/format';
@@ -41,7 +42,6 @@ const SECTION_SCOPE = { process: 'review', done: 'done', log: 'all' } as const;
 export default function ProformasPage() {
   const { t } = useTranslation();
   const { appUser } = useAuth();
-  const { country, countryId, problem, selectedName, loading: loadingCountries } = useActiveCountry();
   const { canEdit } = useModulePermissions('tarifas.proformas');
   const { canEdit: canConfigure } = useModulePermissions('tarifas.config');
   useTarifasActor();
@@ -50,6 +50,18 @@ export default function ProformasPage() {
   const manager = canManageProformas(actor?.roleName);
   // Transportista: solo ve lo que espera su aprobación (el servidor ya limita a su empresa); sin historial ni barrido.
   const carrierUser = isCarrierRole(actor?.roleName);
+  const context = useOperationalContext();
+  const tariffs = useActiveCountry(actor !== null && !carrierUser);
+  const carrierCountry = context.countries.find((item) => item.id === context.selectedCountryId) ?? null;
+  const countryId = carrierUser ? carrierCountry?.id ?? '' : actor ? tariffs.countryId : '';
+  const loadingCountries = !actor || (carrierUser ? context.loading : tariffs.loading);
+  const scope = carrierUser
+    ? {
+        country: carrierCountry,
+        selectedName: carrierCountry?.name ?? null,
+        problem: carrierCountry ? null : 'none-selected' as const,
+      }
+    : tariffs;
   const [requested, setTab] = useState<Tab>('pending');
   const tabs: Tab[] = carrierUser ? ['pending'] : ['pending', ...(manager ? ['process', 'claims', 'done'] as Tab[] : []), 'log', ...(canConfigure ? ['config'] as Tab[] : [])];
   const tab = tabs.includes(requested) ? requested : 'pending';
@@ -68,7 +80,7 @@ export default function ProformasPage() {
   const numbers = useMemo(() => new Map(section.rows.map((r) => [r.proforma.id, r.proforma.number])), [section.rows]);
   const inReview = active.rows.filter((r) => r.proforma.status === 'En Revisión');
   const toSend = active.rows.filter((r) => r.proforma.status === 'Aprobado' && !r.proforma.emailSentAt);
-  const currency = country?.local_currency ?? '';
+  const currency = tariffs.country?.local_currency ?? '';
   const pendingTotal = formatLocalCurrencyTotal(inReview.map((r) => r.proforma), currency);
   const error = active.error ?? section.error ?? claims.error;
 
@@ -84,7 +96,12 @@ export default function ProformasPage() {
   if (loadingCountries) return <div className="p-6 text-center text-slate-500"><i className="ri-loader-4-line animate-spin text-2xl" /></div>;
 
   const label: Record<Tab, string> = {
-    pending: t('proformas.pendingTab', { count: pending.length }), process: t('proformas.process'), claims: t('proformas.claims'), done: t('proformas.done'), log: t('proformas.log'), config: t('proformas.settings'),
+    pending: active.loading ? t('proformas.pendingTabLoading') : t('proformas.pendingTab', { count: pending.length }),
+    process: t('proformas.process'),
+    claims: t('proformas.claims'),
+    done: t('proformas.done'),
+    log: t('proformas.log'),
+    config: t('proformas.settings'),
   };
 
   return (
@@ -98,7 +115,7 @@ export default function ProformasPage() {
         </div>
       </div>
 
-      <CountryScopeBar country={country} problem={problem} selectedName={selectedName} loading={loadingCountries} />
+      <CountryScopeBar country={scope.country} problem={scope.problem} selectedName={scope.selectedName} loading={loadingCountries} />
       {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       {!globalMailEnabled && google.notice && (
         <div className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${google.notice.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-red-200 bg-red-50 text-red-700'}`}>
@@ -115,10 +132,10 @@ export default function ProformasPage() {
 
       {/* Quien solo aprueba ve su turno; el avance del resto del flujo es para el Liquidador y los administradores. */}
       <div className={`grid grid-cols-1 gap-4 ${manager ? 'md:grid-cols-4' : ''}`}>
-        {manager && <StatCard title={t('proformas.inReviewAll')} value={String(inReview.length)} icon="ri-time-line" color="amber" />}
-        <StatCard title={t('proformas.waitingForMe')} value={String(mine.length)} icon="ri-user-star-line" color="teal" />
-        {manager && <StatCard title={t('proformas.approvedToSend')} value={String(toSend.length)} icon="ri-mail-send-line" color="emerald" />}
-        {manager && <StatCard title={t('proformas.totalInReview')} value={pendingTotal} icon="ri-money-dollar-circle-line" color="amber" />}
+        {manager && <StatCard title={t('proformas.inReviewAll')} value={active.loading ? '—' : String(inReview.length)} icon="ri-time-line" color="amber" />}
+        <StatCard title={t('proformas.waitingForMe')} value={active.loading ? '—' : String(mine.length)} icon="ri-user-star-line" color="teal" />
+        {manager && <StatCard title={t('proformas.approvedToSend')} value={active.loading ? '—' : String(toSend.length)} icon="ri-mail-send-line" color="emerald" />}
+        {manager && <StatCard title={t('proformas.totalInReview')} value={active.loading ? '—' : pendingTotal} icon="ri-money-dollar-circle-line" color="amber" />}
       </div>
 
       <Card>
@@ -142,7 +159,7 @@ export default function ProformasPage() {
               </p>
             )}
             {/* La tarjeta "En revisión" cuenta todo lo vigente; esta pestaña solo el periodo: si no coinciden, se dice. */}
-            {tab === 'process' && !section.loading && section.rows.length < inReview.length && (
+            {tab === 'process' && !active.loading && !section.loading && section.rows.length < inReview.length && (
               <p className="text-xs text-amber-700">
                 <i className="ri-information-line mr-1" />{t('proformas.reviewPeriod', { total: inReview.length, shown: section.rows.length })}{' '}
                 <button type="button" className="underline cursor-pointer" onClick={() => setRange(rangeFor('all'))}>{t('proformas.viewAll')}</button>

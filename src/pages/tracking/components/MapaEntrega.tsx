@@ -26,7 +26,7 @@ function Encuadre({ truck, destination }: Props) {
 /** Mapa de UNA entrega: el camión que viene y el punto de entrega. Nada más (ni otras paradas ni otros camiones). */
 export default function MapaEntrega({ truck, destination }: Props) {
   return (
-    <MapContainer center={[truck.lat, truck.lng]} zoom={14} scrollWheelZoom={false} className="h-64 w-full rounded-lg z-0">
+    <MapContainer center={[truck.lat, truck.lng]} zoom={14} scrollWheelZoom={false} zoomAnimation={false} className="h-64 w-full rounded-lg z-0">
       <TileLayer url={TILES_URL} attribution="&copy; OpenStreetMap" />
       {destination && <Marker position={[destination.lat, destination.lng]} icon={stopIcon(1, 'pending', true)} />}
       <Marker position={[truck.lat, truck.lng]} icon={truckIcon(COLOR_HEX.green, false, false)} />

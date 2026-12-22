@@ -1,5 +1,6 @@
 export default {
   "proformas.pendingTab": "To approve ({{count}})",
+  "proformas.pendingTabLoading": "To approve",
   "proformas.showingLatest": "Showing the {{count}} most recent records. Narrow the date range to see the rest.",
   "proformas.reviewPeriod": "{{total}} are in review in total; this period shows {{shown}}.",
   "proformas.title": "Pro formas",

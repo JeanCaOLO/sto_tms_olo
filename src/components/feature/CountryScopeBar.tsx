@@ -7,7 +7,9 @@ import { useTranslation } from 'react-i18next';
 import Badge from '../base/Badge';
 import type { ActiveCountryState } from '../../hooks/useActiveCountry';
 
-type Props = Pick<ActiveCountryState, 'country' | 'problem' | 'selectedName' | 'loading'>;
+type Props = Pick<ActiveCountryState, 'problem' | 'selectedName' | 'loading'> & {
+  country: { name: string; local_currency?: string } | null;
+};
 
 const MESSAGES: Record<NonNullable<ActiveCountryState['problem']>, string> = {
   'load-failed': 'tarifas.scope.loadFailed',
@@ -38,7 +40,7 @@ export default function CountryScopeBar({ country, problem, selectedName, loadin
       <i className="ri-global-line text-teal-600"></i>
       <span className="text-sm font-medium text-slate-700">{t('tarifas.scope.operatingIn')}</span>
       <span className="text-sm font-semibold text-slate-900">{country.name}</span>
-      <Badge variant="info" size="sm">{country.local_currency}</Badge>
+      {country.local_currency && <Badge variant="info" size="sm">{country.local_currency}</Badge>}
       <span className="ml-auto text-xs text-slate-500">
         {t('tarifas.scope.countryHint')}
       </span>
