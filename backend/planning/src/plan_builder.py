@@ -83,8 +83,12 @@ ORDER BY v.capacity_weight DESC, v.plate
 """
 
 
-def flota_del_almacen(org: str, warehouse: str) -> list[dict]:
-    """Flota propia del país del almacén y, con USAR_TERCEROS=si, los terceros (propio=False)."""
+def flota_del_almacen(org: str, warehouse: str, solo_terceros: bool = False) -> list[dict]:
+    """Flota propia del país del almacén y, con USAR_TERCEROS=si, los terceros (propio=False).
+    Con `solo_terceros` (compañía que nunca va en flota propia, ver costos.solo_terceros) solo
+    los terceros, con o sin el interruptor."""
+    if solo_terceros:
+        return [dict(c) for c in pg.query(_TERCEROS, [org, warehouse])]
     flota = [{**c, "propio": True} for c in pg.query(_FLOTA, [org, warehouse])]
     if costos.usar_terceros():
         flota += [dict(c) for c in pg.query(_TERCEROS, [org, warehouse])]
@@ -292,17 +296,19 @@ def construir_y_persistir(org: str, country: str, warehouse: str, customer: str,
         return None
     retira = [o for o in pedidos if o["es_cliente_retira"]]
     normales = [o for o in pedidos if not o["es_cliente_retira"]]
-    flota = flota_del_almacen(org, warehouse)
+    cia = pg.query("SELECT external_code FROM tbl_customers WHERE id = %s", [customer])[0]["external_code"]
+    solo_terceros = costos.solo_terceros(cia)
+    flota = flota_del_almacen(org, warehouse, solo_terceros)
     if not flota and normales:
         from tms_common.errors import HttpError
-        raise HttpError(409, "No hay flota propia activa del país del almacén para planificar")
+        raise HttpError(409, "No hay camiones de transportistas terceros activos del país del almacén para planificar"
+                        if solo_terceros else "No hay flota propia activa del país del almacén para planificar")
     sede = sede_del_almacen(warehouse, pedidos)
     costos_flota = costos.por_vehiculo(flota, sede.region)  # None salvo COSTOS_MODO=reales en Costa Rica
 
     run_id = str(uuid.uuid4())
     # Nº de viaje = fecha-compañía-secuencia: cada compañía numera su plan desde 001, y sin la
     # compañía Cofersa y EPA repetían el mismo nº el mismo día (el OMS libera por nº de viaje).
-    cia = pg.query("SELECT external_code FROM tbl_customers WHERE id = %s", [customer])[0]["external_code"]
     prefijo = f"{fecha.replace('-', '')}-{cia or '0000'}"  # ponytail: '0000' si la compañía no tiene código eFlow (VE aún no)
 
     eflow_pend: list = []
