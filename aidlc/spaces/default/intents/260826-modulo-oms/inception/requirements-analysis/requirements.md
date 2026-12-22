@@ -535,7 +535,7 @@ urgencia), sin alterar la prioridad a un número arbitrario.
   calendario. Ejemplo: salida el sábado 26-12-2026, N = 1, con el 24 y el 25 feriados →
   se libera el **miércoles 23**, no el viernes 25. Planificación **no cambia** su fecha
   de salida; de ella solo se comparte la tabla `tbl_holidays` (feriados `kind='oficial'`
-  del país del almacén). El cálculo es **propio del OMS** (`dias_trabajo.py`), sin
+  del país del almacén). El cálculo es **propio del OMS** (`dias_trabajo_oms.py`), sin
   librería compartida con Planificación. El barrido carga los feriados **una vez por
   corrida** y usa la **fecha de Costa Rica** (UTC−6) como "hoy". **No** se restringe
   liberar en un día no laborable: si el barrido corre un feriado y el pedido ya está en

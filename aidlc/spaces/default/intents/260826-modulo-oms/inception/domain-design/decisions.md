@@ -487,7 +487,7 @@
 > `hoy >= salida − N días de TRABAJO` (sin domingos ni feriados de `tbl_holidays`; el
 > sábado se trabaja), no `dispatch_date − dias_prep_picking` en calendario: salida sáb
 > 26-12 con el 24 y el 25 feriados, N = 1 → se libera el mié 23. El cálculo es propio del
-> OMS (`dias_trabajo.py`); Planificación no cambia su fecha de salida y solo comparte la
+> OMS (`dias_trabajo_oms.py`); Planificación no cambia su fecha de salida y solo comparte la
 > tabla. (2) El barrido **deja de ser 5×/día**: corre **una vez por hora, a los :15, de
 > 05:15 a 16:15 hora de Costa Rica, todos los días** (EventBridge Scheduler `ScheduleV2`
 > con zona `America/Costa_Rica`; Planificación replanifica a la hora en punto). (3) Cada

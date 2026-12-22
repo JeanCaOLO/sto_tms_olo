@@ -66,7 +66,7 @@ import os
 from datetime import date, timedelta
 from typing import Protocol
 
-from dias_trabajo import n_dias_trabajo_antes
+from dias_trabajo_oms import n_dias_trabajo_antes
 from models import ConfiguracionReglas, PedidoCandidato, PedidoPK, RegistroPrioridad
 
 _log = logging.getLogger(__name__)

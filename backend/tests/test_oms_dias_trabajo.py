@@ -1,6 +1,6 @@
 """OMS: liberar N días de TRABAJO antes de la salida (sin domingos ni feriados de CR).
 
-Cubre el cálculo puro (`dias_trabajo`, `handoff_pedidos.evaluar_liberacion`), la carga de
+Cubre el cálculo puro (`dias_trabajo_oms`, `handoff_pedidos.evaluar_liberacion`), la carga de
 feriados, el motivo `oms_release_reason` (barrido y acciones manuales), la cola con
 `country_id` y el endpoint `GET /api/v1/oms/por-liberar`.
 """
@@ -18,9 +18,9 @@ def _dt(d: date) -> datetime:
     return datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
 
 
-# --- dias_trabajo (funciones puras) -------------------------------------------
+# --- dias_trabajo_oms (funciones puras) -------------------------------------------
 def test_es_dia_trabajo_domingo_y_feriado_no_sabado_si():
-    dt = load_stack_module("oms", "dias_trabajo")
+    dt = load_stack_module("oms", "dias_trabajo_oms")
     assert dt.es_dia_trabajo(date(2026, 10, 3), set())          # sábado: se trabaja
     assert not dt.es_dia_trabajo(date(2026, 10, 4), set())      # domingo
     assert not dt.es_dia_trabajo(date(2026, 12, 25), FERIADOS_NAVIDAD)
@@ -28,17 +28,17 @@ def test_es_dia_trabajo_domingo_y_feriado_no_sabado_si():
 
 
 def test_n_dias_trabajo_antes_cero_devuelve_la_misma_fecha():
-    dt = load_stack_module("oms", "dias_trabajo")
+    dt = load_stack_module("oms", "dias_trabajo_oms")
     assert dt.n_dias_trabajo_antes(date(2026, 10, 4), 0, set()) == date(2026, 10, 4)  # aunque sea domingo
 
 
 def test_n_dias_trabajo_antes_salta_domingo():
-    dt = load_stack_module("oms", "dias_trabajo")
+    dt = load_stack_module("oms", "dias_trabajo_oms")
     assert dt.n_dias_trabajo_antes(date(2026, 10, 5), 1, set()) == date(2026, 10, 3)   # lun -> sáb
 
 
 def test_n_dias_trabajo_antes_n2_cruza_domingo_y_feriado():
-    dt = load_stack_module("oms", "dias_trabajo")
+    dt = load_stack_module("oms", "dias_trabajo_oms")
     # Salida mar 13-10; lun 12-10 feriado, dom 11-10: cuenta sáb 10 (1) y vie 9 (2).
     assert dt.n_dias_trabajo_antes(date(2026, 10, 13), 2, {date(2026, 10, 12)}) == date(2026, 10, 9)
 
