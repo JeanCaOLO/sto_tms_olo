@@ -43,7 +43,7 @@ select jsonb_build_object('paused', true, 'fallbackLanguage', 'es', 'rules', coa
     'includeCarrier', include_carrier_email, 'subject', subject_template, 'body', body_template,
     'language', 'es', 'fileName', '{number}.pdf', 'signature', '', 'format', 'text'
   ) order by country_id) from tbl_tarifas_proforma_email_config
-), '[]'::jsonb)), 'migration:83'
+), '[]'::jsonb)), 'migration:85'
 where not exists (select 1 from tbl_tarifas_mail_config);
 
 grant select, insert on tbl_tarifas_mail_config to tms_app;
