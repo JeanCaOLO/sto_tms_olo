@@ -73,7 +73,7 @@ describe('el viaje trae sus devoluciones sin recibir', () => {
 
   it('el cálculo del viaje avisa que no se puede liquidar hasta recibirlas', async () => {
     const trip = await viaje();
-    devolucion(trip.id, 'pending');
+    devolucion(trip.id, 'in_review');
     const result = await calculateTrip((await getTrip(trip.id))!);
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;

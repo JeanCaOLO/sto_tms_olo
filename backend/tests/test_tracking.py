@@ -194,6 +194,33 @@ def _plan_trip(**over):
     return base
 
 
+def test_start_rejects_ambiguous_zone_without_partial_creation(tracking):
+    app, db = tracking
+    db.answer('FROM tbl_plan_trips pt', [_plan_trip()])
+    db.answer('FROM tbl_plan_stops', [{'order_id': ORDER, 'lat': 9.93, 'lng': -84.08}])
+    db.answer('FROM tbl_stores', [{'id': 's', 'latitude': 9.93, 'longitude': -84.08}])
+    db.answer('FROM tbl_zones', [{'id': 'zone-a'}, {'id': 'zone-b'}])
+    db.answer('INSERT INTO tbl_routes', [{'id': ROUTE}])
+    response = app.handler(_event('POST /api/v1/tracking/viajes/{id}/iniciar', path={'id': TRIP}), None)
+    assert response['statusCode'] == 409
+    assert body_of(response)['error']['code'] == 'zone_ambiguous'
+    assert not db.wrote('INSERT INTO tbl_routes')
+    assert not db.wrote('INSERT INTO tbl_dispatch_guides')
+    assert not db.wrote('INSERT INTO tbl_tracking_events')
+
+
+def test_web_zone_lookup_uses_the_plan_country(tracking):
+    app, db = tracking
+    db.answer('FROM tbl_plan_trips pt', [_plan_trip(country_id='country-cr')])
+    db.answer('FROM tbl_plan_stops', [{'order_id': ORDER, 'lat': 9.93, 'lng': -84.08}])
+    db.answer('FROM tbl_stores', [{'id': 's', 'latitude': 9.93, 'longitude': -84.08}])
+    db.answer('FROM tbl_zones', lambda params: [{'id': 'zone-cr'}] if params[2] == 'country-cr' else [])
+    db.answer('INSERT INTO tbl_routes', [{'id': ROUTE}])
+    response = app.handler(_event('POST /api/v1/tracking/viajes/{id}/iniciar', path={'id': TRIP}), None)
+    assert response['statusCode'] == 201
+    assert db.wrote('INSERT INTO tbl_routes')[0][1][11] == 'zone-cr'
+
+
 def test_start_viaje_bridges_plan_trip_into_route_and_guides(tracking):
     app, db = tracking
     db.answer("FROM tbl_plan_trips pt", [_plan_trip()])

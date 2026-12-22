@@ -13,6 +13,7 @@
 import process from 'node:process';
 import { afterAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { physical } from '../../server/tms-db-names.mjs';
 
 // vitest no carga .env.local automáticamente (a diferencia de
 // `node --env-file=.env.local server/index.mjs`), así que esta suite se
@@ -105,7 +106,7 @@ describe.skipIf(!dbAvailable)('Tablas por módulo (existencia + lectura)', () =>
     describe(`Módulo: ${module}`, () => {
       for (const table of tables) {
         it(`tabla "${table}" existe y es legible`, async () => {
-          const { rows } = await pool.query(`SELECT count(*)::int AS n FROM "${table}" LIMIT 1`);
+          const { rows } = await pool.query(`SELECT count(*)::int AS n FROM public."${physical(table)}" LIMIT 1`);
           expect(typeof rows[0].n).toBe('number');
         });
       }
@@ -130,7 +131,8 @@ describe.skipIf(!dbAvailable)('Catálogo de Zonas: tabla "zones"', () => {
     expect(rows[0].reg).not.toBeNull();
 
     const { rows: cols } = await pool.query(
-      "SELECT is_nullable FROM information_schema.columns WHERE table_name = 'zones' AND column_name = 'country_id'",
+      "SELECT is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = 'country_id'",
+      [physical('zones')],
     );
     expect(cols[0]?.is_nullable).toBe('NO');
   });

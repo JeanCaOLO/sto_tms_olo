@@ -71,7 +71,8 @@ export default function FlotaMapa({ fitKey, viajes, selectedId, detail, onSelect
 
   return (
     <div role="region" aria-label={t('tracking.mapLabel')} className="relative isolate h-full min-h-[320px] rounded-lg overflow-hidden border border-slate-200">
-      <MapContainer center={DEFAULT_CENTER} zoom={DEFAULT_ZOOM} className="w-full h-full" scrollWheelZoom>
+      {/* Leaflet puede completar el zoom CSS después de desmontar el mapa al navegar. */}
+      <MapContainer center={DEFAULT_CENTER} zoom={DEFAULT_ZOOM} className="w-full h-full" scrollWheelZoom zoomAnimation={false}>
         <TileLayer url={TILES_URL} attribution="&copy; OpenStreetMap" />
         {detail && <RutaViaje detail={detail} />}
         <FlotaCamiones trucks={trucks} selectedId={selectedId} onSelect={onSelect} />

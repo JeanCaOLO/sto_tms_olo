@@ -1,11 +1,11 @@
 // Consultas de viajes.
 
 import { db, findMany, type Condition, type FindRequest, type Row } from '../data';
-import { OPEN_STATUSES } from '../../devoluciones/trips';
 import { isLiquidable, toTripRecord } from '../tripContext';
 import type { TripRecord } from '../types';
 
-const UNRECEIVED_STATUSES = [...OPEN_STATUSES, 'in_review'];
+// Debe coincidir con los estados que bloquean la emisión en returns_gate.py.
+const SETTLEMENT_OPEN_RETURN_STATUSES = ['pending', 'approved', 'in_review'];
 
 export interface TripFilter {
   countryId?: string;
@@ -78,7 +78,7 @@ export async function openReturnCounts(tripIds: string[]): Promise<Map<string, n
   if (tripIds.length === 0) return counts;
   try {
     const rows = await db().find('tripReturn', {
-      where: [{ column: 'route_id', op: 'in', value: tripIds }, { column: 'status', op: 'in', value: UNRECEIVED_STATUSES }],
+      where: [{ column: 'route_id', op: 'in', value: tripIds }, { column: 'status', op: 'in', value: SETTLEMENT_OPEN_RETURN_STATUSES }],
       columns: ['id', 'route_id'],
     });
     for (const r of rows) counts.set(String(r.route_id), (counts.get(String(r.route_id)) ?? 0) + 1);
