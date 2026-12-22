@@ -96,7 +96,9 @@ Resources:
       # evento y corre correr() (priorizar + liberar). Frecuencia/hora de corte por
       # compania = futuro. Ajustable sin tocar codigo.
       Events:
-        BarridoProgramado:
+        # Nombre nuevo (antes BarridoProgramado, tipo Schedule): CloudFormation no deja cambiar
+        # el tipo de un recurso con el mismo nombre, así que se crea este y se borra el viejo.
+        BarridoHorario:
           Type: ScheduleV2
           Properties:
             ScheduleExpression: !Ref BarridoSchedule
