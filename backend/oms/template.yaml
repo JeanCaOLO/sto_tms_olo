@@ -177,7 +177,7 @@ Resources:
       Target: !Sub integrations/${OmsApiIntegration}
 
   # Agenda "Por liberar pronto" del Panel: dia de liberacion en dias de trabajo + motivo.
-  # Gated por rol en el codigo (permissions.require("oms","view") en por_liberar).
+  # Gated por rol en el codigo (permissions.require("oms.panel","view") en por_liberar).
   OmsPorLiberarRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:

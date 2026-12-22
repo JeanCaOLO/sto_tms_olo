@@ -329,10 +329,25 @@ def test_por_liberar_requiere_permiso_de_lectura(caller_permissions):
     from conftest import make_permissions
     from tms_common.errors import HttpError
     app = load_stack_module("oms", "app")
-    caller_permissions.set(make_permissions({"planificacion": ("view",)}))
-    with pytest.raises(HttpError) as exc:
-        app.por_liberar(http_event("GET /api/v1/oms/por-liberar", user={"id": "u1", "email": "a@b.c"}))
-    assert exc.value.status == 403
+    # "oms" a secas no existe en el catálogo de módulos: no debe bastar.
+    for modulos in ({"planificacion": ("view",)}, {"oms": ("view",)}, {"oms.cola": ("view", "edit")}):
+        caller_permissions.set(make_permissions(modulos))
+        with pytest.raises(HttpError) as exc:
+            app.por_liberar(http_event("GET /api/v1/oms/por-liberar", user={"id": "u1", "email": "a@b.c"}))
+        assert exc.value.status == 403
+
+
+def test_por_liberar_deja_pasar_a_un_rol_no_admin_con_lectura_del_panel(monkeypatch, caller_permissions):
+    """Un rol como Operaciones (oms.panel: view, sin ser admin) tiene que ver la agenda."""
+    from conftest import make_permissions
+    app = load_stack_module("oms", "app")
+    caller_permissions.set(make_permissions({"oms.panel": ("view",)}))
+    monkeypatch.setattr(app.pg, "query", lambda sql, params=(): [{"organization_id": "org-1"}])
+    monkeypatch.setattr(app.cola_candidatos, "priorizados_pendientes", lambda org, **kw: [])
+    monkeypatch.setattr(app.feriados, "cargar", lambda paises, h: {})
+    monkeypatch.setattr(app.reglas_config, "cargar_resolver", lambda: (lambda _p: None))
+    resp = app.por_liberar(http_event("GET /api/v1/oms/por-liberar", user={"id": "u1", "email": "a@b.c"}))
+    assert body_of(resp)["data"] == []
 
 
 def test_priorizados_pendientes_filtra_por_org_y_encabezados(monkeypatch):

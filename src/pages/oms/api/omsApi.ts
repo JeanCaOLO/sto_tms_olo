@@ -208,15 +208,21 @@ async function passThroughCustomers(): Promise<Set<string>> {
   return set;
 }
 
-// Agenda "Por liberar pronto" (GET /api/v1/oms/por-liberar). Si el backend no responde,
-// el resto del Panel sigue funcionando y la agenda queda vacia (no se inventa nada).
-async function getPorLiberar(): Promise<ProximaLiberacion[]> {
-  const { ok, body } = await apiFetch('/v1/oms/por-liberar');
-  if (!ok) {
-    console.warn('[OMS] por-liberar no disponible:', body?.error?.message);
-    return [];
+// Agenda "Por liberar pronto" (GET /api/v1/oms/por-liberar). Si el backend no responde
+// (sin permiso, caído o sin desplegar), el resto del Panel sigue funcionando y la agenda
+// devuelve null para que la pantalla diga "no disponible" en vez de "no hay pedidos".
+async function getPorLiberar(): Promise<ProximaLiberacion[] | null> {
+  try {
+    const { ok, body } = await apiFetch('/v1/oms/por-liberar');
+    if (!ok) {
+      console.warn('[OMS] por-liberar no disponible:', body?.error?.message);
+      return null;
+    }
+    return (body?.data ?? []) as ProximaLiberacion[];
+  } catch (e) {
+    console.warn('[OMS] por-liberar no disponible:', e);
+    return null;
   }
-  return (body?.data ?? []) as ProximaLiberacion[];
 }
 
 export const omsApi = {
@@ -339,7 +345,7 @@ export const omsApi = {
   // operador "IS NOT NULL", y con el volumen actual (~cientos) traer y contar aquí
   // es barato y evita filtros que el backend genérico no expone. El scope operativo
   // (almacén/compañía del header) ya lo aplica el backend por headers.
-  async getPanelResumen(): Promise<{ pipeline: OmsPipeline; proximas: ProximaLiberacion[] }> {
+  async getPanelResumen(): Promise<{ pipeline: OmsPipeline; proximas: ProximaLiberacion[] | null }> {
     const { data, error } = await apiClient.from('orders').select(PANEL_SELECT).is('closed_at', null);
     if (error || !data) throw new Error(error?.message ?? 'No se pudo leer orders');
     const rows = data as any[];

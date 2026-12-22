@@ -208,7 +208,11 @@ export default function OmsPanelPage() {
                 <h2 className="text-lg font-semibold text-slate-900">Por liberar pronto</h2>
               </div>
 
-              {proximas.length === 0 ? (
+              {proximas === null ? (
+                <p className="text-sm text-amber-700 py-6 text-center">
+                  No se pudo cargar la agenda de liberación. El resto del panel está al día.
+                </p>
+              ) : proximas.length === 0 ? (
                 <p className="text-sm text-slate-500 py-6 text-center">
                   No hay pedidos priorizados esperando salida.
                 </p>

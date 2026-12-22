@@ -548,7 +548,7 @@ urgencia), sin alterar la prioridad a un número arbitrario.
     "Liberar pedido", que ignoran la ventana). El motivo que escribe el usuario sigue
     yendo solo a `tbl_oms_logs`.
   - **Panel "Por liberar pronto"**: lo calcula el backend (`GET /api/v1/oms/por-liberar`,
-    permiso `("oms","view")`) con la misma función del barrido y devuelve, por fecha de
+    permiso `("oms.panel","view")`) con la misma función del barrido y devuelve, por fecha de
     salida, el día de liberación y su motivo. La Cola ya no filtra por días de calendario
     hasta la entrega (solo muestra planificados).
   - **Prioridad de Cofersa** (`dias_hasta_salida`): sin cambio, sigue en días de calendario

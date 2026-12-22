@@ -409,7 +409,10 @@ def liberar_pedidos(event: dict) -> dict:
     })
 
 
-PERMISO_VER = ("oms", "view")
+# "Por liberar pronto" es parte del Panel del OMS: se gatea con el módulo real del catálogo
+# (tbl_app_modules tiene oms.panel, oms.cola…; no existe "oms" a secas, que solo dejaría pasar
+# a los administradores).
+PERMISO_VER = ("oms.panel", "view")
 MAX_PROXIMAS = 8
 
 
