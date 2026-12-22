@@ -55,7 +55,7 @@ export default function ResolveIncidentModal({line,onClose,onConfirm}:Props) {
   return <Modal isOpen={!!line} onClose={saving?()=>undefined:onClose} title="Resolver novedad" widthClass="max-w-lg" closeOnBackdrop={false}>
     <div className="space-y-4 p-6">
       <h3 className="text-lg font-semibold">Resolver novedad</h3>
-      <p className="text-sm text-slate-600">{line?.return_number} · {line?.product_name??'Devolución'}</p>
+      <p className="text-sm text-slate-600">{line?.display_reference ?? line?.return_number} · {line?.product_name??'Devolución'}</p>
       {line?.incident_explanation&&<p className="rounded bg-amber-50 p-3 text-sm text-amber-900">{line.incident_explanation}</p>}
       <fieldset className="space-y-2" disabled={saving}>
         <legend className="mb-1 text-sm font-medium">Resultado</legend>

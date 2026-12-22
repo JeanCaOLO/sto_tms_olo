@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 import Button from '../../../components/base/Button';
+import { requiresCarrierInvoice } from '../../../lib/tarifas/proformas/isCarrierRole';
 import {
   canApprove, currentPhase,
   type PhaseActor, type ProformaDetail,
@@ -35,7 +36,7 @@ export default function DecisionPanel({ detail, actor, canEdit, busy, onAsk }: P
       {myTurn && (
         <>
           <Button variant="danger" disabled={busy} icon={<i className="ri-close-line" />} onClick={() => onAsk('reject')}>{t('proformas.reject')}</Button>
-          <Button variant="success" disabled={busy} icon={<i className="ri-check-line" />} onClick={() => onAsk('approve')}>{t('proformas.approvePhase')}</Button>
+          <Button variant="success" disabled={busy} icon={<i className="ri-check-line" />} onClick={() => onAsk('approve')}>{t(requiresCarrierInvoice(current?.id) ? 'proformas.acceptWithInvoice' : 'proformas.approvePhase')}</Button>
         </>
       )}
       {rejected && (

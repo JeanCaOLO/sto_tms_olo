@@ -165,7 +165,7 @@ export default function TripCard({ trip, canEdit, canPrint, onChanged, filter = 
 
       <ReceiveModal
         isOpen={receiving !== null}
-        title={receiving?.kind === 'line' ? `Recibir ${receiving.line.return_number}` : 'Recibir todas las devoluciones del viaje'}
+        title={receiving?.kind === 'line' ? `Recibir ${(receiving.line.display_reference ?? receiving.line.return_number)}` : 'Recibir todas las devoluciones del viaje'}
         description={receiving?.kind === 'all'
           ? 'Se marcan como recibidas todas las pendientes, con la cantidad que registró el conductor.'
           : undefined}

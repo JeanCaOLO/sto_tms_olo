@@ -13,13 +13,76 @@ def setup_rule(module, **fields):
     return module.validate_rule({"name": "Regla QA", **fields}, "es")
 
 
-def test_publicacion_rechaza_dos_reglas_activas_con_la_misma_prioridad():
+def test_publicacion_rechaza_reglas_activas_solapadas_aunque_sus_prioridades_anteriores_difieran():
     module = load_stack_module("tarifas", "correspondencia_rules")
-    with pytest.raises(HttpError, match="prioridades distintas"):
+    with pytest.raises(HttpError, match="Ajusta sus condiciones"):
         module.validate_config({"paused": False, "fallbackLanguage": "es", "rules": [
             {"name": "General", "enabled": True},
-            {"name": "Otro envío", "enabled": True, "countryId": "b198be22-858a-42b5-936f-14b1dc7882ae"},
+            {"name": "Otro envío", "enabled": True, "priority": 200, "countryId": "b198be22-858a-42b5-936f-14b1dc7882ae"},
         ]})
+
+
+def test_eventos_separados_y_reglas_publicadas_antes_de_la_migracion():
+    module = load_stack_module("tarifas", "correspondencia_rules")
+    approved, created = [setup_rule(module, enabled=True, name=event, event=event)
+                         for event in (module.APPROVED, module.CREATED)]
+    settings, _ = module.validate_config({"paused": False, "fallbackLanguage": "es", "rules": [approved, created]})
+    data = {"country_id": "cr", "carrier_id": "transporte"}
+    assert module.select_rule(settings, data, True)["event"] == module.APPROVED
+    assert module.select_rule(settings, data, True, module.CREATED)["event"] == module.CREATED
+    legacy = [{k: v for k, v in rule.items() if k != "event"} for rule in (approved, created)]
+    legacy[0]["priority"], legacy[1]["priority"] = 200, 10
+    assert module.select_rule({"rules": legacy}, data, True)["name"] == created["name"]
+
+
+def test_destinos_del_evento_se_resuelven_y_deduplican_antes_de_encolar():
+    module = load_stack_module("tarifas", "correspondencia")
+    rule = setup_rule(module.rules, enabled=True, recipientSources=["carrier", "organization"],
+                      cc=["CARRIER@example.test", "audit@example.test"])
+    data = {"country_id": "cr", "number": "PRO-1", "carrier_name": "Transporte",
+            "currency": "CRC", "total_amount": 125, "carrier_email": "carrier@example.test",
+            "organization_email": "ops@example.test"}
+    message = module._compose(data, {"fallbackLanguage": "es"}, {}, True, rule)
+    assert message["to"] == ["carrier@example.test", "ops@example.test"]
+    assert message["cc"] == ["audit@example.test"]
+    with pytest.raises(HttpError, match="Destinatario"):
+        module._compose({**data, "organization_email": None}, {"fallbackLanguage": "es"}, {}, True, rule)
+
+
+def test_aviso_de_alta_se_encola_una_vez_sin_marcar_proforma_enviada(monkeypatch):
+    module = load_stack_module("tarifas", "correspondencia")
+    rule = setup_rule(module.rules, enabled=True, event=module.rules.CREATED)
+    config = {"version": 2, "settings": {"paused": False, "fallbackLanguage": "es", "rules": [rule]}}
+    loaded = {"country_id": "cr", "carrier_id": "transportista", "number": "PRO-1",
+              "carrier_name": "Transporte", "currency": "CRC", "total_amount": 100,
+              "carrier_email": "carrier@example.test"}
+    calls = []
+
+    def run(sql, params):
+        if sql == module.CURRENT:
+            return [config]
+        if sql == module.PROFORMA:
+            return [loaded]
+        calls.append((sql, params))
+        return []
+
+    for _ in range(2):
+        module.enqueue_created(run, module.rules.CREATED, {"id": "pro-1"}, "actor")
+    assert len(calls) == 2 and calls[0] == calls[1]
+    sql, params = calls[0]
+    assert "ON CONFLICT (id) DO NOTHING" in sql and params[1] is None
+    assert '"notificationOnly": true' in params[6]
+
+
+def test_aviso_no_genera_adjunto(monkeypatch):
+    module = load_stack_module("tarifas-mail", "global_mail")
+    monkeypatch.setenv("TMS_MAIL_DEV_RECIPIENTS", "*")
+    monkeypatch.setenv("TMS_MAIL_GLOBAL_SENDER", "aplicacionesolo@ologistics.com")
+    job = {"message": {"notificationOnly": True, "to": ["carrier@example.test"],
+                       "subject": "Nueva proforma", "body": "Aviso", "format": "text", "fileName": "proforma.pdf"}}
+    message, recipients = module._envelope(job)
+    assert recipients == ["carrier@example.test"]
+    assert list(message.iter_attachments()) == []
 
 
 def test_resolucion_usa_solo_reglas_activas_en_el_envio_automatico():
@@ -176,6 +239,35 @@ def test_http_no_puede_invocar_accion_interna(monkeypatch):
     monkeypatch.setattr(app.correspondencia, "dispatch", lambda event: pytest.fail("Se ejecutó una acción interna por HTTP"))
     response = app.handler(route, None)
     assert response["statusCode"] in (401, 404)
+
+
+def test_local_habilita_vista_previa_sin_variables_ni_conexion_smtp(monkeypatch):
+    monkeypatch.setenv("TMS_LOCAL_MAIL_PREVIEW", "on")
+    for key in ("ENVIRONMENT", "TMS_GLOBAL_MAIL", "TMS_MAIL_GLOBAL_SENDER", "TMS_SMTP_SECRET_NAME"):
+        monkeypatch.delenv(key, raising=False)
+    worker = load_stack_module("tarifas-mail", "global_mail")
+    tariff = load_stack_module("tarifas", "correspondencia")
+    assert worker.enabled() and tariff.rules.enabled()
+    assert not tariff.rules.can_enqueue()
+    monkeypatch.setattr(worker.smtp_transport, "read_settings", lambda *args: pytest.fail("SMTP real"))
+    monkeypatch.setattr(worker, "call", lambda *args: pytest.fail("La vista previa no ejecuta el worker"))
+    assert worker.status(True) == {"email": "aplicacionesolo@ologistics.com", "connected": False, "localPreview": True}
+    assert worker.process_one() == {"processed": False}
+    for operation in ("publish", "manual", "test", "claim", "ready", "finish", "resolve"):
+        result = tariff.dispatch({"operation": operation, "user_id": "auth-user-id"})
+        assert result["status"] == 403
+    monkeypatch.setattr(tariff, "_require_configuration_access", lambda _: "admin-local")
+    result = tariff.dispatch({"operation": "preview", "user_id": "auth-user-id", "data": {"rule": {"name": "Local"}}})
+    assert result["ok"] and "QA-0001" in result["result"]["subject"]
+
+
+def test_local_bloquea_envio_legacy_aunque_global_este_apagado(monkeypatch):
+    monkeypatch.setenv("TMS_LOCAL_MAIL_PREVIEW", "on")
+    monkeypatch.setenv("TMS_GLOBAL_MAIL", "off")
+    app = load_stack_module("tarifas-mail")
+    params = {"id": "pro-local"}
+    response = app.handler(http_event("POST /api/tarifas-mail/proformas/{id}/send", path=params), None)
+    assert response["statusCode"] == 403
 
 
 @pytest.mark.parametrize("environment", ["qa", "prod"])

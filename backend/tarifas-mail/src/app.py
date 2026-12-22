@@ -146,6 +146,8 @@ def authorize_send(user_id: str, proforma_id: str) -> None:
 
 
 def send_proforma(event: dict) -> dict:
+    if global_mail.local_preview():
+        return _error(403, "El envío de correos está deshabilitado en localhost.")
     user_id = _user_id(event)
     proforma_id = (event.get("pathParameters") or {}).get("id", "")
     body = json.loads(event.get("body") or "{}")
@@ -171,6 +173,8 @@ def preview_proforma(event: dict) -> dict:
         return _error(404, "Correspondencia no está habilitada en este ambiente.")
     preview = global_mail.call("manual-preview", _user_id(event),
                                proforma_id=(event.get("pathParameters") or {}).get("id", ""))
+    if global_mail.local_preview():
+        return _ok({**preview, "from": global_mail.status(False)["email"], "localPreview": True})
     return _ok({**preview, "from": global_mail.sender()})
 
 

@@ -1,6 +1,6 @@
 """Persistencia y autorización del envío global de proformas, dentro de la VPC."""
 import json
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from tms_common import permissions
 from tms_common.errors import HttpError
@@ -33,6 +33,17 @@ EXCLUDED_ITEMS = """
 SELECT s.number, i.exclusion_reason
 FROM tbl_tarifas_proforma_items i JOIN tbl_tarifas_settlements s ON s.id = i.settlement_id
 WHERE i.proforma_id = %s AND i.state = 'excluded' ORDER BY i.id LIMIT 2001
+"""
+SETTLEMENT = """
+SELECT s.id, s.country_id, c.id AS carrier_id, s.number, s.currency, s.total_amount,
+       COALESCE(c.name, '') AS carrier_name,
+       c.email AS carrier_email, k.name AS country_name, o.email AS organization_email
+FROM tbl_tarifas_settlements s
+JOIN tbl_countries k ON k.id = s.country_id
+JOIN tbl_routes r ON r.id = s.trip_id AND r.organization_id = k.organization_id
+LEFT JOIN tbl_carriers c ON c.id = r.carrier_id AND c.country_id = k.id
+LEFT JOIN tbl_organizations o ON o.id = k.organization_id
+WHERE s.id = %s
 """
 
 
@@ -75,7 +86,12 @@ def _compose(proforma: dict, config: dict, data: dict, automatic: bool, rule: di
     rule = rule or rules.validate_rule({"name": "Proforma"}, config["fallbackLanguage"])
     carrier = proforma["carrier_email"]
     if automatic:
-        to = rules.recipients([carrier], "Correo del transportista", required=True)
+        sources = rule.get("recipientSources", ["carrier"])
+        addresses = {"carrier": [carrier], "organization": [proforma.get("organization_email")], "fixed": rule["to"]}
+        to = []
+        for source in sources:
+            to.extend(rules.recipients(addresses[source], "Destinatario de " + source, required=True))
+        to = rules.recipients(list(dict.fromkeys(to)), "Para", required=True)
     else:
         suggested = [carrier] if carrier and rule["includeCarrier"] else []
         to = rules.recipients(data.get("to", suggested + rule["to"]), "Para", required=not preview)
@@ -93,9 +109,12 @@ def _compose(proforma: dict, config: dict, data: dict, automatic: bool, rule: di
     return result
 
 
-def _insert(run, proforma_id, origin, actor, version, rule, message, state="queued", reason=None):
+def _insert(run, proforma_id, origin, actor, version, rule, message, state="queued", reason=None, event_key=None):
     idempotency_key = ("ON CONFLICT (proforma_id) WHERE origin IN ('manual', 'automatic') DO NOTHING"
                        if origin in ("manual", "automatic") else "")
+    if event_key:
+        idempotency_key = "ON CONFLICT (id) DO NOTHING"
+    job_id = uuid5(NAMESPACE_URL, "urn:tms:correspondencia:" + event_key) if event_key else uuid4()
     rows = run(
         f"""
         INSERT INTO tbl_tarifas_mail_jobs
@@ -103,10 +122,10 @@ def _insert(run, proforma_id, origin, actor, version, rule, message, state="queu
         VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s)
         {idempotency_key} RETURNING {JOB_FIELDS}
         """,
-        [str(uuid4()), proforma_id, origin, actor, version, (rule or {}).get("name"), json.dumps(message), state,
+        [str(job_id), proforma_id, origin, actor, version, (rule or {}).get("name"), json.dumps(message), state,
          None if origin == "resend" else reason, reason if origin == "resend" else None],
     )
-    return _record(rows[0]) if rows else _existing(run, proforma_id)
+    return _record(rows[0]) if rows else (_existing(run, proforma_id) if proforma_id else None)
 
 
 def _existing(run, proforma_id):
@@ -133,6 +152,31 @@ def enqueue_approval(run, proforma: dict, actor: str) -> None:
         _insert(run, proforma_id, "automatic", actor, record["version"], rule, {}, "blocked", str(err))
         return
     _insert(run, proforma_id, "automatic", actor, record["version"], rule, message)
+
+
+def enqueue_created(run, event: str, row: dict, actor: str) -> None:
+    """Las notificaciones de alta son independientes del envío del PDF aprobado."""
+    found = run(CURRENT, [])
+    if not found:
+        return
+    record = found[0]
+    config = record["settings"]
+    if config["paused"] or not any(rule.get("event") == event and rule["enabled"] for rule in config["rules"]):
+        return
+    loaded = run(PROFORMA if event == rules.CREATED else SETTLEMENT, [row["id"]])
+    if not loaded:
+        return
+    rule = None
+    key = f'{event}:{row["id"]}'
+    try:
+        rule = rules.select_rule(config, loaded[0], True, event)
+        if rule is None:
+            return
+        message = {**_compose(loaded[0], config, {}, True, rule), "notificationOnly": True}
+    except HttpError as err:
+        _insert(run, None, "automatic", actor, record["version"], rule, {}, "blocked", str(err), event_key=key)
+        return
+    _insert(run, None, "automatic", actor, record["version"], rule, message, event_key=key)
 
 
 def _manual(user_id: str, proforma_id: str, data: dict, preview: bool = False):
@@ -239,7 +283,7 @@ def _claim() -> dict | None:
             job["proforma"] = found[0]
             job["items"] = run(ITEMS, [job["proforma_id"]])
             job["excluded_items"] = run(EXCLUDED_ITEMS, [job["proforma_id"]])
-        else:
+        elif not job["message"].get("notificationOnly"):
             job["proforma"] = {"number": "QA-0001", "carrier_name": "Transportista de prueba", "currency": "CRC",
                                "total_amount": "117614.33", "created_at": ""}
             job["items"] = [{"number": "LIQ-QA-0001", "trip_number": "VIAJE-QA-0001",
@@ -338,6 +382,10 @@ def dispatch(event: dict) -> dict:
         if not rules.enabled():
             raise HttpError(404, "Correspondencia no está habilitada en este ambiente.")
         op = event.get("operation")
+        if rules.local_preview() and op not in (
+            "manual-preview", "authorize-admin", "settings", "version", "history", "preview"
+        ):
+            raise HttpError(403, "En localhost solo se permite revisar Correspondencia y preparar borradores.")
         data = event.get("data") or {}
         user_id = str(event.get("user_id") or "")
         if not isinstance(data, dict):

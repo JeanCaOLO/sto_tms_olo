@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Badge from '../../../components/base/Badge';
 import { formatLocalDateTime } from '../../../lib/tarifas/localDate';
 import { currentPhase, type PhaseState, type ProformaPhase } from '../../../lib/tarifas/proformas';
+import { requiresCarrierInvoice } from '../../../lib/tarifas/proformas/isCarrierRole';
 
 const STATE: Record<PhaseState, { label: string; variant: 'default' | 'success' | 'danger' | 'warning'; icon: string }> = {
   pendiente: { label: 'proformas.phasePending', variant: 'default', icon: 'ri-time-line' },
@@ -23,9 +24,11 @@ interface Props {
 export default function PhaseTimeline({ phases, onSkip, reviewing = true }: Props) {
   const { t } = useTranslation();
   const current = reviewing ? currentPhase(phases) : null;
+  const orderedPhases = [...phases].sort((a, b) => a.position - b.position);
+  const carrierFlow = orderedPhases.some((phase) => requiresCarrierInvoice(phase.id));
   return (
     <ol className="space-y-2">
-      {[...phases].sort((a, b) => a.position - b.position).map((p) => {
+      {orderedPhases.map((p) => {
         const meta = STATE[p.state];
         const isCurrent = current?.id === p.id;
         return (
@@ -49,7 +52,8 @@ export default function PhaseTimeline({ phases, onSkip, reviewing = true }: Prop
               )}
               {p.comment && <div className="text-xs text-slate-600">“{p.comment}”</div>}
             </div>
-            {onSkip && p.state === 'pendiente' && (
+            {onSkip && p.state === 'pendiente' && !requiresCarrierInvoice(p.id) &&
+              !(carrierFlow && p.approverType === 'role' && p.roleName?.trim().toLowerCase() === 'gerente') && (
               <button type="button" className="text-xs text-amber-700 hover:underline cursor-pointer" onClick={() => onSkip(p)}>
                 {t('proformas.skipPhase')}
               </button>

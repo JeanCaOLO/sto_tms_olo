@@ -54,7 +54,7 @@ export default function LiquidarViajeModal({ trip, settlement, isOpen, onClose, 
         onClose={onClose}
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 sm:px-6 sm:py-5">
         {loading && !calculation ? (
           <div className="text-center py-20 text-slate-400"><i className="ri-loader-4-line animate-spin text-2xl" /></div>
         ) : (

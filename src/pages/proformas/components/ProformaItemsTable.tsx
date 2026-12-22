@@ -1,10 +1,12 @@
 // Liquidaciones de la proforma: se pueden excluir las que no convencen y aprobar el resto.
 
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Badge from '../../../components/base/Badge';
 import Button from '../../../components/base/Button';
 import DataTable, { type DataTableColumn } from '../../../components/base/DataTable';
 import { formatMoney } from '../../../lib/tarifas/format';
+import { apiFetch } from '../../../lib/api-client';
 import type { IrregularFlag, ProformaDetail } from '../../../lib/tarifas/proformas';
 import IrregularBadge from './IrregularBadge';
 
@@ -25,6 +27,20 @@ interface Props {
 export default function ProformaItemsTable({ detail, canToggle, busy, onInclude, onExclude, onOpen, flags }: Props) {
   const { t } = useTranslation();
   const currency = detail.proforma.currency;
+  const trip = (item: Item) => detail.settlements.get(item.settlementId)?.tripInfo;
+  const [resolvedOrigins, setResolvedOrigins] = useState<{ id: string; zones: Record<string, string> }>();
+  const proformaId = detail.proforma.id;
+  const hasItems = detail.items.length > 0;
+  useEffect(() => {
+    if (!hasItems) return;
+    const request = new AbortController();
+    void apiFetch(`/tarifas/proformas/${encodeURIComponent(proformaId)}/trip-origins`, { signal: request.signal })
+      .then(({ ok, body }) => {
+        if (ok && !request.signal.aborted) setResolvedOrigins({ id: proformaId, zones: body.data });
+      }).catch(() => undefined);
+    return () => request.abort();
+  }, [hasItems, proformaId]);
+  const zones = resolvedOrigins?.id === proformaId ? resolvedOrigins.zones : undefined;
   const columns: DataTableColumn<Item>[] = [
     {
       key: 'number', header: t('proformas.settlement'), sortable: true,
@@ -37,6 +53,12 @@ export default function ProformaItemsTable({ detail, canToggle, busy, onInclude,
       ),
     },
     { key: 'trip', header: t('proformas.trip'), sortable: true, accessor: (i) => detail.settlements.get(i.settlementId)?.tripNumber ?? '' },
+    { key: 'destination', header: t('proformas.tripDestination'), sortable: true, accessor: (i) => trip(i)?.destZoneName || trip(i)?.destZoneCode || '—' },
+    { key: 'origin', header: t('proformas.tripOrigin'), sortable: true, accessor: (i) => trip(i)?.originZoneName || zones?.[i.settlementId] || '—' },
+    { key: 'plate', header: t('proformas.tripPlate'), sortable: true, accessor: (i) => trip(i)?.vehiclePlate || '—' },
+    { key: 'driver', header: t('proformas.tripDriver'), sortable: true, accessor: (i) => trip(i)?.driverName || '—' },
+    { key: 'orders', header: t('proformas.tripOrders'), sortable: true, align: 'right',
+      accessor: (i) => detail.settlements.get(i.settlementId)?.orders?.length ?? trip(i)?.guideCount ?? '—' },
     { key: 'date', header: t('proformas.date'), sortable: true, accessor: (i) => detail.settlements.get(i.settlementId)?.settlementDate ?? '' },
     {
       key: 'amount', header: t('proformas.total'), sortable: true, align: 'right', accessor: (i) => i.amount,
@@ -61,6 +83,7 @@ export default function ProformaItemsTable({ detail, canToggle, busy, onInclude,
       <DataTable
         data={detail.items}
         columns={columns}
+        columnsKey="proformas.liquidaciones"
         getRowId={(i) => i.id}
         maxVisibleRows={6}
         pageSize={10}

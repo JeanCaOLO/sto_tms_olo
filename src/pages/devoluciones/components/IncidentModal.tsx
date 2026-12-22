@@ -37,7 +37,7 @@ export default function IncidentModal({line,onClose,onConfirm}:Props) {
   return <Modal isOpen={!!line} onClose={locked?()=>undefined:onClose} title="Registrar novedad" widthClass="max-w-lg" closeOnBackdrop={false}>
     <div className="space-y-4 p-6">
       <h3 className="text-lg font-semibold">Registrar novedad</h3>
-      <p className="text-sm text-slate-600">{line?.return_number} · {line?.product_name??'Devolución'}</p>
+      <p className="text-sm text-slate-600">{line?.display_reference ?? line?.return_number} · {line?.product_name??'Devolución'}</p>
       <p className="text-sm text-slate-600">La devolución quedará en revisión. Su aceptación se decidirá por el proceso interno.</p>
       <div><label htmlFor="return-incident-text" className="mb-1 block text-sm font-medium">Explique la novedad</label>
         <textarea id="return-incident-text" rows={5} maxLength={1000} value={text} disabled={locked}

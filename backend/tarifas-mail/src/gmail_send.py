@@ -48,7 +48,7 @@ def build_message(sender: str, to: list[str], subject: str, body: str, pdf: byte
     return base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
 
 
-def make_message(sender: str, to: list[str], subject: str, body: str, pdf: bytes, file_name: str,
+def make_message(sender: str, to: list[str], subject: str, body: str, pdf: bytes | None, file_name: str,
                  *, cc: list[str] | None = None, bcc: list[str] | None = None,
                  html_body: bool = False) -> EmailMessage:
     if not subject.strip():
@@ -66,6 +66,8 @@ def make_message(sender: str, to: list[str], subject: str, body: str, pdf: bytes
         message.add_alternative(body, subtype="html")
     else:
         message.set_content(body)
+    if pdf is None:
+        return message
     if len(pdf) > MAX_PDF_BYTES:
         raise MailError(413, "El PDF es demasiado grande para enviarlo por correo.")
     safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", file_name) or "proforma.pdf"

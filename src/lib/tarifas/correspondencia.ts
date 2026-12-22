@@ -1,7 +1,9 @@
 import { apiFetch } from '../api-client';
 
 const BASE = '/tarifas-mail';
-export const globalMailEnabled = import.meta.env.VITE_TMS_GLOBAL_MAIL === 'on';
+export const globalMailEnabled = import.meta.env.DEV
+  ? import.meta.env.VITE_TMS_GLOBAL_MAIL !== 'off'
+  : import.meta.env.VITE_TMS_GLOBAL_MAIL === 'on';
 export const correspondenceAdmin = 'admin@ologistics.com';
 
 export interface TemplateContent {
@@ -18,9 +20,21 @@ export interface MailTemplate extends TemplateContent {
   name: string;
 }
 
+export const mailEvents = {
+  'proforma.approved': 'Proforma aprobada',
+  'proforma.created': 'Nueva proforma generada',
+  'settlement.created': 'Liquidación generada',
+} as const;
+export const mailSources = {
+  carrier: 'Correo del transportista',
+  organization: 'Correo de la organización del país',
+  fixed: 'Destinatarios fijos de la regla',
+} as const;
+
 export interface RuleRouting {
   enabled: boolean;
-  priority: number;
+  event?: keyof typeof mailEvents;
+  recipientSources?: (keyof typeof mailSources)[];
   countryId: string;
   carrierId: string;
   includeCarrier: boolean;
@@ -44,7 +58,8 @@ export function defaultContent(language: TemplateContent['language']): TemplateC
 }
 
 export const ruleDefaults: RuleRouting = {
-  enabled: false, priority: 100, countryId: '', carrierId: '', includeCarrier: true, to: [], cc: [], bcc: [],
+  enabled: false, event: 'proforma.approved', recipientSources: ['carrier'],
+  countryId: '', carrierId: '', includeCarrier: true, to: [], cc: [], bcc: [],
 };
 
 export const emailRecipientLimit = 20;
@@ -66,6 +81,7 @@ export interface Settings {
 export interface Connection {
   connected: boolean;
   email: string;
+  localPreview?: boolean;
   host?: string;
   port?: number;
   security?: string;
@@ -110,6 +126,7 @@ export interface ConfigResponse {
 export interface MailPreview {
   version: number;
   from: string;
+  localPreview?: boolean;
   warning?: string;
   job: MailJob | null;
   resendJob: MailJob | null;
