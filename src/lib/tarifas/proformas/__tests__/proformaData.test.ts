@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../data';
 import {
-  createProforma, getEmailConfig, getProformaDetail, groupedSettlementIds, listFlowPhases, listProformas,
+  createProforma, getEmailConfig, getProformaDetail, getProformaDocumentDetail, groupedSettlementIds, listFlowPhases, listProformas,
   saveEmailConfig, saveFlowPhases, setItemIncluded, canEditItems,
   type FlowPhaseDraft, type GroupableSettlement,
 } from '..';
@@ -89,6 +89,29 @@ describe('createProforma', () => {
     expect((await createProforma(input([{ ...a!, carrierId: 'OTRO' }]))).error).toMatch(/un solo transportista/);
     await saveFlowPhases(COUNTRY, []);
     expect((await createProforma(input([a!]))).error).toMatch(/fases de aprobación/);
+  });
+});
+
+describe('documento de proforma', () => {
+  it('carga el reparto completo solo para el PDF y mantiene liviano el detalle', async () => {
+    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador')]);
+    const settlements = await seedSettlements();
+    await db().update('settlement', 'stl_0', {
+      allocation: {
+        criterion: 'VALUE', basis: 'VALUE', total: '100.00', currency: 'VES',
+        shares: [{
+          customerId: 'epa', code: 'EPA', name: 'EPA', share: '1.000000', amount: '100.00',
+          value: '100.00', weightKg: 0, volumeM3: 0, orders: 1,
+        }],
+      },
+    });
+    const res = await createProforma(input(settlements));
+
+    const summary = (await getProformaDetail(res.proforma!.id))!;
+    const document = (await getProformaDocumentDetail(res.proforma!.id))!;
+
+    expect(summary.settlements.get('stl_0')!.allocation).toBeNull();
+    expect(document.settlements.get('stl_0')!.allocation?.shares[0]).toMatchObject({ name: 'EPA', amount: '100.00' });
   });
 });
 

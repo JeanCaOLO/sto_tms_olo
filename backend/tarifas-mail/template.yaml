@@ -24,7 +24,7 @@ Parameters:
     Type: String
     Default: aplicacionesolo@ologistics.com
     AllowedPattern: '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z0-9-]+'
-    Description: Dirección del buzón global que autoriza el envío por Gmail en dev.
+    Description: Dirección del remitente global para el envío por SMTP en dev.
   DevMailRecipients:
     Type: String
     Default: ''
@@ -137,7 +137,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub ${AWS::StackName}-tarifas-mail
-      Description: TMS - TARIFAS MAIL | Conecta la cuenta de Google del usuario y envía proformas por Gmail (fuera de la VPC)
+      Description: TMS - TARIFAS MAIL | Envío global por SMTP y compatibilidad con Gmail OAuth (fuera de la VPC)
       CodeUri: src/
       Handler: app.handler
       Timeout: !If [EnableGlobalProformaMail, 55, 30]

@@ -1,5 +1,6 @@
 export type {
   PhaseState, ApproverType, FlowPhaseTemplate, ProformaPhase, PhaseActor, ProformaItem, ProformaRecord, PhaseDecision,
+  ProformaOrganization,
 } from './types';
 export { isSuperAdmin } from './isSuperAdmin';
 export { isCarrierRole } from './isCarrierRole';
@@ -28,8 +29,9 @@ export type { BulkDecisionResult } from './decideProformas';
 export { groupByCarrier } from './groupByCarrier';
 export type { GroupableSettlement, CarrierGroup } from './groupByCarrier';
 export { nextProformaNumber } from './nextProformaNumber';
-export { listProformas, getProformaDetail, groupedSettlementIds, HISTORY_LIMIT } from './proformaQueries';
+export { listProformas, getProformaDetail, getProformaDocumentDetail, groupedSettlementIds, HISTORY_LIMIT } from './proformaQueries';
 export type { ProformaWithPhases, ProformaDetail, ProformaScope } from './proformaQueries';
+export { getProformaOrganization } from './organization';
 export { pendingForActor, isWaitingFor } from './pendingForActor';
 export { listProformaEvents } from './proformaAuditQueries';
 export type { ProformaEvent } from './proformaAuditQueries';

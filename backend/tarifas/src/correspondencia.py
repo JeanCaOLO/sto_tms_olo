@@ -15,16 +15,24 @@ JOB_FIELDS = (
 )
 PROFORMA = """
 SELECT p.id, p.country_id, p.carrier_id, p.number, p.status, p.currency, p.total_amount,
-       p.carrier_name, p.email_sent_at, p.created_at, c.email AS carrier_email, k.name AS country_name
+       p.carrier_name, p.email_sent_at, p.created_at, c.email AS carrier_email, k.name AS country_name,
+       o.name AS organization_name, o.address AS organization_address,
+       o.phone AS organization_phone, o.email AS organization_email
 FROM tbl_tarifas_proformas p
 LEFT JOIN tbl_carriers c ON c.id = p.carrier_id
 LEFT JOIN tbl_countries k ON k.id = p.country_id
+LEFT JOIN tbl_organizations o ON o.id = k.organization_id
 WHERE p.id = %s
 """
 ITEMS = """
-SELECT s.number, s.trip_number, s.settlement_date, i.amount
+SELECT s.number, s.trip_number, s.settlement_date, i.amount, s.allocation
 FROM tbl_tarifas_proforma_items i JOIN tbl_tarifas_settlements s ON s.id = i.settlement_id
 WHERE i.proforma_id = %s AND i.state <> 'excluded' ORDER BY i.id LIMIT 2001
+"""
+EXCLUDED_ITEMS = """
+SELECT s.number, i.exclusion_reason
+FROM tbl_tarifas_proforma_items i JOIN tbl_tarifas_settlements s ON s.id = i.settlement_id
+WHERE i.proforma_id = %s AND i.state = 'excluded' ORDER BY i.id LIMIT 2001
 """
 
 
@@ -230,6 +238,7 @@ def _claim() -> dict | None:
                 return None
             job["proforma"] = found[0]
             job["items"] = run(ITEMS, [job["proforma_id"]])
+            job["excluded_items"] = run(EXCLUDED_ITEMS, [job["proforma_id"]])
         else:
             job["proforma"] = {"number": "QA-0001", "carrier_name": "Transportista de prueba", "currency": "CRC",
                                "total_amount": "117614.33", "created_at": ""}

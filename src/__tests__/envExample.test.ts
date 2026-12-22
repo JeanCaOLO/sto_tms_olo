@@ -27,7 +27,9 @@ for (const file of sourceFiles(SRC)) {
 
 describe('.env.example documenta las variables VITE_ que usa el código', () => {
   it('el código lee al menos las variables conocidas (el escaneo funciona)', () => {
-    expect([...usadas]).toEqual(expect.arrayContaining(['VITE_API_BASE', 'VITE_MOCK_AUTH', 'VITE_MAP_TILES_URL']));
+    expect([...usadas]).toEqual(expect.arrayContaining([
+      'VITE_API_BASE', 'VITE_MOCK_AUTH', 'VITE_MAP_TILES_URL', 'VITE_GOOGLE_CLIENT_ID',
+    ]));
   });
 
   it.each([...usadas].sort())('%s figura en .env.example', (name) => {

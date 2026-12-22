@@ -97,8 +97,14 @@ def test_dev_bloquea_destinos_fuera_de_lista_y_genera_pdf_de_servidor(monkeypatc
     monkeypatch.setenv("TMS_MAIL_GLOBAL_SENDER", "aplicacionesolo@ologistics.com")
     job = {
         "proforma": {"number": "QA-0001", "carrier_name": "Transportes QA", "currency": "CRC",
-                     "total_amount": "117614.33", "created_at": "2026-12-21"},
-        "items": [{"number": "LIQ-QA-1", "trip_number": "V-QA", "settlement_date": "2026-12-21", "amount": "117614.33"}],
+                     "total_amount": "117614.33", "created_at": "2026-12-21",
+                     "organization_name": "O Logistics", "organization_address": "San José",
+                     "organization_phone": "123", "organization_email": "ops@example.test"},
+        "items": [{
+            "number": "LIQ-QA-1", "trip_number": "V-QA", "settlement_date": "2026-12-21", "amount": "117614.33",
+            "allocation": {"shares": [{"customerId": "epa", "code": "EPA", "name": "EPA", "amount": "117614.33"}]},
+        }],
+        "excluded_items": [{"number": "LIQ-QA-2", "exclusion_reason": "Monto revisado"}],
         "message": {"to": ["carrier@example.test"], "cc": ["audit@example.test"], "bcc": ["unknown@example.test"],
                     "subject": "Proforma QA", "body": "Prueba", "fileName": "QA-0001.pdf", "format": "text", "language": "es"},
     }
@@ -109,7 +115,9 @@ def test_dev_bloquea_destinos_fuera_de_lista_y_genera_pdf_de_servidor(monkeypatc
     assert targets == ["carrier@example.test", "audit@example.test"]
     assert mime["From"] == "aplicacionesolo@ologistics.com" and mime["Cc"] == "audit@example.test"
     pdf = next(mime.iter_attachments()).get_payload(decode=True)
-    assert pdf.startswith(b"%PDF") and all(token in pdf for token in (b"QA-0001", b"LIQ-QA-1", b"CRC 117,614.33"))
+    assert pdf.startswith(b"%PDF") and all(token in pdf for token in (
+        b"QA-0001", b"LIQ-QA-1", b"CRC 117,614.33", b"O Logistics", b"EPA", b"Monto revisado",
+    ))
 
 
 def test_dev_permite_cualquier_destinatario_valido_con_politica_abierta(monkeypatch):
