@@ -41,7 +41,7 @@ def cambiar(order_id: str, org: str, nueva: str, admin_id: str) -> dict:
     pg.query(_CAMBIAR, [nueva, admin_id, order_id])
     hechos = []
     for dia in (p["fecha"], nueva):
-        if replan.en_ventana(dia, p["hoy"]) and not replan.bloqueado(org, p["wh"], p["cust"], dia):
+        if replan.en_ventana(dia, p["hoy"], p["wh"]) and not replan.bloqueado(org, p["wh"], p["cust"], dia):
             plan_builder.construir_y_persistir(org, p["country"], p["wh"], p["cust"], dia, admin_id)
             hechos.append(dia)
     return {"delivery_date": nueva, "replanificados": hechos}
