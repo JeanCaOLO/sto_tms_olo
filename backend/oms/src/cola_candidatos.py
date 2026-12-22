@@ -51,11 +51,13 @@ SELECT o.eflow_id_almacen,
        o.total_weight,
        o.total_volume,
        o.warehouse_id,
+       w.country_id,
        o.customer_id,
        o.priority
 FROM tbl_orders o
 LEFT JOIN tbl_final_customers fc ON fc.id = o.final_customer_id
 LEFT JOIN tbl_zones z ON z.id = o.tms_zone_id
+LEFT JOIN tbl_warehouses w ON w.id = o.warehouse_id
 WHERE o.planning_run_id IS NOT NULL
   AND o.oms_processed_at IS NULL
 """
@@ -70,6 +72,10 @@ POR_LLAVES_SQL = _COLA_SELECT + """  AND (o.eflow_id_almacen, o.eflow_id_compani
 """ + _ORDEN
 
 POR_VIAJE_SQL = _COLA_SELECT + "  AND o.numero_viaje = %s\n" + _ORDEN
+# Priorizados y aun no liberados de una organizacion (agenda "Por liberar pronto" del Panel).
+# Los filtros opcionales (almacen, cliente, pais, paises permitidos) se agregan en
+# `priorizados_pendientes`; `%s` de cada filtro se llena en el mismo orden.
+PRIORIZADOS_SQL = _COLA_SELECT + "  AND o.prioritization_run_id IS NOT NULL\n  AND o.organization_id = %s\n"
 
 
 def _modo_live() -> bool:
@@ -98,6 +104,27 @@ def por_viaje(numero_viaje: str) -> list[PedidoCandidato]:
 
         return [_desde_fila(f) for f in pg.query(POR_VIAJE_SQL, [numero_viaje])]
     return [p for p in _mock_candidatos() if p.numero_viaje == numero_viaje]
+
+
+def priorizados_pendientes(organization_id: str, *, warehouse: str | None = None,
+                           customer: str | None = None, country: str | None = None,
+                           paises_permitidos=None) -> list[PedidoCandidato]:
+    """Pedidos priorizados y aun no liberados de la organizacion, sin limite.
+    `paises_permitidos`: None = todos los paises; tupla (posiblemente vacia) = solo esos.
+    En mock devuelve la cola fija (sin filtros)."""
+    if not _modo_live():
+        return _mock_candidatos()
+    from tms_common import pg
+    sql, params = PRIORIZADOS_SQL, [organization_id]
+    for clausula, valor in (("o.warehouse_id = %s::uuid", warehouse), ("o.customer_id = %s::uuid", customer),
+                            ("w.country_id = %s::uuid", country)):
+        if valor:
+            sql += f"  AND {clausula}\n"
+            params.append(valor)
+    if paises_permitidos is not None:
+        sql += "  AND w.country_id::text = ANY(%s)\n"
+        params.append([str(p) for p in paises_permitidos])
+    return [_desde_fila(f) for f in pg.query(sql + _ORDEN, params)]
 
 
 def candidatos(*, limite: int = 100) -> list[PedidoCandidato]:
@@ -133,6 +160,7 @@ def _desde_fila(fila: dict) -> PedidoCandidato:
         customer_type=fila.get("customer_type"),
         peso_total=fila.get("total_weight"),
         cubicaje_total=fila.get("total_volume"),
+        country_id=fila.get("country_id"),
         warehouse_id=fila.get("warehouse_id"),
         customer_id=fila.get("customer_id"),
         priority=fila.get("priority"),

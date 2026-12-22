@@ -1,7 +1,8 @@
 """Replanificación de los días dentro de la ventana (no solo uno).
 
 Planifica cada día con pedidos DISP/DISP dentro de la ventana de visibilidad:
-los próximos HORIZONTE_DIAS a partir de MAÑANA (hoy lunes → martes/miércoles/jueves).
+desde MAÑANA hasta el HORIZONTE_DIAS-ésimo día de trabajo (lunes a sábado sin feriados,
+ver dias_trabajo), con los domingos y feriados de en medio incluidos.
 Hoy no se planifica y lo posterior a la ventana no se muestra hasta que avance el
 día. NO toca días que ya tienen viajes despachados (completed/cancelled).
 """
@@ -10,24 +11,25 @@ import logging
 import os
 
 import bitacora
+import dias_trabajo
 import ingest_orders
 import plan_builder
 import retencion
 from tms_common import pg
 
-# Ventana de planificación (reunión 2026-10-26): mañana + los siguientes, 3 días en
-# total. ponytail: constante fija; hacer configurable por compañía si se pide.
+# Ventana de planificación (reunión 2026-10-26): 3 días; desde 2026-12-21 son días de
+# trabajo, no de calendario. ponytail: constante fija; configurable por compañía si se pide.
 HORIZONTE_DIAS = 3
 
 # Por (cliente, día): cada compañía tiene su PROPIA planificación (Cofersa ≠ EPA).
-# Ventana (hoy, hoy+N]: excluye hoy, incluye los N días siguientes.
-_PENDIENTES = """
+# Ventana (hoy, fin]: excluye hoy, llega hasta el N-ésimo día de trabajo.
+_PENDIENTES = f"""
 SELECT DISTINCT customer_id::text AS cust, delivery_date::text AS d
 FROM tbl_orders
 WHERE organization_id = %s AND warehouse_id = %s AND eflow_id_expedicion IS NOT NULL
   AND wms_status = 'DISP' AND wms_situation = 'DISP'
-  AND delivery_date >  (now() AT TIME ZONE 'America/Costa_Rica')::date
-  AND delivery_date <= (now() AT TIME ZONE 'America/Costa_Rica')::date + %s::int
+  AND delivery_date >  {dias_trabajo.HOY_CR}
+  AND delivery_date <= {dias_trabajo.fin_ventana_sql('warehouse_id', HORIZONTE_DIAS)}
 ORDER BY d, cust"""
 
 _BLOQUEADO = """
@@ -37,10 +39,14 @@ WHERE p.organization_id = %s AND p.warehouse_id = %s AND p.customer_id = %s AND 
 LIMIT 1"""
 
 
-def en_ventana(dia: str, hoy: str) -> bool:
-    """El día (ISO) cae en la ventana que planifica el replan: (hoy, hoy+HORIZONTE_DIAS]."""
-    return pg.query("SELECT %s::date > %s::date AND %s::date <= %s::date + %s::int AS ok",
-                    [dia, hoy, dia, hoy, HORIZONTE_DIAS])[0]["ok"]
+# Parámetros en el orden en que aparecen: dia, hoy, dia, hoy, hoy (serie), almacén.
+_EN_VENTANA = ("SELECT %s::date > %s::date AND %s::date <= "
+               + dias_trabajo.fin_ventana_sql("%s::uuid", HORIZONTE_DIAS, "%s::date") + " AS ok")
+
+
+def en_ventana(dia: str, hoy: str, warehouse: str) -> bool:
+    """El día (ISO) cae en la ventana que planifica el replan: (hoy, fin de la ventana]."""
+    return pg.query(_EN_VENTANA, [dia, hoy, dia, hoy, hoy, warehouse])[0]["ok"]
 
 
 def bloqueado(org: str, warehouse: str, customer: str, dia: str) -> bool:
@@ -53,7 +59,7 @@ def replanificar_todo(org: str, country: str, warehouse: str, created_by: str) -
     se planificaron y cuáles se saltaron por estar ya despachados."""
     planificados: list[str] = []
     bloqueados: list[str] = []
-    for r in pg.query(_PENDIENTES, [org, warehouse, HORIZONTE_DIAS]):
+    for r in pg.query(_PENDIENTES, [org, warehouse]):
         cust, dia = r["cust"], r["d"]
         etiqueta = f"{dia}/{cust[:8]}"
         if bloqueado(org, warehouse, cust, dia):

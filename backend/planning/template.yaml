@@ -16,6 +16,10 @@ Parameters:
     Type: AWS::SSM::Parameter::Value<List<String>>
   SecurityGroupId:
     Type: AWS::SSM::Parameter::Value<String>
+  DiasCorrida:
+    Type: String
+    Default: "*"
+    Description: Días de la semana de la ingesta y el replan programados (campo día del cron). "*" = todos los días (producción); dev usa MON-FRI porque Aurora se apaga el fin de semana (infra/horarios).
   ReplanAppUserId:
     Type: String
     Default: ""
@@ -135,9 +139,9 @@ Resources:
           Type: ScheduleV2
           Properties:
             Name: !Sub ${AWS::StackName}-ingesta-bandeja
-            Description: Actualiza la bandeja desde eFlow cada 10 min, L-V 05:00-16:50 CR
+            Description: Actualiza la bandeja desde eFlow cada 10 min, 05:00-16:50 CR, días de DiasCorrida
             # Falla (y queda en el historial) mientras el secreto de eFlow esté vacío.
-            ScheduleExpression: cron(0/10 5-16 ? * MON-FRI *)
+            ScheduleExpression: !Sub cron(0/10 5-16 ? * ${DiasCorrida} *)
             ScheduleExpressionTimezone: America/Costa_Rica
             Input: '{"accion": "ingesta_bandeja"}'
             State: !If [CorridasActivas, ENABLED, DISABLED]
@@ -145,9 +149,9 @@ Resources:
           Type: ScheduleV2
           Properties:
             Name: !Sub ${AWS::StackName}-replan-horario
-            Description: Replan automático cada hora (sin ingesta), L-V 05:00-16:00 CR
-            # Hasta 16:00 y no 17:00: Aurora se apaga a las 17:00 (infra/horarios).
-            ScheduleExpression: cron(0 5-16 ? * MON-FRI *)
+            Description: Replan automático cada hora (sin ingesta), 05:00-16:00 CR, días de DiasCorrida
+            # Hasta 16:00 y no 17:00: Aurora se apaga a las 17:00 en dev (infra/horarios).
+            ScheduleExpression: !Sub cron(0 5-16 ? * ${DiasCorrida} *)
             ScheduleExpressionTimezone: America/Costa_Rica
             Input: '{"accion": "replan_programado"}'
             State: !If [CorridasActivas, ENABLED, DISABLED]

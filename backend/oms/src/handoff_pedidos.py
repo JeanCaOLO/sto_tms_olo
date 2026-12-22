@@ -66,6 +66,7 @@ import os
 from datetime import date, timedelta
 from typing import Protocol
 
+from dias_trabajo_oms import n_dias_trabajo_antes
 from models import ConfiguracionReglas, PedidoCandidato, PedidoPK, RegistroPrioridad
 
 _log = logging.getLogger(__name__)
@@ -87,7 +88,7 @@ RETURNING id
 # polling). status NO se toca. RETURNING para detectar pedidos no ingeridos.
 LIBERAR_PEDIDO_SQL = """
 UPDATE tbl_orders
-SET wms_situation = %s, handoff_status = %s,
+SET wms_situation = %s, handoff_status = %s, oms_release_reason = %s,
     oms_processed_at = now(), updated_at = now()
 WHERE eflow_id_almacen = %s AND eflow_id_compania = %s
   AND eflow_id_sucursal = %s AND eflow_id_expedicion = %s
@@ -99,7 +100,7 @@ RETURNING id
 # EPA (pass-through) NO usa esta variante: conserva su prioridad de EFLOW.
 LIBERAR_PEDIDO_CON_PRIORIDAD_SQL = """
 UPDATE tbl_orders
-SET wms_situation = %s, handoff_status = %s, priority = %s,
+SET wms_situation = %s, handoff_status = %s, priority = %s, oms_release_reason = %s,
     oms_processed_at = now(), updated_at = now()
 WHERE eflow_id_almacen = %s AND eflow_id_compania = %s
   AND eflow_id_sucursal = %s AND eflow_id_expedicion = %s
@@ -275,27 +276,64 @@ def _solo_fecha(valor: date) -> date:
     return valor.date() if hasattr(valor, "date") else valor
 
 
-def en_ventana_liberacion(dispatch_date, hoy: date, dias_prep_picking: int,
-                          *, cliente_retira: bool = False, delivery_date=None) -> bool:
-    """¿El pedido entra en la ventana de liberación? PURA respecto al reloj (`hoy`
-    inyectado), para probarla sin DB. Reglas (política de producto, 2026-10-22):
+# Motivos de liberación (tbl_orders.oms_release_reason, sql/84).
+MOTIVO_VENTANA = "ventana"
+MOTIVO_DIA_NO_LABORABLE = "dia_no_laborable"
+MOTIVO_SIN_FECHA_SALIDA = "sin_fecha_salida"
+MOTIVO_MANUAL = "manual"
+MOTIVO_CLIENTE_RETIRA = "cliente_retira"
 
-    - CLIENTE-RETIRA: se libera DE INMEDIATO (el cliente recoge en bodega; no hay
-      viaje que esperar, es alta prioridad). Ignora la ventana.
-    - Con `dispatch_date`: `now() >= dispatch_date − dias_prep_picking`. `dispatch_date`
-      es igual para todos los pedidos de un `numero_viaje` (lo estampa Planificación),
-      así que la liberación por viaje sale "gratis": cruzan la ventana juntos.
-    - `dispatch_date` NULL (p.ej. pedido sin coordenadas): se cae a `delivery_date`
-      como ancla (`now() >= delivery_date − dias_prep_picking`). Si tampoco hay
-      fecha => False (no se libera por barrido; queda para "Procesar a Eflow" manual).
-    """
-    if cliente_retira:
-        return True
+
+def fecha_apertura(dispatch_date, dias_prep_picking: int, no_laborables=frozenset(),
+                   *, delivery_date=None):
+    """Día en que abre la ventana de liberación y su motivo: `(apertura, motivo)`.
+    Apertura = N DÍAS DE TRABAJO antes de la salida (domingos y feriados no cuentan).
+    Sin `dispatch_date` se ancla en `delivery_date` (motivo `sin_fecha_salida`); sin
+    ninguna de las dos devuelve `(None, None)`. El motivo es `dia_no_laborable` si la
+    apertura quedó ANTES que la de calendario (`ancla − N`): un domingo o feriado la
+    adelantó; si no, `ventana`. PURA: sin reloj ni base de datos."""
     ancla = dispatch_date if dispatch_date is not None else delivery_date
     if ancla is None:
-        return False
-    apertura = _solo_fecha(ancla) - timedelta(days=dias_prep_picking)
-    return _solo_fecha(hoy) >= apertura
+        return None, None
+    ancla = _solo_fecha(ancla)
+    apertura = n_dias_trabajo_antes(ancla, dias_prep_picking, no_laborables)
+    if dispatch_date is None:
+        return apertura, MOTIVO_SIN_FECHA_SALIDA
+    if apertura < ancla - timedelta(days=dias_prep_picking):
+        return apertura, MOTIVO_DIA_NO_LABORABLE
+    return apertura, MOTIVO_VENTANA
+
+
+def evaluar_liberacion(dispatch_date, hoy: date, dias_prep_picking: int,
+                       *, cliente_retira: bool = False, delivery_date=None,
+                       no_laborables=frozenset()) -> tuple[bool, str | None]:
+    """`(¿se libera hoy?, motivo)`. El motivo es el de `oms_release_reason` si se libera,
+    y `None` si no. PURA respecto al reloj (`hoy` inyectado), para probarla sin DB.
+    Reglas (política de producto, 2026-10-22; días de trabajo, 2026-12):
+    - CLIENTE-RETIRA: se libera DE INMEDIATO (motivo `cliente_retira`). Ignora la ventana.
+    - Con `dispatch_date`: `hoy >= salida − N días de trabajo` (ver `fecha_apertura`).
+      `dispatch_date` es igual para todos los pedidos de un `numero_viaje` (lo estampa
+      Planificación), así que la liberación por viaje sale "gratis".
+    - `dispatch_date` NULL: ancla en `delivery_date` (motivo `sin_fecha_salida`). Si tampoco
+      hay fecha => no se libera por barrido; queda para la liberación manual.
+    - No se restringe liberar en un día no laborable: si el barrido corre un feriado y el
+      pedido ya está en su ventana, se libera.
+    """
+    if cliente_retira:
+        return True, MOTIVO_CLIENTE_RETIRA
+    apertura, motivo = fecha_apertura(dispatch_date, dias_prep_picking, no_laborables,
+                                      delivery_date=delivery_date)
+    if apertura is None or _solo_fecha(hoy) < apertura:
+        return False, None
+    return True, motivo
+
+
+def en_ventana_liberacion(dispatch_date, hoy: date, dias_prep_picking: int,
+                          *, cliente_retira: bool = False, delivery_date=None,
+                          no_laborables=frozenset()) -> bool:
+    """¿El pedido entra en la ventana de liberación? Ver `evaluar_liberacion`."""
+    return evaluar_liberacion(dispatch_date, hoy, dias_prep_picking, cliente_retira=cliente_retira,
+                              delivery_date=delivery_date, no_laborables=no_laborables)[0]
 
 
 # --- Pasada 1: priorizar (deja DISP, NO libera) -------------------------------
@@ -357,6 +395,7 @@ def liberar_pedido(
     registro: RegistroPrioridad,
     *,
     prioridad_liberacion: int | None = None,
+    motivo: str = MOTIVO_MANUAL,
     escritor: EscritorSituacion | None = None,
 ) -> str:
     """Pasada de LIBERACIÓN (ADR-013): las dos escrituras del handoff a eFlow.
@@ -390,7 +429,7 @@ def liberar_pedido(
     prioridad_eflow = prioridad_liberacion if prioridad_liberacion is not None else registro.prioridad
 
     # --- Escritura 1: public.tbl_orders (Aurora). Idempotente por la llave EFLOW. ---
-    _liberar_orders(pedido, ESTADO_PENDIENTE, prioridad_liberacion)
+    _liberar_orders(pedido, ESTADO_PENDIENTE, prioridad_liberacion, motivo)
 
     # --- Escritura 2: fijar la situación del WMS vía la costura. Sin 2PC. ---
     try:
@@ -401,22 +440,23 @@ def liberar_pedido(
         return ESTADO_PENDIENTE
 
     # Confirmar: el pedido pasa a handoff_status='completado'.
-    _liberar_orders(pedido, ESTADO_COMPLETADO, prioridad_liberacion)
+    _liberar_orders(pedido, ESTADO_COMPLETADO, prioridad_liberacion, motivo)
     return ESTADO_COMPLETADO
 
 
-def _liberar_orders(pedido: PedidoCandidato, estado: str, prioridad: int | None = None) -> None:
+def _liberar_orders(pedido: PedidoCandidato, estado: str, prioridad: int | None = None,
+                    motivo: str = MOTIVO_MANUAL) -> None:
     # Sin prioridad → no se toca orders.priority (EPA). Con prioridad → se estampa
     # (Cofersa al liberar: 0). Idempotente al repetir la escritura con el mismo valor.
     if prioridad is None:
         params = [
-            SITUACION_GENERADA, estado,
+            SITUACION_GENERADA, estado, motivo,
             pedido.id_almacen, pedido.id_compania, pedido.id_sucursal, pedido.id_expedicion,
         ]
         _update_orders(LIBERAR_PEDIDO_SQL, params, pedido)
     else:
         params = [
-            SITUACION_GENERADA, estado, prioridad,
+            SITUACION_GENERADA, estado, prioridad, motivo,
             pedido.id_almacen, pedido.id_compania, pedido.id_sucursal, pedido.id_expedicion,
         ]
         _update_orders(LIBERAR_PEDIDO_CON_PRIORIDAD_SQL, params, pedido)
