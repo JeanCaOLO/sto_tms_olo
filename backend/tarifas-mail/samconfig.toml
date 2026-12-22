@@ -14,6 +14,7 @@ parameter_overrides = [
   "CommonStackName=dev-tms-common-services",
   "TarifasFunctionName=dev-tms-tarifas-tarifas-api",
   "GlobalProformaMail=on",
+  "DevMailRecipients=*",
   "AppUrl=https://sandbox.d1q6tzcx0ew3rk.amplifyapp.com"
 ]
 tags = ["Project=TMS", "Environment=DEV", "Name=dev-tms-tarifas-mail"]

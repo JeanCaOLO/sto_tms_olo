@@ -28,7 +28,7 @@ Parameters:
   DevMailRecipients:
     Type: String
     Default: ''
-    Description: Destinatarios de prueba autorizados, separados por coma. Vacío bloquea los envíos.
+    Description: Destinatarios autorizados separados por coma. Usa '*' para cualquier dirección válida. Vacío bloquea los envíos.
   StartGlobalProformaMailWorker:
     Type: String
     AllowedValues: ['on', 'off']

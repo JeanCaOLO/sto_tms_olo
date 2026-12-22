@@ -112,6 +112,29 @@ def test_dev_bloquea_destinos_fuera_de_lista_y_genera_pdf_de_servidor(monkeypatc
     assert pdf.startswith(b"%PDF") and all(token in pdf for token in (b"QA-0001", b"LIQ-QA-1", b"CRC 117,614.33"))
 
 
+def test_dev_permite_cualquier_destinatario_valido_con_politica_abierta(monkeypatch):
+    module = load_stack_module("tarifas-mail", "global_mail")
+    monkeypatch.setenv("TMS_MAIL_DEV_RECIPIENTS", "*")
+    monkeypatch.setenv("TMS_MAIL_GLOBAL_SENDER", "aplicacionesolo@ologistics.com")
+    monkeypatch.setattr(module.proforma_document, "render", lambda *args: b"%PDF")
+    job = {
+        "proforma": {}, "items": [{}],
+        "message": {"to": ["transportista@externo.example"], "cc": ["contabilidad@otro.example"],
+                    "bcc": ["auditoria@tercero.example"], "subject": "Proforma", "body": "Prueba",
+                    "fileName": "proforma.pdf", "format": "text", "language": "es"},
+    }
+    mime, targets = module._envelope(job)
+    assert targets == ["transportista@externo.example", "contabilidad@otro.example", "auditoria@tercero.example"]
+    assert mime["From"] == "aplicacionesolo@ologistics.com"
+    assert mime["Bcc"] is None
+    job["message"]["bcc"] = ["correo-invalido"]
+    with pytest.raises(module.gmail_send.MailError, match="Correo no válido"):
+        module._envelope(job)
+    job["message"]["to"] = []
+    with pytest.raises(module.gmail_send.MailError, match="al menos un destinatario"):
+        module._envelope(job)
+
+
 @pytest.mark.parametrize(("is_admin", "modules", "allowed"), [
     (True, {}, True),
     (False, {"configuracion": frozenset({"view"})}, True),

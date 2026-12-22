@@ -60,17 +60,21 @@ def status(verify: bool) -> dict:
 
 def _envelope(job: dict) -> tuple[EmailMessage, list[str]]:
     message = job["message"]
-    allowed = {address.strip().casefold() for address in os.environ.get("TMS_MAIL_DEV_RECIPIENTS", "").split(",")
+    to = gmail_send.clean_recipients(message.get("to"))
+    cc = gmail_send.clean_recipients(message["cc"]) if message.get("cc") else []
+    bcc = gmail_send.clean_recipients(message["bcc"]) if message.get("bcc") else []
+    targets = to + cc + bcc
+    policy = os.environ.get("TMS_MAIL_DEV_RECIPIENTS", "").strip()
+    allowed = {address.strip().casefold() for address in policy.split(",")
                if address.strip()}
-    targets = [email for key in ("to", "cc", "bcc") for email in message.get(key, [])]
-    if not message.get("to") or not all(email.casefold() in allowed for email in targets):
+    if policy != "*" and not all(email.casefold() in allowed for email in targets):
         raise gmail_send.MailError(400, "Hay destinatarios fuera de la lista de prueba de dev.")
     if not job["items"] or len(job["items"]) > 2000:
         raise gmail_send.MailError(400, "La proforma no tiene una cantidad de ítems admitida para envío.")
     pdf = proforma_document.render(job["proforma"], job["items"], message["language"])
     return gmail_send.make_message(
-        sender(), message["to"], message["subject"], message["body"], pdf, message["fileName"],
-        cc=message["cc"], html_body=message["format"] == "html"), targets
+        sender(), to, message["subject"], message["body"], pdf, message["fileName"],
+        cc=cc, html_body=message["format"] == "html"), targets
 
 
 def process_one() -> dict:
