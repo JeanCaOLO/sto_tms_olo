@@ -69,11 +69,13 @@ def _envelope(job: dict) -> tuple[EmailMessage, list[str]]:
                if address.strip()}
     if policy != "*" and not all(email.casefold() in allowed for email in targets):
         raise gmail_send.MailError(400, "Hay destinatarios fuera de la lista de prueba de dev.")
-    if not job["items"] or len(job["items"]) > 2000:
-        raise gmail_send.MailError(400, "La proforma no tiene una cantidad de ítems admitida para envío.")
-    pdf = proforma_document.render(
-        job["proforma"], job["items"], message["language"], job.get("excluded_items", []),
-    )
+    pdf = None
+    if not message.get("notificationOnly"):
+        if not job["items"] or len(job["items"]) > 2000:
+            raise gmail_send.MailError(400, "La proforma no tiene una cantidad de ítems admitida para envío.")
+        pdf = proforma_document.render(
+            job["proforma"], job["items"], message["language"], job.get("excluded_items", []),
+        )
     return gmail_send.make_message(
         sender(), to, message["subject"], message["body"], pdf, message["fileName"],
         cc=cc, html_body=message["format"] == "html"), targets

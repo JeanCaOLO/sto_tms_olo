@@ -31,7 +31,12 @@ WHERE route_id = %s AND organization_id = %s{scope}
 """
 
 _RETURN_COLUMNS = """
-SELECT rt.id, rt.return_number, rt.return_type, rt.return_date, rt.reason, rt.product_code, rt.product_name,
+SELECT rt.id, rt.return_number,
+       CASE WHEN rt.display_sequence IS NOT NULL THEN
+         lpad(rt.display_sequence::text, greatest(6, length(rt.display_sequence::text)), '0')
+           || '-' || COALESCE(NULLIF(r.route_number, ''), g.route_id::text)
+       END AS display_reference,
+       rt.return_type, rt.return_date, rt.reason, rt.product_code, rt.product_name,
        rt.quantity, rt.photo_url, rt.notes, COALESCE(rt.status, 'pending') AS status,
        rt.received_at, rt.received_by, rt.received_quantity, rt.received_condition,
        g.id AS dispatch_guide_id, g.sequence_number, o.order_number, o.invoice_number,
@@ -39,6 +44,7 @@ SELECT rt.id, rt.return_number, rt.return_type, rt.return_date, rt.reason, rt.pr
        n.id AS incident_id, n.explanation AS incident_explanation, n.reported_at AS incident_reported_at
 FROM tbl_returns rt
 JOIN tbl_dispatch_guides g ON g.id = rt.dispatch_guide_id
+LEFT JOIN tbl_routes r ON r.id = g.route_id
 JOIN tbl_orders o ON o.id = rt.order_id
 LEFT JOIN tbl_return_form_items i ON i.return_id = rt.id
 LEFT JOIN tbl_return_forms f ON f.id = i.form_id
@@ -52,13 +58,13 @@ LEFT JOIN LATERAL (
 # Devoluciones del viaje, con el formulario al que ya pertenecen (form_id NULL = todavía sin formulario).
 RETURNS_SQL = _RETURN_COLUMNS + """
 WHERE g.route_id = %s AND rt.organization_id = %s
-ORDER BY g.sequence_number, rt.return_number
+ORDER BY g.sequence_number, rt.display_sequence NULLS FIRST, rt.return_number
 """
 
 # Devoluciones de UN formulario.
 FORM_RETURNS_SQL = _RETURN_COLUMNS + """
 WHERE i.form_id = %s AND rt.organization_id = %s
-ORDER BY g.sequence_number, rt.return_number
+ORDER BY g.sequence_number, rt.display_sequence NULLS FIRST, rt.return_number
 """
 
 # Cliente y factura de cada parada con devoluciones, tal como los sabe el tracking (borrador de un formulario nuevo).

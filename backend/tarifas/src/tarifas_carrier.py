@@ -24,6 +24,8 @@ _CLAUSES = {
 def read_scope(caller: permissions.Permissions, table: str) -> tuple[str, list] | None:
     """Condición extra de una lectura. None = sin restricción (no es usuario transportista)."""
     if caller.carrier_id is None:
+        if (caller.role_name or "").strip().lower() == "transportista":
+            raise HttpError(403, "Tu usuario no está asociado a una empresa transportista.")
         return None
     clause = _CLAUSES.get(table)
     if clause is None:
@@ -32,9 +34,11 @@ def read_scope(caller: permissions.Permissions, table: str) -> tuple[str, list] 
 
 
 def forbid_write(caller: permissions.Permissions) -> None:
-    if caller.carrier_id is not None:
+    if caller.carrier_id is not None or (caller.role_name or "").strip().lower() == "transportista":
         raise HttpError(403, "Tu usuario de transportista solo puede aprobar o rechazar proformas de su empresa.")
 
 
 def owns(caller: permissions.Permissions, proforma_carrier_id: object) -> bool:
-    return caller.carrier_id is None or str(proforma_carrier_id) == caller.carrier_id
+    if caller.carrier_id is None:
+        return (caller.role_name or "").strip().lower() != "transportista"
+    return str(proforma_carrier_id) == caller.carrier_id

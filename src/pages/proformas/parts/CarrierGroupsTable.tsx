@@ -9,9 +9,10 @@ import Button from '../../../components/base/Button';
 import DataTable, { type DataTableColumn } from '../../../components/base/DataTable';
 import { formatMoney } from '../../../lib/tarifas/format';
 import {
-  completedAt, decideProformas, groupProformasByCarrier, phaseLabel,
+  completedAt, currentPhase, decideProformas, groupProformasByCarrier, phaseLabel,
   type ProformaAlerts, type ProformaCarrierGroup, type ProformaWithPhases,
 } from '../../../lib/tarifas/proformas';
+import { requiresCarrierInvoice } from '../../../lib/tarifas/proformas/isCarrierRole';
 import { formatLocalDate as shortDate } from '../../../lib/tarifas/localDate';
 import IrregularBadge from '../components/IrregularBadge';
 import PhaseTimeline from '../components/PhaseTimeline';
@@ -34,6 +35,7 @@ const EMPTY: Record<GroupsMode, string> = {
   done: 'proformas.emptyDone',
 };
 
+const invoicePending = (row: ProformaWithPhases) => requiresCarrierInvoice(currentPhase(row.phases)?.id);
 
 function alertsOf(group: ProformaCarrierGroup, alerts: Map<string, ProformaAlerts>) {
   const flags = group.rows.flatMap((r) => alerts.get(r.proforma.id)?.settlements.flatMap((s) => s.flags) ?? []);
@@ -104,11 +106,13 @@ export default function CarrierGroupsTable({ rows, mode, loading, onOpen, onChan
   };
 
   // Solo cuentan las marcadas que siguen en la lista (tras aprobar/rechazar y refrescar desaparecen).
-  const checkedIds = rows.map((r) => r.proforma.id).filter((id) => checked.has(id));
+  const checkedIds = rows.filter((row) => !invoicePending(row) && checked.has(row.proforma.id))
+    .map((row) => row.proforma.id);
   // Transportista marcado = todas sus proformas marcadas.
-  const selected = new Set(groups.filter((g) => g.rows.every((r) => checked.has(r.proforma.id))).map((g) => g.id));
+  const selected = new Set(groups.filter((g) => g.rows.some((r) => !invoicePending(r)) &&
+    g.rows.every((r) => invoicePending(r) || checkedIds.includes(r.proforma.id))).map((g) => g.id));
   // Transportista con marcas a medias: mientras exista, no se pueden marcar proformas de otros (no se mezclan en una selección parcial).
-  const partialGroup = groups.find((g) => !selected.has(g.id) && g.rows.some((r) => checked.has(r.proforma.id)))?.id ?? null;
+  const partialGroup = groups.find((g) => !selected.has(g.id) && g.rows.some((r) => checkedIds.includes(r.proforma.id)))?.id ?? null;
   const toggleChecked = (id: string) => setChecked((cur) => {
     const next = new Set(cur);
     if (!next.delete(id)) next.add(id);
@@ -118,7 +122,10 @@ export default function CarrierGroupsTable({ rows, mode, loading, onOpen, onChan
     const out = new Set(cur);
     for (const g of groups) {
       if (next.has(g.id) === selected.has(g.id)) continue;
-      for (const r of g.rows) { if (next.has(g.id)) out.add(r.proforma.id); else out.delete(r.proforma.id); }
+      for (const r of g.rows.filter((row) => !invoicePending(row))) {
+        if (next.has(g.id)) out.add(r.proforma.id);
+        else out.delete(r.proforma.id);
+      }
     }
     return out;
   });
@@ -156,7 +163,7 @@ export default function CarrierGroupsTable({ rows, mode, loading, onOpen, onChan
               return (
                 <div key={r.proforma.id} className="py-2">
                   <div className="flex items-center gap-3">
-                  {mode === 'approve' && (
+                  {mode === 'approve' && !invoicePending(r) && (
                     <input type="checkbox" aria-label={t('proformas.selectProforma', { number: r.proforma.number })}
                       checked={checked.has(r.proforma.id)}
                       disabled={!checked.has(r.proforma.id) && partialGroup !== null && partialGroup !== g.id}
@@ -178,7 +185,9 @@ export default function CarrierGroupsTable({ rows, mode, loading, onOpen, onChan
                     <span className="text-xs text-slate-500">
                       {mode === 'done'
                         ? t('proformas.approvedAt', { date: shortDate(completedAt(r)), email: t(r.proforma.emailSentAt ? 'proformas.emailSent' : 'proformas.toSend') })
-                        : phaseLabel(r.proforma.status, r.phases)}
+                        : mode === 'approve' && invoicePending(r)
+                          ? t('proformas.acceptWithInvoice')
+                          : phaseLabel(r.proforma.status, r.phases)}
                     </span>
                     <span className="font-medium">{formatMoney(String(r.proforma.totalAmount), r.proforma.currency)}</span>
                   </button>
@@ -192,8 +201,8 @@ export default function CarrierGroupsTable({ rows, mode, loading, onOpen, onChan
         selection={mode !== 'approve' ? undefined : {
           selected,
           onChange: onSelectGroups,
-          disabledReason: (g) => (partialGroup !== null && partialGroup !== g.id
-            ? t('proformas.selectionBlocked') : null),
+          disabledReason: (g) => g.rows.every(invoicePending) ? t('proformas.acceptWithInvoice') :
+            (partialGroup !== null && partialGroup !== g.id ? t('proformas.selectionBlocked') : null),
           bar: () => (
             <>
               <Button variant="danger" size="sm" disabled={busy} onClick={() => setAsk({ action: 'reject', ids: checkedIds })}>{t('proformas.reject')}</Button>

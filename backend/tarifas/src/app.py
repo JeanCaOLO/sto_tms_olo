@@ -43,6 +43,7 @@ from tarifas_business_rules import MARKS_TABLE, MARK_CONFLICT
 import tarifas_db
 import tarifas_metrics
 import correspondencia
+import correspondencia_rules
 import proformas_api
 import returns_gate
 import tarifas_perms
@@ -234,7 +235,11 @@ def insert_row(event: dict) -> dict:
     _require_country(caller, table, values, creating=True)
     returns_gate.check(table.name, values)
     statement = build_insert(table, values)
-    if proforma_content.handles(table.name) or returns_gate.guards(table.name):
+    if table.name in (proformas_api.PROFORMAS, proformas_api.PHASES):
+        raise HttpError(409, "Crea la proforma y sus fases en la misma transacción.")
+    if proforma_content.handles(table.name) or returns_gate.guards(table.name) or (
+        correspondencia_rules.enabled() and table.name in MAIL_CREATION_EVENTS
+    ):
         op = {"op": "insert", "table": table.name, "values": values}
         return json_response(200, _execute_writes(caller, [(op, [("insert", statement)])])[0])
     return json_response(200, tarifas_db.query(*statement)[0])
@@ -285,6 +290,7 @@ def _planned(caller: permissions.Permissions, op: object, event: dict) -> list[t
         if isinstance(rows, list):
             rows = [_stamp_actor(caller, event, table, row) for row in rows]
         for row in rows if isinstance(rows, list) else []:
+            proformas_api.check_direct_write(table.name, "insert", row)
             _require_country(caller, table, row, creating=True)
         returns_gate.check(table.name, rows)
         return [(kind, statement) for statement in build_insert_many(table, rows)]
@@ -311,16 +317,33 @@ def run_transaction(event: dict) -> dict:
     return json_response(200, _execute_writes(caller, planned))
 
 
+MAIL_CREATION_EVENTS = {
+    "tarifas_proformas": correspondencia_rules.CREATED,
+    "tarifas_settlements": correspondencia_rules.SETTLED,
+}
+
+
 def _execute_writes(caller, planned):
 
     def apply(run) -> list:
         results: list = []
+        notifications = []
+        parents = set()
         returns_gate.recheck(run, [op for op, _ in planned])
         content = proforma_content.ContentChanges(run, caller)
         for op, statements in planned:
             content.before(op)
             for kind, (sql, params) in statements:
                 rows = run(sql, params)
+                if kind in ("insert", "insert_many"):
+                    if op["table"] == proformas_api.PROFORMAS:
+                        parents.update(row["id"] for row in rows)
+                    if op["table"] == proformas_api.PHASES:
+                        for row in rows:
+                            proformas_api.validate_new_phase(row, parents)
+                mail_event = MAIL_CREATION_EVENTS.get(op["table"])
+                if mail_event and kind in ("insert", "insert_many") and correspondencia_rules.enabled():
+                    notifications.extend((mail_event, row) for row in rows)
                 if kind not in ("insert", "insert_many") and not rows:
                     if op["table"] == MARKS_TABLE and kind == "update":
                         raise HttpError(409, MARK_CONFLICT)
@@ -331,6 +354,10 @@ def _execute_writes(caller, planned):
                 else:
                     results.append(rows[0] if kind != "delete" else None)
         content.finish()
+        for parent in parents:
+            proformas_api.carrier_phase_for_created(run, parent)
+        for event, row in notifications:
+            correspondencia.enqueue_created(run, event, row, caller.app_user_id)
         return results
 
     # Las operaciones ya están planificadas (solo SQL), así que repetir ante deadlock es seguro.
@@ -349,6 +376,8 @@ READ_POSTS = {
 ROUTES = {
     "POST /api/tarifas/tx": run_transaction,
     "POST /api/tarifas/proformas/{id}/decision": proformas_api.decide,
+    "GET /api/tarifas/proformas/{id}/invoice": proformas_api.get_invoice,
+    "GET /api/tarifas/proformas/{id}/trip-origins": proformas_api.get_trip_origins,
     **READ_POSTS,
     "GET /api/tarifas/{table}": list_rows,
     "GET /api/tarifas/{table}/{id}": get_row,

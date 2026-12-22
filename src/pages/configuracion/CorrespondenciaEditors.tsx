@@ -1,8 +1,8 @@
-import { useCallback, useId, useState, type KeyboardEvent } from 'react';
+import { useCallback, useId, useRef, useState, type KeyboardEvent } from 'react';
 import Button from '../../components/base/Button';
 import Modal from '../../components/base/Modal';
 import {
-  correspondence, defaultContent, emailRecipientLimit, validMailAddress,
+  correspondence, defaultContent, emailRecipientLimit, mailEvents, mailSources, validMailAddress,
   type ConfigResponse, type MailMessage, type MailRule, type MailTemplate, type RuleRouting,
   type TemplateContent,
 } from '../../lib/tarifas/correspondencia';
@@ -11,7 +11,7 @@ export const fieldClass = 'mt-1 w-full min-w-0 rounded-lg border border-slate-30
 export const primaryClass = 'bg-teal-700 hover:bg-teal-800';
 
 const addressFields = [
-  ['to', 'Destinatarios fijos (envío manual)'],
+  ['to', 'Destinatarios fijos'],
   ['cc', 'Copias fijas (CC)'],
   ['bcc', 'Copias ocultas fijas (CCO)'],
 ] as const;
@@ -72,6 +72,8 @@ export function RuleEditor({ initial, record, templates, close, save }: {
   const [rule, setRule] = useState(initial);
   const [pending, setPending] = useState({ to: '', cc: '', bcc: '' });
   const [error, setError] = useState('');
+  const sources = rule.recipientSources ?? ['carrier'];
+  const eventType = rule.event ?? 'proforma.approved';
   function edit(patch: Partial<RuleRouting & { name: string }>) {
     setRule((old) => ({ ...old, ...patch }));
     setError('');
@@ -81,7 +83,10 @@ export function RuleEditor({ initial, record, templates, close, save }: {
       event.preventDefault();
       if (!rule.name.trim()) return setError('Indica el nombre de la regla.');
       if (Object.values(pending).some((value) => value.trim())) return setError('Añade los correos escritos o vacía los campos antes de guardar.');
-      const message = save({ ...rule, name: rule.name.trim() });
+      if (rule.enabled && (!sources.length || (sources.includes('fixed') && !rule.to.length))) {
+        return setError('Configura los destinatarios del envío automático.');
+      }
+      const message = save({ ...rule, event: eventType, recipientSources: sources, name: rule.name.trim() });
       if (message) setError(message);
     }}>
       <h3 aria-hidden="true" className="text-lg font-semibold">{initial.name ? 'Editar regla' : 'Añadir regla'}</h3>
@@ -89,9 +94,11 @@ export function RuleEditor({ initial, record, templates, close, save }: {
         <label className="text-sm">Nombre
           <input required maxLength={100} className={fieldClass} value={rule.name} onChange={(event) => edit({ name: event.target.value })} />
         </label>
-        <label className="text-sm">Prioridad (menor número primero)
-          <input type="number" required min={0} max={10000} className={fieldClass} value={rule.priority}
-            onChange={(event) => edit({ priority: event.target.valueAsNumber })} />
+        <label className="text-sm">Evento disparador
+          <select className={fieldClass} value={eventType}
+            onChange={(event) => edit({ event: event.target.value as keyof typeof mailEvents })}>
+            {Object.entries(mailEvents).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
         </label>
         <label className="text-sm">País
           <select className={fieldClass} value={rule.countryId} onChange={(event) => edit({ countryId: event.target.value, carrierId: '' })}>
@@ -122,10 +129,22 @@ export function RuleEditor({ initial, record, templates, close, save }: {
       </label>
       <div className="space-y-3">
         <label className="flex items-start gap-2 text-sm"><input className="mt-0.5" type="checkbox" checked={rule.enabled}
-          onChange={(event) => edit({ enabled: event.target.checked })} />Enviar automáticamente al aprobar</label>
-        <label className="flex items-start gap-2 text-sm"><input className="mt-0.5" type="checkbox" checked={rule.includeCarrier}
-          onChange={(event) => edit({ includeCarrier: event.target.checked })} />Sugerir el correo del transportista en el envío manual</label>
-        <p className="text-sm text-slate-600">El envío automático usa el correo del transportista y las copias de esta regla.</p>
+          onChange={(event) => edit({ enabled: event.target.checked })} />Activar envío automático</label>
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-medium">Destinatarios del evento</legend>
+          {(Object.keys(mailSources) as (keyof typeof mailSources)[]).map((source) => (
+            <label key={source} className="flex items-start gap-2 text-sm">
+              <input className="mt-0.5" type="checkbox" checked={sources.includes(source)}
+                onChange={(event) => edit({ recipientSources: event.target.checked
+                  ? [...sources, source] : sources.filter((item) => item !== source) })} />
+              {mailSources[source]}
+            </label>
+          ))}
+        </fieldset>
+        {eventType === 'proforma.approved' && (
+          <label className="flex items-start gap-2 text-sm"><input className="mt-0.5" type="checkbox" checked={rule.includeCarrier}
+            onChange={(event) => edit({ includeCarrier: event.target.checked })} />Sugerir el correo del transportista en el envío manual</label>
+        )}
       </div>
       <div className="space-y-4 border-t border-slate-200 pt-4">
         {addressFields.map(([key, label]) => <AddressField key={key} label={label} addresses={rule[key]}
@@ -150,10 +169,27 @@ export function TemplateEditor({ initial, existing, fallbackLanguage, close, sav
   const [preview, setPreview] = useState<MailMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const subjectInput = useRef<HTMLInputElement>(null);
+  const bodyInput = useRef<HTMLTextAreaElement>(null);
+  const activeField = useRef<'subject' | 'body'>('body');
   function edit(patch: Partial<MailTemplate>) {
     setItem((old) => ({ ...old, ...patch }));
     setError('');
     setPreview(null);
+  }
+  function insertVariable(variable: string) {
+    const field = activeField.current;
+    const input = field === 'subject' ? subjectInput.current : bodyInput.current;
+    if (!input) return;
+    const start = input.selectionStart ?? item[field].length;
+    const end = input.selectionEnd ?? start;
+    const value = item[field].slice(0, start) + variable + item[field].slice(end);
+    if (value.length > input.maxLength) return;
+    edit({ [field]: value });
+    requestAnimationFrame(() => {
+      input.focus();
+      input.setSelectionRange(start + variable.length, start + variable.length);
+    });
   }
   async function validate(showPreview: boolean) {
     setError('');
@@ -199,12 +235,24 @@ export function TemplateEditor({ initial, existing, fallbackLanguage, close, sav
             </select>
           </label>
         </div>
-        <p className="break-words text-sm text-slate-600">Variables disponibles {'{number}, {carrier}, {total}, {currency}, {country}'}</p>
+        <fieldset>
+          <legend className="text-sm font-medium">Insertar variable en asunto o mensaje</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {['number', 'carrier', 'total', 'currency', 'country'].map((key) => (
+              <button key={key} type="button" onClick={() => insertVariable('{' + key + '}')}
+                className="rounded-full bg-teal-50 px-3 py-1 text-xs text-teal-800 hover:bg-teal-100">
+                {'{' + key + '}'}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <label className="block text-sm">Asunto
-          <input required maxLength={200} className={fieldClass} value={item.subject} onChange={(event) => edit({ subject: event.target.value })} />
+          <input ref={subjectInput} required maxLength={200} className={fieldClass} value={item.subject}
+            onFocus={() => { activeField.current = 'subject'; }} onChange={(event) => edit({ subject: event.target.value })} />
         </label>
         <label className="block text-sm">Mensaje
-          <textarea required maxLength={16000} rows={6} className={fieldClass} value={item.body} onChange={(event) => edit({ body: event.target.value })} />
+          <textarea ref={bodyInput} required maxLength={16000} rows={6} className={fieldClass} value={item.body}
+            onFocus={() => { activeField.current = 'body'; }} onChange={(event) => edit({ body: event.target.value })} />
         </label>
         <label className="block text-sm">Firma o aviso
           <textarea maxLength={1000} rows={2} className={fieldClass} value={item.signature} onChange={(event) => edit({ signature: event.target.value })} />

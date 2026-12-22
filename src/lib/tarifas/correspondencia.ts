@@ -18,9 +18,21 @@ export interface MailTemplate extends TemplateContent {
   name: string;
 }
 
+export const mailEvents = {
+  'proforma.approved': 'Proforma aprobada',
+  'proforma.created': 'Nueva proforma generada',
+  'settlement.created': 'Liquidación generada',
+} as const;
+export const mailSources = {
+  carrier: 'Correo del transportista',
+  organization: 'Correo de la organización del país',
+  fixed: 'Destinatarios fijos de la regla',
+} as const;
+
 export interface RuleRouting {
   enabled: boolean;
-  priority: number;
+  event?: keyof typeof mailEvents;
+  recipientSources?: (keyof typeof mailSources)[];
   countryId: string;
   carrierId: string;
   includeCarrier: boolean;
@@ -44,7 +56,8 @@ export function defaultContent(language: TemplateContent['language']): TemplateC
 }
 
 export const ruleDefaults: RuleRouting = {
-  enabled: false, priority: 100, countryId: '', carrierId: '', includeCarrier: true, to: [], cc: [], bcc: [],
+  enabled: false, event: 'proforma.approved', recipientSources: ['carrier'],
+  countryId: '', carrierId: '', includeCarrier: true, to: [], cc: [], bcc: [],
 };
 
 export const emailRecipientLimit = 20;

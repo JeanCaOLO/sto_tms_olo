@@ -43,7 +43,7 @@ function sectionBlock(section: SectionDraft, lines: ReturnLine[], draft: FormDra
       ${field('Teléfono', section.phone)}${field('Ruta', section.route_label)}
       ${field('Dirección', section.address)}${field('Sucursal', draft.branch)}
       ${field('Origen', origins)}${field('Motivo', reasonsOf(lines))}
-      ${field('Devolución', lines.map((l) => l.return_number).join(', '))}${field('Factura', section.invoice_number)}
+      ${field('Devolución', lines.map((l) => l.display_reference ?? l.return_number).join(', '))}${field('Factura', section.invoice_number)}
       ${field('Vendedor', section.sellers)}
     </div>${linesTable(lines)}`;
 }

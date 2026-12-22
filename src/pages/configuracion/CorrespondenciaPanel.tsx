@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Button from '../../components/base/Button';
 import {
-  correspondence, defaultContent, ruleDefaults, stateLabels, validMailAddress,
+  correspondence, defaultContent, mailEvents, ruleDefaults, stateLabels, validMailAddress,
   type ConfigResponse, type Connection, type MailJob, type MailRule, type MailTemplate, type Settings,
 } from '../../lib/tarifas/correspondencia';
 import { fieldClass as input, primaryClass, RuleEditor, TemplateEditor } from './CorrespondenciaEditors';
@@ -206,7 +206,6 @@ export default function CorrespondenciaPanel() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="font-semibold text-slate-900" id="mail-rules-heading">Reglas</h3>
-                  <p className="text-sm text-slate-600">Evento automático: proforma aprobada.</p>
                 </div>
                 <Button variant="secondary" disabled={busy || draft.rules.length >= 100}
                   onClick={() => setEditor({ kind: 'rule', index: draft.rules.length,
@@ -221,7 +220,7 @@ export default function CorrespondenciaPanel() {
                   return <li key={index} className="flex flex-wrap items-center justify-between gap-2 py-3">
                     <div className="min-w-0">
                       <p className="break-words text-sm font-semibold text-slate-800">{rule.name}</p>
-                      <p className="break-words text-sm text-slate-600">{rule.enabled ? 'Automática activa' : 'Solo manual'} · Prioridad {rule.priority} · {country ?? 'Todos los países'} · {carrier ?? 'Todos los transportistas'} · {templateName}</p>
+                      <p className="break-words text-sm text-slate-600">{mailEvents[rule.event ?? 'proforma.approved']} · {rule.enabled ? 'Activa' : 'Inactiva'} · {country ?? 'Todos los países'} · {carrier ?? 'Todos los transportistas'} · {templateName}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button variant="secondary" disabled={busy} aria-label={`Editar regla ${rule.name}`}
@@ -236,9 +235,21 @@ export default function CorrespondenciaPanel() {
             <section className="space-y-3 border-t border-slate-200 pt-4" aria-labelledby="mail-templates-heading">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold text-slate-900" id="mail-templates-heading">Plantillas</h3>
-                <Button variant="secondary" disabled={busy || templates.length >= 100}
-                  onClick={() => setEditor({ kind: 'template', existing: false,
-                    template: { id: crypto.randomUUID(), name: '', ...defaultContent(draft.fallbackLanguage) } })}>Añadir plantilla</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" disabled={busy || templates.length >= 100}
+                    onClick={() => setEditor({ kind: 'template', existing: false,
+                      template: { id: crypto.randomUUID(), name: '', ...defaultContent(draft.fallbackLanguage) } })}>Añadir plantilla</Button>
+                  {([
+                    ['proforma.created', 'Se generó la proforma {number} para {carrier} por {total}.'],
+                    ['settlement.created', 'Se generó la liquidación {number} para {carrier} por {total}.'],
+                  ] as const).map(([event, body]) => (
+                    <Button key={event} variant="secondary" disabled={busy || templates.length >= 100}
+                      onClick={() => setEditor({ kind: 'template', existing: false, template: {
+                        ...defaultContent('es'), id: crypto.randomUUID(), name: mailEvents[event],
+                        subject: mailEvents[event] + ' {number}', body,
+                      } })}>Ejemplo de {event === 'proforma.created' ? 'proforma' : 'liquidación'}</Button>
+                  ))}
+                </div>
               </div>
               {!templates.length && <p className="text-sm text-slate-600">Sin plantillas personalizadas.</p>}
               <ul className="divide-y divide-slate-100">

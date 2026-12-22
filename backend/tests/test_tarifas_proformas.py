@@ -1,7 +1,9 @@
 """Proformas del tarifador: decisiones por fase y protección de la API genérica."""
 
+import base64
 import json
 from contextlib import contextmanager
+from dataclasses import replace
 
 import pytest
 
@@ -87,6 +89,49 @@ def test_el_aprobador_del_rol_avanza_a_la_siguiente_fase(api, caller_permissions
     assert db.tx_state == "commit"
     sql = " ".join(s for s, _ in db.tx_calls)
     assert "UPDATE tbl_tarifas_proforma_phases" in sql and "UPDATE tbl_tarifas_proformas" in sql and "tarifas_audit_log" in sql
+
+
+def test_aceptacion_y_factura_son_atomicas_y_exclusivas_del_transportista(api, caller_permissions):
+    carrier_phase = "carrier-acceptance:pro_1"
+    app, db = api(phases=[phase(carrier_phase, 1, role="Transportista"), phase("gerente", 2, role="Gerente")])
+    pdf = base64.b64encode(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n").decode()
+    accept = {"action": "approve", "phaseId": carrier_phase, "invoicePdf": pdf}
+    as_role(caller_permissions, "Gerente")
+    assert decide(app, {"action": "approve", "phaseId": "gerente"})["statusCode"] == 403
+    assert decide(app, accept)["statusCode"] == 403
+
+    carrier_user = replace(make_permissions({"tarifas.proformas": ["view"]}), role_name="Transportista")
+    caller_permissions.set(replace(carrier_user, carrier_id="otro"))
+    assert decide(app, accept)["statusCode"] == 404
+    caller_permissions.set(carrier_user)
+    assert decide(app, accept)["statusCode"] == 404
+    caller_permissions.set(replace(carrier_user, carrier_id=CARRIER))
+    assert decide(app, {**accept, "invoicePdf": "invalid!"})["statusCode"] == 400
+    assert decide(app, {**accept, "invoicePdf": None})["statusCode"] == 400
+    assert not db.tx_calls
+
+    response = decide(app, accept)
+    assert response["statusCode"] == 200 and body_of(response)["status"] == "En Revisión"
+    assert db.tx_state == "commit"
+    assert any("INSERT INTO tbl_tarifas_carrier_invoices" in sql and params[-1] == pdf for sql, params in db.tx_calls)
+    assert any("UPDATE tbl_tarifas_proforma_phases" in sql for sql, _ in db.tx_calls)
+
+
+def test_superadministrador_no_puede_omitir_aceptacion_ni_gerencia(api, caller_permissions):
+    carrier_phase = "carrier-acceptance:pro_1"
+    app, db = api(phases=[phase(carrier_phase, 1, role="Transportista"), phase("gerente", 2, role="Gerente")])
+    as_role(caller_permissions, "SuperAdministrador")
+    for phase_id in (carrier_phase, "gerente"):
+        response = decide(app, {"action": "skip", "phaseId": phase_id, "comment": "prueba de control"})
+        assert response["statusCode"] == 409
+    assert not db.tx_calls
+
+
+def test_alta_no_permite_posiciones_empatadas(api):
+    app, _ = api()
+    phases = [phase("interna", 1), phase("gerente", 1, role="Gerente")]
+    with pytest.raises(app.HttpError, match="posición distinta"):
+        app.proformas_api.carrier_phase_for_created(lambda *_: phases, PROFORMA["id"])
 
 
 def test_decision_reloads_parent_after_waiting_for_content_lock(api, caller_permissions):

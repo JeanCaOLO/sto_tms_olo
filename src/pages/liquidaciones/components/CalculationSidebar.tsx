@@ -43,8 +43,8 @@ export function CalculationSidebar({
           ? 'El reparto no está disponible: revisa los requisitos indicados para calcular el viaje.'
           : undefined;
   return (
-    <div className={simple ? '' : 'lg:sticky lg:top-20'}>
-      <div className="space-y-3">
+    <div className={simple ? '' : 'min-w-0 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4'}>
+      <div className="min-w-0 space-y-4 break-words">
         {simple ? (
           pending && <p className="text-xs text-slate-400"><i className="ri-loader-4-line animate-spin mr-1" />Recalculando…</p>
         ) : (
@@ -84,11 +84,6 @@ export function CalculationSidebar({
           </div>
         )}
 
-        <AllocationBlock
-          allocation={pending ? null : effectiveResult?.allocation ?? null}
-          unavailableMessage={allocationMessage}
-        />
-
         {calculation && totals && !simple && (
           <>
             <CalcBreakdownPanel
@@ -120,6 +115,10 @@ export function CalculationSidebar({
             )}
           </>
         )}
+        <AllocationBlock
+          allocation={pending ? null : effectiveResult?.allocation ?? null}
+          unavailableMessage={allocationMessage}
+        />
       </div>
     </div>
   );

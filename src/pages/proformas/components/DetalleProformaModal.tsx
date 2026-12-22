@@ -6,6 +6,8 @@ import Modal from '../../../components/base/Modal';
 import Badge from '../../../components/base/Badge';
 import Button from '../../../components/base/Button';
 import { formatMoney } from '../../../lib/tarifas/format';
+import { downloadCarrierInvoice, readCarrierInvoice } from '../../../lib/tarifas/proformas/decideProforma';
+import { requiresCarrierInvoice } from '../../../lib/tarifas/proformas/isCarrierRole';
 import { canEditItems, currentPhase, isCarrierRole, isSuperAdmin, phaseLabel, type PhaseActor, type ProformaDetail, type ProformaPhase } from '../../../lib/tarifas/proformas';
 import DetalleLiquidacionModal from '../../liquidaciones/components/DetalleLiquidacionModal';
 import { useIrregularities } from '../hooks/useIrregularities';
@@ -49,6 +51,8 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
   const [pending, setPending] = useState<Pending | null>(null);
   const [sending, setSending] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  const [readingInvoice, setReadingInvoice] = useState(false);
   const line = useSettlementDetail();
   const { alerts } = useIrregularities(useMemo(() => [proformaId], [proformaId]));
   const flags = useMemo(
@@ -56,15 +60,29 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
     [alerts, proformaId],
   );
 
-  async function confirm(text: string) {
-    if (!pending) return;
+  async function confirm(text: string, invoice?: File) {
+    if (!pending || readingInvoice) return;
+    setInvoiceError(null);
+    const phaseId = currentPhase(detail?.phases ?? [])?.id;
+    let invoicePdf: string | undefined;
+    if (invoice) {
+      setReadingInvoice(true);
+      try {
+        invoicePdf = await readCarrierInvoice(invoice);
+      } catch {
+        setInvoiceError(t('proformas.invalidInvoice'));
+        return;
+      } finally {
+        setReadingInvoice(false);
+      }
+    }
     const comment = text || undefined;
     const ok = pending.kind === 'exclude'
       ? await toggleItem(pending.settlementId, false, text)
       : await decide(
         pending.kind === 'skip' ? { action: 'skip', phaseId: pending.phase.id, comment }
           : pending.kind === 'approve' || pending.kind === 'reject'
-            ? { action: pending.kind, phaseId: currentPhase(detail?.phases ?? [])?.id, comment }
+            ? { action: pending.kind, phaseId, comment, invoicePdf }
             : { action: pending.kind, comment },
       );
     if (ok) setPending(null);
@@ -73,6 +91,8 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
   const proforma = detail?.proforma;
   const editable = !!detail && canEdit && !isCarrierRole(actor?.roleName) && canEditItems(detail.proforma, detail.phases);
   const texts = pending ? TEXTS[pending.kind] : null;
+  const needsInvoice = pending?.kind === 'approve' && requiresCarrierInvoice(currentPhase(detail?.phases ?? [])?.id);
+  const hasInvoice = detail?.phases.some((phase) => requiresCarrierInvoice(phase.id) && phase.state === 'aprobada');
 
   return (
     <>
@@ -115,6 +135,11 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
                 reviewing={proforma.status === 'En Revisión'}
                 onSkip={isSuperAdmin(actor?.roleName) && proforma.status === 'En Revisión' ? (phase) => setPending({ kind: 'skip', phase }) : undefined}
               />
+              {hasInvoice && <Button variant="secondary" onClick={() => {
+                setInvoiceError(null);
+                void downloadCarrierInvoice(proforma.id, proforma.number).catch((err: Error) => setInvoiceError(err.message));
+              }}>{t('proformas.downloadInvoice')}</Button>}
+              {!pending && invoiceError && <p role="alert" className="text-sm text-red-700">{invoiceError}</p>}
             </section>
 
             <DecisionPanel detail={detail} actor={actor} canEdit={canEdit} busy={busy} onAsk={(kind) => setPending({ kind })} />
@@ -148,9 +173,12 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
     <DetalleLiquidacionModal settlement={line.settlement} onClose={line.close} />
     {pending && texts && (
       <ReasonModal
-        title={t(texts.title)} label={t(texts.label)} confirmLabel={t(texts.confirm)}
-        required={texts.required} danger={texts.danger} busy={busy}
-        onConfirm={(text) => void confirm(text)} onClose={() => setPending(null)}
+        title={t(needsInvoice ? 'proformas.acceptWithInvoice' : texts.title)}
+        label={t(texts.label)} confirmLabel={t(needsInvoice ? 'proformas.acceptWithInvoice' : texts.confirm)}
+        required={texts.required} danger={texts.danger} busy={busy || readingInvoice} requireInvoice={needsInvoice}
+        error={invoiceError || error}
+        onConfirm={(text, invoice) => void confirm(text, invoice)}
+        onClose={() => { if (!busy && !readingInvoice) { setInvoiceError(null); setPending(null); } }}
       />
     )}
     </>

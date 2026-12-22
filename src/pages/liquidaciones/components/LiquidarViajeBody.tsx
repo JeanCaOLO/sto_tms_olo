@@ -29,7 +29,7 @@ export function LiquidarViajeBody({ ctrl, simple, blocking, currency }: Props) {
 
   return (
     <div className={`grid grid-cols-1 ${simple ? '' : 'lg:grid-cols-5'} gap-6`}>
-      <div className={simple ? '' : 'lg:col-span-3'}>
+      <div className={simple ? 'min-w-0' : 'min-w-0 lg:col-span-3'}>
         <CalculationContent
           calculation={calculation}
           simple={simple}
@@ -53,7 +53,7 @@ export function LiquidarViajeBody({ ctrl, simple, blocking, currency }: Props) {
         />
       </div>
 
-      <div className={simple ? '' : 'lg:col-span-2'}>
+      <div className={simple ? 'min-w-0' : 'min-w-0 lg:col-span-2'}>
         <CalculationSidebar
           simple={simple}
           pending={ctrl.pending}

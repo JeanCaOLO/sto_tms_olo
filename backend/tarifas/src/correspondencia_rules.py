@@ -1,4 +1,4 @@
-"""Validación y resolución de reglas de Correspondencia de Proformas."""
+"""Validación y resolución de reglas de Correspondencia de Tarifas."""
 import html
 import os
 import re
@@ -9,6 +9,11 @@ from tms_common.errors import HttpError
 
 ADMIN = "admin@ologistics.com"
 VARIABLES = ("number", "carrier", "total", "currency", "country")
+APPROVED = "proforma.approved"
+CREATED = "proforma.created"
+SETTLED = "settlement.created"
+EVENTS = (APPROVED, CREATED, SETTLED)
+SOURCES = ("carrier", "organization", "fixed")
 PLACEHOLDER = re.compile(r"\{([^{}]+)\}")
 ATOM = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
 LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
@@ -126,9 +131,12 @@ def validate_content(content: dict, fallback: str) -> dict:
 def validate_rule(rule: dict, fallback: str, templates: dict | None = None) -> dict:
     if not isinstance(rule, dict):
         raise HttpError(400, "La regla no es válida.")
-    priority = rule.get("priority", 100)
-    if type(priority) is not int or not 0 <= priority <= 10000:
-        raise HttpError(400, "Prioridad de regla no válida.")
+    event = rule.get("event", APPROVED)
+    if event not in EVENTS:
+        raise HttpError(400, "Evento de correspondencia no válido.")
+    sources = rule.get("recipientSources", ["carrier"])
+    if not isinstance(sources, list) or len(sources) > len(SOURCES) or any(source not in SOURCES for source in sources):
+        raise HttpError(400, "Origen de destinatarios no válido.")
     if type(rule.get("enabled", False)) is not bool or type(rule.get("includeCarrier", True)) is not bool:
         raise HttpError(400, "Los controles de activación no son válidos.")
     if "templateId" in rule:
@@ -138,12 +146,14 @@ def validate_rule(rule: dict, fallback: str, templates: dict | None = None) -> d
         content = {"templateId": template_id}
     else:
         content = validate_content(rule, fallback)
+    fixed = {key: recipients(rule.get(key, []), key) for key in ("to", "cc", "bcc")}
+    if rule.get("enabled") and (not sources or ("fixed" in sources and not fixed["to"])):
+        raise HttpError(400, "Una regla activa requiere un destinatario.")
     return {
         "name": text(rule.get("name"), "Nombre", 100, required=True),
-        "enabled": rule.get("enabled", False), "priority": priority, "countryId": _filter(rule, "countryId"),
+        "enabled": rule.get("enabled", False), "event": event, "countryId": _filter(rule, "countryId"),
         "carrierId": _filter(rule, "carrierId"), "includeCarrier": rule.get("includeCarrier", True),
-        **content,
-        **{key: recipients(rule.get(key, []), key) for key in ("to", "cc", "bcc")},
+        "recipientSources": list(dict.fromkeys(sources)), **content, **fixed,
     }
 
 
@@ -169,30 +179,46 @@ def validate_config(body: dict) -> tuple[dict, list]:
     validated = [validate_rule(rule, fallback, templates) for rule in rules]
     if len({rule["name"].casefold() for rule in validated}) != len(validated):
         raise HttpError(400, "Los nombres de regla deben ser únicos.")
-    warnings = []
     active = [rule for rule in validated if rule["enabled"]]
     for index, left in enumerate(active):
         for right in active[index + 1:]:
-            if all(not left[key] or not right[key] or left[key] == right[key] for key in ("countryId", "carrierId")):
+            if left["event"] == right["event"] and all(
+                not left[key] or not right[key] or left[key] == right[key] for key in ("countryId", "carrierId")
+            ):
                 overlap = f'Las reglas «{left["name"]}» y «{right["name"]}» coinciden en algunos casos.'
-                if left["priority"] == right["priority"]:
-                    raise HttpError(400, f"{overlap} Asigna prioridades distintas.")
-                warnings.append(overlap)
+                raise HttpError(400, f"{overlap} Ajusta sus condiciones o desactiva una.")
     return {"paused": body["paused"], "fallbackLanguage": fallback, "rules": validated,
-            "templates": list(templates.values())}, warnings[:50]
+            "templates": list(templates.values())}, []
 
 
-def select_rule(config: dict, proforma: dict, automatic: bool) -> dict | None:
+def select_rule(config: dict, proforma: dict, automatic: bool, event: str = APPROVED) -> dict | None:
     country, carrier = str(proforma["country_id"]), str(proforma["carrier_id"])
     matches = [rule for rule in config["rules"] if (rule["enabled"] or not automatic)
+               and rule.get("event", APPROVED) == event
                and rule["countryId"] in ("", country) and rule["carrierId"] in ("", carrier)]
-    matches.sort(key=lambda rule: (not rule["enabled"], rule["priority"]))
     if not matches:
         return None
-    if automatic and len(matches) > 1 and matches[0]["priority"] == matches[1]["priority"]:
-        raise HttpError(409, "Dos reglas activas coinciden con la misma prioridad.")
+    if all("event" not in rule for rule in matches):
+        # Las versiones previamente publicadas conservan su comportamiento hasta publicar la migración.
+        matches.sort(key=lambda rule: (not rule["enabled"], rule.get("priority", 100)))
+        if automatic and len(matches) > 1 and matches[0].get("priority", 100) == matches[1].get("priority", 100):
+            raise HttpError(409, "Dos reglas activas de la configuración anterior tienen la misma prioridad.")
+    else:
+        active = [rule for rule in matches if rule["enabled"]]
+        if len(active) > 1:
+            raise HttpError(409, "Dos reglas activas coinciden con el evento.")
+        matches = active or matches
+        if len(matches) != 1:
+            return None  # El envío manual conserva su plantilla predeterminada si el borrador es ambiguo.
     selected = matches[0]
     if "templateId" not in selected:
+        language = selected["language"]
+        if (event != APPROVED and selected["subject"] == DEFAULT_SUBJECT[language]
+                and selected["body"] == DEFAULT_BODY[language]):
+            label = {"es": "Liquidación", "en": "Settlement"} if event == SETTLED else {
+                "es": "Nueva proforma", "en": "New pro forma"}
+            subject = label[language] + " {number}"
+            return {**selected, "subject": subject, "body": subject + " · {carrier} · {total}"}
         return selected
     content = next((item for item in config.get("templates", []) if item["id"] == selected["templateId"]), None)
     if content is None:

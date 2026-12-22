@@ -67,10 +67,10 @@ export default function ReturnLinesTable({ groups, canReceive, onReceive, onRelo
                         <input type="checkbox" className="h-4 w-4 cursor-pointer accent-teal-600 disabled:cursor-not-allowed"
                           checked={selection.selected.has(line.id)} disabled={!isSelectable(line)}
                           onChange={() => selection.onToggle(line)}
-                          aria-label={`Marcar la devolución ${line.return_number} para un formulario`} />
+                          aria-label={`Marcar la devolución ${line.display_reference ?? line.return_number} para un formulario`} />
                       </td>
                     )}
-                    <td className="px-4 py-2 font-mono text-xs text-slate-600">{line.return_number}</td>
+                    <td className="px-4 py-2 font-mono text-xs text-slate-600">{line.display_reference ?? line.return_number}</td>
                     <td className="px-2 py-2">
                       <Badge size="sm" variant={line.return_type === 'recolecta' ? 'warning' : 'blue'}>{returnTypeLabel(line.return_type)}</Badge>
                     </td>
@@ -80,7 +80,7 @@ export default function ReturnLinesTable({ groups, canReceive, onReceive, onRelo
                       {line.incident_explanation&&<p className="mt-1 text-sm text-amber-800">{line.incident_explanation}</p>}
                       {line.photo_url && (
                         <PhotoPreview url={line.photo_url} onReload={onReloadPhotos}
-                          label={`${line.return_number} · ${line.product_name ?? 'Producto'}`} />
+                          label={`${line.display_reference ?? line.return_number} · ${line.product_name ?? 'Producto'}`} />
                       )}
                     </td>
                     <td className="px-2 py-2 text-slate-600">{line.reason}</td>

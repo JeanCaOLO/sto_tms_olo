@@ -5,3 +5,7 @@
 export function isCarrierRole(roleName: string | null | undefined): boolean {
   return (roleName ?? '').trim().toLowerCase() === 'transportista';
 }
+
+export function requiresCarrierInvoice(phaseId: string | null | undefined): boolean {
+  return phaseId?.startsWith('carrier-acceptance:') ?? false;
+}

@@ -45,6 +45,7 @@ export interface TripRecord {
   destZoneId: string | null;
   destZoneCode: string | null;
   destZoneName: string | null;
+  originZoneName?: string | null;
   km: number;
   totalStops: number;
   completedStops: number;
