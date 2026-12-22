@@ -37,10 +37,10 @@ const input = (settlements: GroupableSettlement[]) => ({
 
 describe('plantilla del flujo', () => {
   it('guarda y reemplaza las fases del país en orden', async () => {
-    expect((await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Gerencia', 'Gerente')])).error).toBeNull();
-    expect((await listFlowPhases(COUNTRY)).map((p) => [p.position, p.name])).toEqual([[1, 'Revisión'], [2, 'Gerencia']]);
-    await saveFlowPhases(COUNTRY, [phase('Única', 'Jefe')]);
-    expect((await listFlowPhases(COUNTRY)).map((p) => p.name)).toEqual(['Única']);
+    expect((await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista'), phase('Gerencia', 'Gerente')])).error).toBeNull();
+    expect((await listFlowPhases(COUNTRY)).map((p) => [p.position, p.name])).toEqual([[1, 'Revisión'], [2, 'Factura'], [3, 'Gerencia']]);
+    await saveFlowPhases(COUNTRY, [phase('Factura', 'Transportista'), phase('Revisión', 'Jefe')]);
+    expect((await listFlowPhases(COUNTRY)).map((p) => p.name)).toEqual(['Factura', 'Revisión']);
   });
 
   it('rechaza fases sin nombre o sin aprobador', async () => {
@@ -52,7 +52,7 @@ describe('plantilla del flujo', () => {
 
 describe('createProforma', () => {
   beforeEach(async () => {
-    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Gerencia', 'Gerente')]);
+    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista'), phase('Gerencia', 'Gerente')]);
   });
 
   it('crea la proforma con número, total, items y copia de las fases', async () => {
@@ -62,7 +62,10 @@ describe('createProforma', () => {
     const detail = await getProformaDetail(res.proforma!.id);
     expect(detail!.proforma).toMatchObject({ number: 'PRO-VE-001', status: 'En Revisión', totalAmount: 303 });
     expect(detail!.items).toHaveLength(3);
-    expect(detail!.phases.map((p) => p.state)).toEqual(['pendiente', 'pendiente']);
+    expect(detail!.phases.map((p) => [p.position, p.roleName, p.state])).toEqual([
+      [1, 'Liquidador', 'pendiente'], [2, 'Transportista', 'pendiente'], [3, 'Gerente', 'pendiente'],
+    ]);
+    expect(detail!.phases[1]!.id).toBe('carrier-acceptance:' + res.proforma!.id);
     expect(detail!.settlements.size).toBe(3);
     expect((await listProformas(COUNTRY))).toHaveLength(1);
     expect((await db().findOne('settlement', 'stl_0'))!.status).toBe('En Revisión');
@@ -94,7 +97,7 @@ describe('createProforma', () => {
 
 describe('documento de proforma', () => {
   it('carga el reparto completo solo para el PDF y mantiene liviano el detalle', async () => {
-    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador')]);
+    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista')]);
     const settlements = await seedSettlements();
     await db().update('settlement', 'stl_0', {
       allocation: {
@@ -117,7 +120,7 @@ describe('documento de proforma', () => {
 
 describe('excluir liquidaciones', () => {
   it('recalcula el total, libera la liquidación y exige motivo', async () => {
-    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador')]);
+    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista')]);
     const res = await createProforma(input(await seedSettlements()));
     const detail = (await getProformaDetail(res.proforma!.id))!;
 
@@ -134,7 +137,7 @@ describe('excluir liquidaciones', () => {
   });
 
   it('no deja quitar todas ni editar con fases ya decididas', async () => {
-    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador')]);
+    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista')]);
     const [a] = await seedSettlements();
     const res = await createProforma(input([a!]));
     const detail = (await getProformaDetail(res.proforma!.id))!;

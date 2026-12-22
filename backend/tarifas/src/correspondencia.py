@@ -382,6 +382,10 @@ def dispatch(event: dict) -> dict:
         if not rules.enabled():
             raise HttpError(404, "Correspondencia no está habilitada en este ambiente.")
         op = event.get("operation")
+        if rules.local_preview() and op not in (
+            "manual-preview", "authorize-admin", "settings", "version", "history", "preview"
+        ):
+            raise HttpError(403, "En localhost solo se permite revisar Correspondencia y preparar borradores.")
         data = event.get("data") or {}
         user_id = str(event.get("user_id") or "")
         if not isinstance(data, dict):

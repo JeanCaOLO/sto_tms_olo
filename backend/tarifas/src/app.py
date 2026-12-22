@@ -238,7 +238,7 @@ def insert_row(event: dict) -> dict:
     if table.name in (proformas_api.PROFORMAS, proformas_api.PHASES):
         raise HttpError(409, "Crea la proforma y sus fases en la misma transacción.")
     if proforma_content.handles(table.name) or returns_gate.guards(table.name) or (
-        correspondencia_rules.enabled() and table.name in MAIL_CREATION_EVENTS
+        correspondencia_rules.can_enqueue() and table.name in MAIL_CREATION_EVENTS
     ):
         op = {"op": "insert", "table": table.name, "values": values}
         return json_response(200, _execute_writes(caller, [(op, [("insert", statement)])])[0])
@@ -328,7 +328,8 @@ def _execute_writes(caller, planned):
     def apply(run) -> list:
         results: list = []
         notifications = []
-        parents = set()
+        parents: dict[str, dict] = {}
+        new_phases: dict[str, list[dict]] = {}
         returns_gate.recheck(run, [op for op, _ in planned])
         content = proforma_content.ContentChanges(run, caller)
         for op, statements in planned:
@@ -337,12 +338,13 @@ def _execute_writes(caller, planned):
                 rows = run(sql, params)
                 if kind in ("insert", "insert_many"):
                     if op["table"] == proformas_api.PROFORMAS:
-                        parents.update(row["id"] for row in rows)
+                        parents.update((row["id"], row) for row in rows)
                     if op["table"] == proformas_api.PHASES:
                         for row in rows:
                             proformas_api.validate_new_phase(row, parents)
+                            new_phases.setdefault(row["proforma_id"], []).append(row)
                 mail_event = MAIL_CREATION_EVENTS.get(op["table"])
-                if mail_event and kind in ("insert", "insert_many") and correspondencia_rules.enabled():
+                if mail_event and kind in ("insert", "insert_many") and correspondencia_rules.can_enqueue():
                     notifications.extend((mail_event, row) for row in rows)
                 if kind not in ("insert", "insert_many") and not rows:
                     if op["table"] == MARKS_TABLE and kind == "update":
@@ -354,8 +356,8 @@ def _execute_writes(caller, planned):
                 else:
                     results.append(rows[0] if kind != "delete" else None)
         content.finish()
-        for parent in parents:
-            proformas_api.carrier_phase_for_created(run, parent)
+        for parent_id, parent in parents.items():
+            proformas_api.validate_created_flow(run, parent, new_phases.get(parent_id, []))
         for event, row in notifications:
             correspondencia.enqueue_created(run, event, row, caller.app_user_id)
         return results

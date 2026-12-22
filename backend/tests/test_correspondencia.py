@@ -241,6 +241,35 @@ def test_http_no_puede_invocar_accion_interna(monkeypatch):
     assert response["statusCode"] in (401, 404)
 
 
+def test_local_habilita_vista_previa_sin_variables_ni_conexion_smtp(monkeypatch):
+    monkeypatch.setenv("TMS_LOCAL_MAIL_PREVIEW", "on")
+    for key in ("ENVIRONMENT", "TMS_GLOBAL_MAIL", "TMS_MAIL_GLOBAL_SENDER", "TMS_SMTP_SECRET_NAME"):
+        monkeypatch.delenv(key, raising=False)
+    worker = load_stack_module("tarifas-mail", "global_mail")
+    tariff = load_stack_module("tarifas", "correspondencia")
+    assert worker.enabled() and tariff.rules.enabled()
+    assert not tariff.rules.can_enqueue()
+    monkeypatch.setattr(worker.smtp_transport, "read_settings", lambda *args: pytest.fail("SMTP real"))
+    monkeypatch.setattr(worker, "call", lambda *args: pytest.fail("La vista previa no ejecuta el worker"))
+    assert worker.status(True) == {"email": "aplicacionesolo@ologistics.com", "connected": False, "localPreview": True}
+    assert worker.process_one() == {"processed": False}
+    for operation in ("publish", "manual", "test", "claim", "ready", "finish", "resolve"):
+        result = tariff.dispatch({"operation": operation, "user_id": "auth-user-id"})
+        assert result["status"] == 403
+    monkeypatch.setattr(tariff, "_require_configuration_access", lambda _: "admin-local")
+    result = tariff.dispatch({"operation": "preview", "user_id": "auth-user-id", "data": {"rule": {"name": "Local"}}})
+    assert result["ok"] and "QA-0001" in result["result"]["subject"]
+
+
+def test_local_bloquea_envio_legacy_aunque_global_este_apagado(monkeypatch):
+    monkeypatch.setenv("TMS_LOCAL_MAIL_PREVIEW", "on")
+    monkeypatch.setenv("TMS_GLOBAL_MAIL", "off")
+    app = load_stack_module("tarifas-mail")
+    params = {"id": "pro-local"}
+    response = app.handler(http_event("POST /api/tarifas-mail/proformas/{id}/send", path=params), None)
+    assert response["statusCode"] == 403
+
+
 @pytest.mark.parametrize("environment", ["qa", "prod"])
 def test_envios_globales_no_se_habilitan_fuera_de_dev(monkeypatch, environment):
     monkeypatch.setenv("ENVIRONMENT", environment)

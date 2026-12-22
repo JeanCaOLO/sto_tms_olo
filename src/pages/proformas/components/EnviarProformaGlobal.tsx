@@ -68,6 +68,7 @@ export default function EnviarProformaGlobal({ detail, onClose, onSent }: Props)
   }
 
   async function queue() {
+    if (preview?.localPreview) return;
     setBusy(true);
     setError('');
     try {
@@ -90,6 +91,7 @@ export default function EnviarProformaGlobal({ detail, onClose, onSent }: Props)
       <form className="space-y-4 p-6" aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void queue(); }}>
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
         {preview && <p className="break-words text-sm text-slate-700"><strong>De</strong> {preview.from}</p>}
+        {preview?.localPreview && <p className="text-sm text-slate-600">Vista previa local. El envío está deshabilitado.</p>}
         {preview?.warning && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{preview.warning}</p>}
         {existing && <section className="rounded-lg bg-slate-100 p-3 text-sm" aria-label="Estado del envío">
           <strong>{stateLabels[existing.state]}</strong>
@@ -116,7 +118,7 @@ export default function EnviarProformaGlobal({ detail, onClose, onSent }: Props)
           <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Cerrar</Button>
           {existing && existing.state !== 'sent' &&
             <Button type="button" variant="secondary" disabled={busy} onClick={() => void refresh()}>Actualizar estado</Button>}
-          {canEdit && <Button type="submit" disabled={busy || !splitAddresses(to).length || !subject.trim() || (resend && !reason.trim())}>
+          {canEdit && <Button type="submit" disabled={busy || !!preview?.localPreview || !splitAddresses(to).length || !subject.trim() || (resend && !reason.trim())}>
             {resend ? 'Encolar reenvío' : 'Encolar envío'}
           </Button>}
         </div>

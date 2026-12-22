@@ -1,5 +1,6 @@
 // Copia las fases activas de la plantilla del país como snapshot de una proforma nueva.
 
+import { carrierPhaseId, isCarrierRole } from './isCarrierRole';
 import type { FlowPhaseTemplate, ProformaPhase } from './types';
 
 export function buildPhases(proformaId: string, template: FlowPhaseTemplate[], newId: () => string): ProformaPhase[] {
@@ -7,7 +8,7 @@ export function buildPhases(proformaId: string, template: FlowPhaseTemplate[], n
     .filter((t) => t.active)
     .sort((a, b) => a.position - b.position)
     .map((t, index) => ({
-      id: newId(),
+      id: t.approverType === 'role' && isCarrierRole(t.roleName) ? carrierPhaseId(proformaId) : newId(),
       proformaId,
       position: index + 1,
       name: t.name,

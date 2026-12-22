@@ -4,7 +4,7 @@ import { db, findMany } from '../data';
 import { usuarioActual } from '../settlements/audit';
 import { buildPhases } from './buildPhases';
 import type { GroupableSettlement } from './groupByCarrier';
-import { isCarrierRole } from './isCarrierRole';
+import { requiresCarrierInvoice } from './isCarrierRole';
 import { itemToRow, phaseToRow, rowToFlowPhase, rowToProforma } from './mapRows';
 import { nextProformaNumber } from './nextProformaNumber';
 import { proformaAuditRow } from './proformaAudit';
@@ -64,10 +64,12 @@ export async function createProforma(input: CreateProformaInput): Promise<Create
       existingNumbers(input.countryId),
     ]);
     const proformaId = newId('pro');
-    const phases = buildPhases(proformaId, templates.map(rowToFlowPhase)
-      .filter((phase) => phase.approverType !== 'role' || !isCarrierRole(phase.roleName)), () => newId('prp'));
+    const phases = buildPhases(proformaId, templates.map(rowToFlowPhase), () => newId('prp'));
     if (phases.length === 0) {
       return { error: 'Este país no tiene fases de aprobación configuradas. Configúralas en Proformas → Configuración.', reason: 'no-phases' };
+    }
+    if (phases.length < 2 || phases.filter((phase) => requiresCarrierInvoice(phase.id)).length !== 1) {
+      return { error: 'Configura una fase activa de Transportista y al menos una fase interna de aprobación.', reason: 'no-phases' };
     }
 
     const items: ProformaItem[] = input.settlements.map((s) => ({

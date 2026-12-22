@@ -159,6 +159,8 @@ class ApiHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     load_env_files()
+    # El servidor de desarrollo puede consultar Aurora, pero no debe publicar ni encolar correo compartido.
+    os.environ["TMS_LOCAL_MAIL_PREVIEW"] = "on"
     ApiHandler.routes = build_routes()
     ApiHandler.authorizer = load_module("authorizer_app", AUTHORIZER)
     port = int(os.environ.get("EFLOW_API_PORT") or DEFAULT_PORT)

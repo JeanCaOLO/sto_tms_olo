@@ -1,7 +1,9 @@
 import { apiFetch } from '../api-client';
 
 const BASE = '/tarifas-mail';
-export const globalMailEnabled = import.meta.env.VITE_TMS_GLOBAL_MAIL === 'on';
+export const globalMailEnabled = import.meta.env.DEV
+  ? import.meta.env.VITE_TMS_GLOBAL_MAIL !== 'off'
+  : import.meta.env.VITE_TMS_GLOBAL_MAIL === 'on';
 export const correspondenceAdmin = 'admin@ologistics.com';
 
 export interface TemplateContent {
@@ -79,6 +81,7 @@ export interface Settings {
 export interface Connection {
   connected: boolean;
   email: string;
+  localPreview?: boolean;
   host?: string;
   port?: number;
   security?: string;
@@ -123,6 +126,7 @@ export interface ConfigResponse {
 export interface MailPreview {
   version: number;
   from: string;
+  localPreview?: boolean;
   warning?: string;
   job: MailJob | null;
   resendJob: MailJob | null;

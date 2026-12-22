@@ -43,32 +43,34 @@ def is_carrier_phase(phase_id: object) -> bool:
     return isinstance(phase_id, str) and phase_id.startswith(CARRIER_PREFIX)
 
 
-def carrier_phase_for_created(run, proforma_id: str) -> None:
-    phases = run("SELECT position, approver_type, role_name FROM tbl_tarifas_proforma_phases "
-                 "WHERE proforma_id = %s ORDER BY position, id", [proforma_id])
-    if not phases:
-        raise HttpError(409, "La proforma necesita al menos una fase interna de aprobación.")
-    if len({phase["position"] for phase in phases}) != len(phases):
-        raise HttpError(409, "Cada fase de la proforma debe tener una posición distinta.")
-    run("UPDATE tbl_tarifas_proforma_phases SET position = position + 1 WHERE proforma_id = %s RETURNING id", [proforma_id])
-    run("""INSERT INTO tbl_tarifas_proforma_phases
-           (id, proforma_id, position, name, approver_type, role_name, approver_label, state)
-           VALUES (%s, %s, 1, 'Aceptación y factura del transportista', 'role', 'Transportista', 'Transportista', 'pendiente')
-           RETURNING id""", [CARRIER_PREFIX + proforma_id, proforma_id])
-    last = phases[-1]
-    if last["approver_type"] != "role" or str(last["role_name"] or "").strip().lower() != "gerente":
-        run("""INSERT INTO tbl_tarifas_proforma_phases
-               (id, proforma_id, position, name, approver_type, role_name, approver_label, state)
-               VALUES (%s, %s, %s, 'Aprobación para pago', 'role', 'Gerente', 'Gerente', 'pendiente')
-               RETURNING id""", ["manager-approval:" + proforma_id, proforma_id, last["position"] + 2])
+def _is_role_phase(phase: dict, role: str) -> bool:
+    return phase.get("approver_type") == "role" and str(phase.get("role_name") or "").strip().lower() == role
 
 
-def validate_new_phase(row: dict, parents: set) -> None:
+def validate_created_flow(run, proforma: dict, phases: list[dict]) -> None:
+    """Comprueba que la proforma copie las fases activas y su orden sin reinterpretar la plantilla."""
+    template = run(
+        "SELECT name, approver_type, role_name, user_id, approver_label "
+        "FROM tbl_tarifas_proforma_flow_phases WHERE country_id = %s AND active "
+        "ORDER BY position, id", [proforma["country_id"]])
+    if sum(_is_role_phase(row, "transportista") for row in template) != 1 or len(template) < 2:
+        raise HttpError(409, "Configura una fase activa de Transportista y al menos una fase interna de aprobación.")
+    fields = ("name", "approver_type", "role_name", "user_id", "approver_label")
+    actual = sorted(phases, key=lambda row: row["position"])
+    if len(actual) != len(template) or any(
+            row["position"] != position or any(row[key] != expected[key] for key in fields)
+            for position, (row, expected) in enumerate(zip(actual, template), start=1)):
+        raise HttpError(409, "El flujo de aprobación cambió. Actualiza la pantalla y vuelve a crear la proforma.")
+
+
+def validate_new_phase(row: dict, parents: dict) -> None:
+    is_carrier = _is_role_phase(row, "transportista")
     if (row.get("proforma_id") not in parents or row.get("state") != "pendiente"
             or type(row.get("position")) is not int or not 1 <= row["position"] <= 1000
-            or is_carrier_phase(row.get("id"))
-            or any(row.get(key) is not None for key in ("decided_by", "decided_at", "removed_by"))):
-        raise HttpError(409, "Solo se pueden añadir fases internas pendientes a una proforma nueva.")
+            or (is_carrier_phase(row.get("id")) != is_carrier)
+            or (is_carrier and row.get("id") != CARRIER_PREFIX + row["proforma_id"])
+            or any(row.get(key) is not None for key in ("decided_by", "decided_at", "removed_by", "comment"))):
+        raise HttpError(409, "Solo se pueden añadir fases válidas y pendientes a una proforma nueva.")
 
 
 def _invoice_pdf(value) -> str:
@@ -254,7 +256,7 @@ def decide(event: dict) -> dict:
         sql, params = _audit_sql(proforma_id, action, actor, caller.role_name, proforma["status"], plan["status"],
                                  (str(body.get("comment") or "").strip() or None))
         run(sql, params)
-        if (correspondencia_rules.enabled() and proforma["status"] != "Aprobado"
+        if (correspondencia_rules.can_enqueue() and proforma["status"] != "Aprobado"
                 and plan["status"] == "Aprobado"):
             correspondencia.enqueue_approval(run, proforma, actor)
         return []
@@ -328,9 +330,8 @@ def _plan(proforma: dict, phases: list[dict], action: str, body: dict, caller: p
             raise HttpError(409, "La aceptación y factura del transportista son obligatorias.")
         if action in CARRIER_ACTIONS and str(proforma["carrier_id"]) != caller.carrier_id:
             raise HttpError(403, "Solo el transportista de la proforma puede decidir esta fase.")
-    if any(is_carrier_phase(phase["id"]) for phase in phases):
-        last = max(phases, key=lambda phase: phase["position"])
-        if action == "skip" and body.get("phaseId") == last["id"]:
+    if action == "skip" and any(is_carrier_phase(phase["id"]) for phase in phases):
+        if any(phase["id"] == body.get("phaseId") and _is_role_phase(phase, "gerente") for phase in phases):
             raise HttpError(409, "La aprobación del gerente es obligatoria.")
     return proformas_flow.plan_decision(
         phases, body.get("phaseId"), action,

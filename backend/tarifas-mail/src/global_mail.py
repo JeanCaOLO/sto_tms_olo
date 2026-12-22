@@ -9,7 +9,13 @@ import gmail_send
 import proforma_document
 import smtp_transport
 
+def local_preview() -> bool:
+    return os.environ.get("TMS_LOCAL_MAIL_PREVIEW") == "on"
+
+
 def enabled() -> bool:
+    if local_preview():
+        return os.environ.get("TMS_GLOBAL_MAIL", "on") != "off"
     return os.environ.get("ENVIRONMENT") == "dev" and os.environ.get("TMS_GLOBAL_MAIL") == "on"
 
 
@@ -26,7 +32,7 @@ def sender() -> str:
 def call(operation: str, user_id: str = "", data: dict | None = None, proforma_id: str = ""):
     request = {"action": "correspondence", "operation": operation, "user_id": user_id,
                "data": data or {}, "proforma_id": proforma_id}
-    if os.environ.get("TARIFAS_FUNCTION"):
+    if not local_preview() and os.environ.get("TARIFAS_FUNCTION"):
         import boto3
         response = boto3.client("lambda").invoke(
             FunctionName=os.environ["TARIFAS_FUNCTION"], Payload=json.dumps(request).encode("utf-8"))
@@ -42,6 +48,8 @@ def call(operation: str, user_id: str = "", data: dict | None = None, proforma_i
 
 
 def status(verify: bool) -> dict:
+    if local_preview():
+        return {"email": "aplicacionesolo@ologistics.com", "connected": False, "localPreview": True}
     expected_sender = sender()
     settings = smtp_transport.read_settings(expected_sender)
     result = {"email": expected_sender, "connected": settings is not None}
@@ -82,6 +90,8 @@ def _envelope(job: dict) -> tuple[EmailMessage, list[str]]:
 
 
 def process_one() -> dict:
+    if local_preview():
+        return {"processed": False}
     if not call("ready"):
         return {"processed": False}
     try:

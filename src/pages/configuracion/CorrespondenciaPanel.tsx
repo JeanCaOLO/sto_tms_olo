@@ -145,7 +145,8 @@ export default function CorrespondenciaPanel() {
               <h2 id="smtp-heading" className="text-lg font-semibold text-slate-900">Remitente global</h2>
               <p className="break-all text-sm font-medium text-slate-800">{connection?.email ?? '—'}</p>
               <p className="break-words text-sm text-slate-600">
-                {connection?.connected
+                {connection?.localPreview ? 'Modo local. Puedes editar borradores y previsualizar correos.'
+                  : connection?.connected
                   ? `SMTP configurado · ${connection.host}:${connection.port} (${connection.security?.toUpperCase()})`
                   : connection ? 'Configuración SMTP pendiente en AWS' : 'Estado SMTP no disponible'}
               </p>
@@ -159,7 +160,9 @@ export default function CorrespondenciaPanel() {
             <form className="min-w-0 space-y-3 border-t border-slate-200 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
               onSubmit={(event) => { event.preventDefault(); sendTest(); }} aria-labelledby="test-mail-heading">
               <h2 id="test-mail-heading" className="text-lg font-semibold text-slate-900">Enviar correo de prueba</h2>
-              <p className="text-sm text-slate-600">Incluye un PDF de ejemplo. En dev solo se permiten destinos autorizados.</p>
+              <p className="text-sm text-slate-600">{connection?.localPreview
+                ? 'El envío está deshabilitado en localhost.'
+                : 'Incluye un PDF de ejemplo. En dev solo se permiten destinos autorizados.'}</p>
               <label className="block text-sm">Enviar correo de prueba a
                 <input required type="email" maxLength={254} className={input} value={testEmail} placeholder="correo@ejemplo.com"
                   aria-invalid={!!testError} aria-describedby={testError ? 'smtp-test-error' : undefined}
@@ -188,7 +191,8 @@ export default function CorrespondenciaPanel() {
                 <h2 className="text-lg font-semibold text-slate-900">Configuración de Proformas</h2>
                 <p className="text-sm text-slate-600">Versión publicada {record.version} · {draft === record.settings ? 'Sin cambios pendientes' : 'Borrador con cambios'}</p>
               </div>
-              <Button className={primaryClass} disabled={busy || draft === record.settings} onClick={() => void run(publish)}>Publicar configuración</Button>
+              <Button className={primaryClass} disabled={busy || !!connection?.localPreview || draft === record.settings}
+                onClick={() => void run(publish)}>Publicar configuración</Button>
             </div>
             <div className="grid items-center gap-4 sm:grid-cols-2">
               <label className="flex items-center gap-2 text-sm text-slate-700">

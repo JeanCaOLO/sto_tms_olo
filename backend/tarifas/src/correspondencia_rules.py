@@ -27,8 +27,18 @@ SAMPLE = {"number": "QA-0001", "carrier": "Transportista de prueba", "currency":
           "total": "CRC 117,614.33", "country": "CR"}
 
 
+def local_preview() -> bool:
+    return os.environ.get("TMS_LOCAL_MAIL_PREVIEW") == "on"
+
+
 def enabled() -> bool:
+    if local_preview():
+        return os.environ.get("TMS_GLOBAL_MAIL", "on") != "off"
     return os.environ.get("ENVIRONMENT") == "dev" and os.environ.get("TMS_GLOBAL_MAIL") == "on"
+
+
+def can_enqueue() -> bool:
+    return enabled() and not local_preview()
 
 
 def recipients(values, field: str, required: bool = False) -> list:

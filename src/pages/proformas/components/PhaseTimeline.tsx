@@ -28,7 +28,7 @@ export default function PhaseTimeline({ phases, onSkip, reviewing = true }: Prop
   const carrierFlow = orderedPhases.some((phase) => requiresCarrierInvoice(phase.id));
   return (
     <ol className="space-y-2">
-      {orderedPhases.map((p, index) => {
+      {orderedPhases.map((p) => {
         const meta = STATE[p.state];
         const isCurrent = current?.id === p.id;
         return (
@@ -53,7 +53,7 @@ export default function PhaseTimeline({ phases, onSkip, reviewing = true }: Prop
               {p.comment && <div className="text-xs text-slate-600">“{p.comment}”</div>}
             </div>
             {onSkip && p.state === 'pendiente' && !requiresCarrierInvoice(p.id) &&
-              !(carrierFlow && index === orderedPhases.length - 1) && (
+              !(carrierFlow && p.approverType === 'role' && p.roleName?.trim().toLowerCase() === 'gerente') && (
               <button type="button" className="text-xs text-amber-700 hover:underline cursor-pointer" onClick={() => onSkip(p)}>
                 {t('proformas.skipPhase')}
               </button>

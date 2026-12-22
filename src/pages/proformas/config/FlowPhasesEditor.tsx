@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Button from '../../../components/base/Button';
 import Card from '../../../components/base/Card';
 import type { FlowPhaseDraft } from '../../../lib/tarifas/proformas';
+import { CARRIER_ROLE, isCarrierRole } from '../../../lib/tarifas/proformas/isCarrierRole';
 import { EMPTY_DRAFT, move, useFlowEditor } from './useFlowEditor';
 
 const FIELD = 'rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500';
@@ -11,6 +12,7 @@ const FIELD = 'rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outlin
 export default function FlowPhasesEditor({ countryId }: { countryId: string }) {
   const { t } = useTranslation();
   const { drafts, setDrafts, roles, users, error, notice, saving, loading, save } = useFlowEditor(countryId);
+  const hasCarrier = drafts.some((draft) => draft.approverType === 'role' && isCarrierRole(draft.roleName));
   const patch = (index: number, change: Partial<FlowPhaseDraft>) =>
     setDrafts((list) => list.map((d, i) => (i === index ? { ...d, ...change } : d)));
 
@@ -38,6 +40,7 @@ export default function FlowPhasesEditor({ countryId }: { countryId: string }) {
               {d.approverType === 'role' ? (
                 <select className={FIELD} aria-label={t('proformas.phaseRoleIndex', { index: i + 1 })} value={d.roleName ?? ''} onChange={(e) => patch(i, { roleName: e.target.value || null })}>
                   <option value="">{t('proformas.chooseRole')}</option>
+                  {!roles.some((role) => isCarrierRole(role.name)) && <option value={CARRIER_ROLE}>{CARRIER_ROLE}</option>}
                   {roles.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
                 </select>
               ) : (
@@ -54,14 +57,26 @@ export default function FlowPhasesEditor({ countryId }: { countryId: string }) {
                 <Button variant="ghost" size="sm" aria-label={t('proformas.moveDown')} disabled={i === drafts.length - 1} onClick={() => setDrafts((l) => move(l, i, i + 1))}><i className="ri-arrow-down-line" /></Button>
                 <Button variant="ghost" size="sm" aria-label={t('proformas.skipPhase')} onClick={() => setDrafts((l) => l.filter((_, j) => j !== i))}><i className="ri-delete-bin-line text-red-600" /></Button>
               </div>
+              {d.approverType === 'role' && isCarrierRole(d.roleName) && (
+                <p className="text-xs text-slate-600 md:col-start-2 md:col-span-5">{t('proformas.carrierPhaseHint')}</p>
+              )}
             </li>
           ))}
         </ol>
         {loading && <div className="py-3 text-center text-slate-500"><i className="ri-loader-4-line animate-spin text-xl" /></div>}
         {!loading && drafts.length === 0 && <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('proformas.emptyFlow')}</div>}
 
-        <div className="flex justify-between">
-          <Button variant="secondary" disabled={loading} icon={<i className="ri-add-line" />} onClick={() => setDrafts((l) => [...l, { ...EMPTY_DRAFT }])}>{t('proformas.addPhase')}</Button>
+        <div className="flex flex-wrap justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={loading} icon={<i className="ri-add-line" />} onClick={() => setDrafts((l) => [...l, { ...EMPTY_DRAFT }])}>{t('proformas.addPhase')}</Button>
+            {!hasCarrier && (
+              <Button variant="secondary" disabled={loading} onClick={() => setDrafts((list) => [...list, {
+                ...EMPTY_DRAFT,
+                name: t('proformas.carrierPhaseName'),
+                roleName: roles.find((role) => isCarrierRole(role.name))?.name ?? CARRIER_ROLE,
+              }])}>{t('proformas.addCarrierPhase')}</Button>
+            )}
+          </div>
           <Button disabled={saving || loading} onClick={() => void save()}>{saving ? t('proformas.saving') : t('proformas.savePhases')}</Button>
         </div>
       </div>
