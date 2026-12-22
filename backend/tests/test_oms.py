@@ -325,7 +325,7 @@ def test_liberar_live_escribe_gene_y_estampa_oms_processed_at(monkeypatch):
     # Escritura 1: UPDATE tbl_orders con 'GENE' + oms_processed_at = now() (= LIBERADO).
     assert "UPDATE tbl_orders" in sql and "eflow_id_expedicion" in sql
     assert "oms_processed_at = now()" in sql
-    assert params == ["GENE", handoff.ESTADO_PENDIENTE, "0001", "0109", "0001", "P0002002260922"]
+    assert params == ["GENE", handoff.ESTADO_PENDIENTE, "manual", "0001", "0109", "0001", "P0002002260922"]
     # Escritura 2 fue a la costura (API de ePRAC), nunca SQL contra eFlow.
     assert marcados == [(pedido.pk, 2)]
     assert not any("EXPEDICIONESCABECERA" in c[0] for c in llamadas)
@@ -395,7 +395,7 @@ def test_liberar_cofersa_estampa_prioridad_cero_y_la_manda_a_la_costura(monkeypa
     sql1, params1 = llamadas[0]
     # Escritura 1 fija priority = 0 (además de GENE + oms_processed_at).
     assert "priority = %s" in sql1
-    assert params1 == ["GENE", handoff.ESTADO_PENDIENTE, 0, "0001", "0109", "0001", "1001"]
+    assert params1 == ["GENE", handoff.ESTADO_PENDIENTE, 0, "manual", "0001", "0109", "0001", "1001"]
     # La costura (API de ePRAC) recibió la PRIORIDAD 0, no la de origen (2).
     assert marcados == [(pedido.pk, 0)]
 

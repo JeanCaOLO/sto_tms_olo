@@ -12,7 +12,8 @@ import type { OmsMotorActividad, OmsPipeline, ProximaLiberacion } from '../types
 // Ya no hay alertas/distribución/overdue mock. Un solo load; expone recargar().
 export function usePanelController() {
   const [pipeline, setPipeline] = useState<OmsPipeline | null>(null);
-  const [proximas, setProximas] = useState<ProximaLiberacion[]>([]);
+  // null = la agenda no se pudo cargar (sin permiso o backend caído); [] = no hay pedidos.
+  const [proximas, setProximas] = useState<ProximaLiberacion[] | null>([]);
   const [actividad, setActividad] = useState<OmsMotorActividad | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

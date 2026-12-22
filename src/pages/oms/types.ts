@@ -175,8 +175,9 @@ export interface OmsPipeline {
 // fecha de salida del viaje (dispatch_date). La ventana abre dispatch_date − 1.
 export interface ProximaLiberacion {
   dispatchDate: string;  // fecha de salida del viaje (YYYY-MM-DD)
-  ventanaAbre: string;   // día en que el barrido lo libera (dispatch_date − dias_prep_picking)
+  ventanaAbre: string;   // día en que el barrido lo libera (N días de trabajo antes de la salida)
   abreHoy: boolean;      // la ventana ya abrió (hoy o antes)
+  motivo: 'ventana' | 'dia_no_laborable'; // dia_no_laborable = un domingo o feriado adelantó la liberación
   pedidos: number;
   viajes: number;        // numero_viaje distintos en esa fecha
 }

@@ -516,8 +516,10 @@ urgencia), sin alterar la prioridad a un número arbitrario.
   (`POST /api/v1/oms/viajes/{numero_viaje}/procesar`, ya implementada) y **por
   pedido** (la cola es a grano pedido):
   `POST /api/v1/oms/pedidos/liberar`, gated por `("oms","edit")`, body
-  `{"id_expediciones": ["..."], "motivo": "opcional"}` (uno o varios pedidos; lista
-  vacía → 400). Filtra la cola por `id_expedicion`, reusa `_resolver_registros` +
+  `{"pedidos": [{id_almacen, id_compania, id_sucursal, id_expedicion}, ...], "motivo": "opcional"}`
+  (uno o varios pedidos, cada uno por su **llave eFlow completa**: el nº de expedición
+  solo es único dentro de una compañía; lista vacía o llave incompleta → 400). Busca en
+  **toda** la cola (sin el tope del barrido), reusa `_resolver_registros` +
   `_liberar` y registra en `oms_logs` la acción `liberar_pedido` con `actor='manual'` y
   el motivo en `detail`. Ambas reusan la misma pasada de liberación (costura
   `EscritorSituacion`; solo la tabla propia y el espejo `sim_expedicionescabecera`,
@@ -526,6 +528,31 @@ urgencia), sin alterar la prioridad a un número arbitrario.
   un modal **"Liberar pedido — {pedido}"** sin input numérico, con **motivo opcional**,
   que explica que el pedido se envía a eFlow como `GENE` (prioridad 0 para Cofersa,
   prioridad conservada para EPA). Tras liberar, la cola se recarga y el pedido sale.
+- **FR4.7 (ventana de liberación en días de trabajo, 2026-12)** La bodega **no prepara
+  pedidos en domingo ni en feriado**; el **sábado es día de trabajo**. El barrido libera
+  un pedido **N días de trabajo antes de su salida** (`dispatch_date`), donde N =
+  `tbl_zones.dias_anticipo` (o `dias_prep_picking` por defecto), no N días de
+  calendario. Ejemplo: salida el sábado 26-12-2026, N = 1, con el 24 y el 25 feriados →
+  se libera el **miércoles 23**, no el viernes 25. Planificación **no cambia** su fecha
+  de salida; de ella solo se comparte la tabla `tbl_holidays` (feriados `kind='oficial'`
+  del país del almacén). El cálculo es **propio del OMS** (`dias_trabajo_oms.py`), sin
+  librería compartida con Planificación. El barrido carga los feriados **una vez por
+  corrida** y usa la **fecha de Costa Rica** (UTC−6) como "hoy". **No** se restringe
+  liberar en un día no laborable: si el barrido corre un feriado y el pedido ya está en
+  su ventana, se libera.
+  - **Motivo de liberación** (`tbl_orders.oms_release_reason`, NULL = no liberado):
+    `ventana` (salida − N días de trabajo, sin ajuste), `dia_no_laborable` (un domingo o
+    feriado adelantó la apertura respecto a `salida − N` en calendario),
+    `sin_fecha_salida` (se ancló en `delivery_date` por falta de `dispatch_date`),
+    `cliente_retira` (liberación inmediata) y `manual` (acciones "Procesar a Eflow" y
+    "Liberar pedido", que ignoran la ventana). El motivo que escribe el usuario sigue
+    yendo solo a `tbl_oms_logs`.
+  - **Panel "Por liberar pronto"**: lo calcula el backend (`GET /api/v1/oms/por-liberar`,
+    permiso `("oms.panel","view")`) con la misma función del barrido y devuelve, por fecha de
+    salida, el día de liberación y su motivo. La Cola ya no filtra por días de calendario
+    hasta la entrega (solo muestra planificados).
+  - **Prioridad de Cofersa** (`dias_hasta_salida`): sin cambio, sigue en días de calendario
+    hasta que negocio confirme pasarla a días de trabajo.
 
 ### FR5 — Motor de Reglas (catálogo informativo, solo lectura)
 
@@ -863,7 +890,9 @@ priorización, manual o automáticamente.
 
 - **NFR1 — Frecuencia del motor**: el motor de reglas corre **al menos una vez
   al día** (primera hora) y en las **horas de corte**, revisitando prioridades.
-  (ADR-013: v1 = barrido 5×/día.) En Cofersa cada barrido **recalcula** los días
+  (ADR-013, ajustado 2026-12: el barrido corre **cada hora a los :15, de 05:15 a 16:15
+  hora de Costa Rica, todos los días**; Planificación replanifica a la hora en punto,
+  de 05:00 a 16:00.) En Cofersa cada barrido **recalcula** los días
   hasta la salida, así que la prioridad baja sola (FR3.8).
 - **NFR2 — Costo de IA**: el análisis de observaciones con Bedrock cuesta
   **< $1 USD/mes** para ~400 pedidos/día (texto ~40 caracteres).

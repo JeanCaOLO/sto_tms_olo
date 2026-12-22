@@ -17,6 +17,8 @@ Rutas (esqueleto):
                                        Eflow" (gated por rol): libera los pedidos de
                                        un viaje IGNORANDO la ventana (adelanta la
                                        salida cuando picking/packing está ocioso).
+- GET  /api/v1/oms/por-liberar                        → agenda "Por liberar pronto" del Panel
+                                       (dia de liberacion en dias de trabajo + motivo).
 - POST /api/v1/oms/pedidos/liberar                    → acción manual "Liberar pedido"
                                        (gated por rol): igual que la de viaje pero por
                                        llave EFLOW completa en `pedidos` (+ `motivo`
@@ -27,8 +29,8 @@ LIBERAR (escribe 'GENE' por la costura + oms_processed_at = now()). La liberaci�
 es POR VIAJE "gratis": `dispatch_date` es igual para todos los pedidos de un
 `numero_viaje`, se lee SOLO orders.
 
-El barrido también es invocable por EventBridge (schedule, v1 = 5×/día; hora de
-corte / por compañía = futuro) reutilizando `correr()`; el handler HTTP es el
+El barrido también es invocable por EventBridge (schedule: cada hora a los :15, de 05:15 a
+16:15 hora de Costa Rica, todos los días; hora de corte / por compañía = futuro) reutilizando `correr()`; el handler HTTP es el
 disparador manual. El schedule se cablea en infrastructure-design (DIFERIDA).
 """
 
@@ -40,11 +42,13 @@ from datetime import date, datetime, timezone
 
 from tms_common import permissions
 from tms_common.errors import HttpError
-from tms_common.event import json_body, path_param
+from tms_common import pg
+from tms_common.event import auth_user, json_body, path_param
 from tms_common.handler import tms_handler
 from tms_common.responses import json_response
 
 import cola_candidatos
+import feriados
 import handoff_pedidos
 import motor_reglas
 import oms_log
@@ -115,13 +119,15 @@ def _offset_liberacion(pedido, config) -> int:
     return pedido.dias_anticipo if pedido.dias_anticipo is not None else config.dias_prep_picking
 
 
-def _liberar(trios) -> tuple[int, int, list]:
+def _liberar(trios, motivos: dict | None = None) -> tuple[int, int, list]:
     """Pasada 2 (ADR-013): libera los trios (pedido, config, registro) dados a eFlow.
 
     La prioridad de LIBERACIÓN depende del scope: una compañía priorizada por el OMS
     (Cofersa) pasa a 0 al liberar ("ya se va"); una pass-through (EPA) conserva su
     prioridad de EFLOW (prioridad_liberacion=None → no se toca orders.priority).
 
+    `motivos` = {PedidoPK: motivo} (el que calculo el barrido); sin el, la liberacion es
+    MANUAL y se escribe `oms_release_reason = 'manual'`.
     Devuelve (liberados, pendientes, detalle). 'liberado' = handoff completado;
     'pendiente' = escritura 1 ok pero la costura (escritura 2) falló (reconciliable).
     """
@@ -129,7 +135,9 @@ def _liberar(trios) -> tuple[int, int, list]:
     detalle = []
     for pedido, config, registro in trios:
         prioridad_liberacion = PRIORIDAD_LIBERADO if config.priorizar else None
-        estado = handoff_pedidos.liberar_pedido(pedido, registro, prioridad_liberacion=prioridad_liberacion)
+        motivo = (motivos or {}).get(pedido.pk, handoff_pedidos.MOTIVO_MANUAL)
+        estado = handoff_pedidos.liberar_pedido(pedido, registro, prioridad_liberacion=prioridad_liberacion,
+                                                motivo=motivo)
         if estado == handoff_pedidos.ESTADO_COMPLETADO:
             liberados += 1
         else:
@@ -168,7 +176,7 @@ def correr(
     """Barrido ADR-013 de punta a punta: lee la cola → PRIORIZA todo → LIBERA ventana.
 
     Entradas:
-      - hoy: fecha de la corrida (default: hoy UTC). Inyectable para tests.
+      - hoy: fecha de la corrida (default: hoy en hora de Costa Rica). Inyectable para tests.
       - limite: tope de pedidos a leer de la cola.
       - resolver_config: cómo resolver la ConfiguracionReglas por scope.
     Salida: resumen dict (corrida, total, priorizados, liberados, pendientes,
@@ -178,12 +186,14 @@ def correr(
       `dias_prep_picking` (ver `_offset_liberacion`); el resto queda priorizado-no-liberado
       (DISP) para que un barrido posterior lo libere cuando llegue su día.
     """
-    hoy = hoy or datetime.now(timezone.utc).date()
+    hoy = hoy or feriados.hoy_cr()
     corrida_id = _corrida_id(hoy)
     resolver_config = resolver_config or reglas_config.cargar_resolver()
 
     try:
         pedidos: list[PedidoCandidato] = cola_candidatos.candidatos(limite=limite)
+        # Feriados de los paises de los pedidos: UNA carga por corrida.
+        feriados_por_pais = feriados.cargar((p.country_id for p in pedidos), hoy)
         resueltos = _resolver_registros(pedidos, resolver_config, hoy)
 
         # Pasada 1: priorizar SOLO las compañías con priorizar=true (deja DISP, sin
@@ -195,15 +205,18 @@ def correr(
 
         # Pasada 2: liberar los que cruzan la ventana (apliquen o no priorización; por
         # viaje "gratis": mismo dispatch_date en un numero_viaje => cruzan juntos).
-        en_ventana = [
-            (pedido, config, registro)
-            for pedido, config, registro in resueltos
-            if handoff_pedidos.en_ventana_liberacion(
+        en_ventana = []
+        motivos = {}
+        for pedido, config, registro in resueltos:
+            libera, motivo = handoff_pedidos.evaluar_liberacion(
                 pedido.dispatch_date, hoy, _offset_liberacion(pedido, config),
                 cliente_retira=registro.cliente_retira,
-                delivery_date=pedido.fecha_expedicion_planificada)
-        ]
-        liberados, pendientes, prioridades = _liberar(en_ventana)
+                delivery_date=pedido.fecha_expedicion_planificada,
+                no_laborables=feriados.de_pedido(feriados_por_pais, pedido.country_id))
+            if libera:
+                en_ventana.append((pedido, config, registro))
+                motivos[pedido.pk] = motivo
+        liberados, pendientes, prioridades = _liberar(en_ventana, motivos)
 
         # Pasada 1b: sincronizar a eFlow el número de prioridad de los priorizados que
         # SIGUEN en cola (no se liberaron en esta corrida) y cuyo número CAMBIÓ respecto
@@ -274,7 +287,7 @@ def procesar_viaje(event: dict) -> dict:
     subconjunto = cuerpo.get("id_expediciones")
     subconjunto = set(subconjunto) if subconjunto else None
 
-    hoy = datetime.now(timezone.utc).date()
+    hoy = feriados.hoy_cr()
     corrida_id = _corrida_id(hoy)
 
     resolver_config = reglas_config.cargar_resolver()
@@ -356,7 +369,7 @@ def liberar_pedidos(event: dict) -> dict:
     solicitados = _llaves_del_body(cuerpo.get("pedidos"))
     motivo = (cuerpo.get("motivo") or "").strip() or None
 
-    hoy = datetime.now(timezone.utc).date()
+    hoy = feriados.hoy_cr()
     corrida_id = _corrida_id(hoy)
     resolver_config = reglas_config.cargar_resolver()
     try:
@@ -396,6 +409,60 @@ def liberar_pedidos(event: dict) -> dict:
     })
 
 
+# "Por liberar pronto" es parte del Panel del OMS: se gatea con el módulo real del catálogo
+# (tbl_app_modules tiene oms.panel, oms.cola…; no existe "oms" a secas, que solo dejaría pasar
+# a los administradores).
+PERMISO_VER = ("oms.panel", "view")
+MAX_PROXIMAS = 8
+
+
+def _encabezado(event: dict, nombre: str) -> str | None:
+    return (event.get("headers") or {}).get(nombre) or None
+
+
+def por_liberar(event: dict) -> dict:
+    """GET /api/v1/oms/por-liberar: agenda "Por liberar pronto" del Panel.
+    Agrupa por fecha de salida los pedidos priorizados y aun no liberados, y calcula el dia
+    en que el barrido los libera (N dias de TRABAJO antes de la salida, con la misma funcion
+    que usa el barrido) y su motivo (`ventana` | `dia_no_laborable`). Filtra por la
+    organizacion del usuario, los paises que puede ver y los encabezados del selector
+    (`x-warehouse-id`, `x-customer-id`, `x-country-id`)."""
+    caller = permissions.for_event(event)
+    caller.require(*PERMISO_VER)
+    org = pg.query("SELECT organization_id FROM tbl_app_users WHERE auth_user_id = %s",
+                   [auth_user(event)["id"]])
+    if not org:
+        raise HttpError(401, "No existe app_user para este usuario autenticado.")
+    pedidos = cola_candidatos.priorizados_pendientes(
+        str(org[0]["organization_id"]),
+        warehouse=_encabezado(event, "x-warehouse-id"),
+        customer=_encabezado(event, "x-customer-id"),
+        country=_encabezado(event, "x-country-id"),
+        paises_permitidos=caller.country_filter)
+    hoy = feriados.hoy_cr()
+    feriados_por_pais = feriados.cargar((p.country_id for p in pedidos), hoy)
+    resolver_config = reglas_config.cargar_resolver()
+    grupos: dict[tuple, dict] = {}
+    for pedido in pedidos:
+        if pedido.dispatch_date is None:
+            continue
+        apertura, motivo = handoff_pedidos.fecha_apertura(
+            pedido.dispatch_date, _offset_liberacion(pedido, resolver_config(pedido)),
+            feriados.de_pedido(feriados_por_pais, pedido.country_id))
+        salida = handoff_pedidos._solo_fecha(pedido.dispatch_date)
+        grupo = grupos.setdefault((salida, apertura, motivo), {"pedidos": 0, "viajes": set()})
+        grupo["pedidos"] += 1
+        if pedido.numero_viaje:
+            grupo["viajes"].add(pedido.numero_viaje)
+    proximas = [
+        {"dispatchDate": salida.isoformat(), "ventanaAbre": apertura.isoformat(),
+         "abreHoy": apertura <= hoy, "motivo": motivo,
+         "pedidos": g["pedidos"], "viajes": len(g["viajes"])}
+        for (salida, apertura, motivo), g in sorted(grupos.items(), key=lambda kv: (kv[0][0], kv[0][1]))
+    ]
+    return _ok(proximas[:MAX_PROXIMAS])
+
+
 def health(_event: dict) -> dict:
     return _ok({"ok": True, "modo": _modo(), "motor": "oms-reglas"})
 
@@ -409,6 +476,7 @@ ROUTES = {
     "POST /api/v1/oms/corridas": ejecutar_corrida,
     "POST /api/v1/oms/viajes/{numero_viaje}/procesar": procesar_viaje,
     "POST /api/v1/oms/pedidos/liberar": liberar_pedidos,
+    "GET /api/v1/oms/por-liberar": por_liberar,
 }
 
 _http_handler = tms_handler(ROUTES)
@@ -423,7 +491,7 @@ def _es_evento_programado(event: object) -> bool:
 
 def handler(event: dict, context: object) -> dict:
     """Entrypoint Lambda. Dos disparadores sobre la misma función:
-    - EventBridge Scheduler (W1, 5×/día): corre el barrido ADR-013 (`correr()`).
+    - EventBridge Scheduler (W1, cada hora): corre el barrido ADR-013 (`correr()`).
     - API Gateway HTTP: despacha las rutas (health, corrida manual, procesar viaje).
     """
     if _es_evento_programado(event):

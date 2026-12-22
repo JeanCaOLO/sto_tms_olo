@@ -4,8 +4,8 @@ Cómo generar pedidos de prueba de Cofersa (0109) y EPA (0029) para cargarlos en
 Bandeja → Planificación → Cola de Priorización del TMS/OMS.
 
 El script es [`scripts/generar_boletas_eflow_qa.py`](../../scripts/generar_boletas_eflow_qa.py). Rellena la plantilla
-"BOLETA DE EXPEDICIONES" de eFlow con una hoja por pedido. Todos los datos son reales de QA: no inventa clientes ni
-artículos.
+"BOLETA DE EXPEDICIONES" de eFlow: un libro con una hoja por pedido (`--salida`) o una carpeta con un Excel por
+pedido (`--carpeta`). Todos los datos son reales de QA: no inventa clientes ni artículos.
 
 ## Antes de correrlo
 
@@ -30,6 +30,18 @@ backend/.venv/Scripts/python scripts/generar_boletas_eflow_qa.py `
   --resumen C:/ruta/boletas-2026-12-14.tsv
 ```
 
+Para un Excel por pedido, se cambia `--salida` por `--carpeta`. La carpeta se crea si no existe y cada archivo se llama
+como el pedido (`TMS0000151-N.xlsx`, `9900000051.xlsx`), con su hoja del pedido y la hoja `SERIES`, como la plantilla.
+Ejemplo usado el 2026-12-21 (220 pedidos del 23-dic al 4-ene, 5 en cada feriado):
+
+```powershell
+backend/.venv/Scripts/python scripts/generar_boletas_eflow_qa.py `
+  --plantilla C:/ruta/boleta-expediciones.xlsx --fecha-carga 2026-12-21 --cofersa 165 --epa 55 `
+  --carpeta C:/Users/<usuario>/Desktop/boletas-eflow-qa-2026-12-21 `
+  --fechas-entrega 2026-12-23,2026-12-24,2026-12-25:5,2026-12-26,2026-12-28,2026-12-29,2026-12-30,2026-12-31,2027-01-01:5,2027-01-02,2027-01-04 `
+  --resumen C:/Users/<usuario>/Desktop/boletas-eflow-qa-2026-12-21/resumen.tsv
+```
+
 `--fecha-carga` es el día en que se van a cargar las boletas en QA (D). Si se cargan otro día, hay que volver a
 generarlas, porque las entregas se calculan desde D.
 
@@ -43,13 +55,14 @@ error, lo lista y sale con código 1.
 | `--cofersa` / `--epa` | 150 / 50 | Pedidos por compañía |
 | `--reparto` | `20,70,70,40` | Pedidos con entrega a D+1, D+2, D+3 y a más de 3 días. Tiene que sumar Cofersa + EPA. Cada compañía se reparte en proporción |
 | `--dias-bandeja` | 3 | En cuántos días (sin domingos, desde D+4) se reparte el grupo de más de 3 días, que se queda en Bandeja porque Planificación mira hasta D+3 |
-| `--fechas-entrega` | — | Fechas exactas separadas por comas (`2026-12-16,2026-12-17,...`). Reparte los pedidos parejo entre ellas e ignora `--reparto` y `--dias-bandeja` |
+| `--fechas-entrega` | — | Fechas exactas separadas por comas (`2026-12-16,2026-12-17,...`). Reparte los pedidos parejo entre ellas e ignora `--reparto` y `--dias-bandeja`. `AAAA-MM-DD:N` fija N pedidos en esa fecha; el resto se reparte entre las demás |
+| `--carpeta` | — | En lugar de `--salida`: un Excel por pedido en esa carpeta |
 | `--historia-dias` | 400 | Cuántos días de pedidos reales se leen del API |
 | `--semilla` | La fecha de carga | Con la misma semilla y los mismos datos de QA sale el mismo archivo |
 | `--resumen` | — | TSV con un renglón por pedido (compañía, pedido, cliente, entrega, líneas, unidades, total) |
 | `--sin-aurora` | — | No filtra por Aurora. Algunos pedidos pueden saltarse en la ingesta o quedar sin zona |
 | `--almacen-destino` | `0001` | Valor de "Id Almacén Destino". `''` lo deja vacío |
-| `--sobrescribir` | — | Permite reemplazar un `--salida` que ya existe |
+| `--sobrescribir` | — | Permite reemplazar un `--salida` que ya existe, o borrar los `.xlsx` de una `--carpeta` que ya tiene archivos |
 
 ## Qué genera
 

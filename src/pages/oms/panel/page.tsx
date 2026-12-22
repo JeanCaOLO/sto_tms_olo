@@ -208,18 +208,23 @@ export default function OmsPanelPage() {
                 <h2 className="text-lg font-semibold text-slate-900">Por liberar pronto</h2>
               </div>
 
-              {proximas.length === 0 ? (
+              {proximas === null ? (
+                <p className="text-sm text-amber-700 py-6 text-center">
+                  No se pudo cargar la agenda de liberación. El resto del panel está al día.
+                </p>
+              ) : proximas.length === 0 ? (
                 <p className="text-sm text-slate-500 py-6 text-center">
                   No hay pedidos priorizados esperando salida.
                 </p>
               ) : (
                 <ul className="space-y-2">
                   {proximas.map((p) => (
-                    <li key={p.dispatchDate} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                    <li key={`${p.dispatchDate}-${p.ventanaAbre}`} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-900">Salida {p.dispatchDate}</p>
                         <p className="text-xs text-slate-500">
-                          {p.pedidos} pedido(s) · {p.viajes} viaje(s) · ventana {p.ventanaAbre}
+                          {p.pedidos} pedido(s) · {p.viajes} viaje(s) · se libera {p.ventanaAbre}
+                          {p.motivo === 'dia_no_laborable' ? ' (salta domingo o feriado)' : ''}
                         </p>
                       </div>
                       {p.abreHoy
@@ -230,7 +235,7 @@ export default function OmsPanelPage() {
                 </ul>
               )}
               <p className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
-                La ejecución automática libera cada viaje al abrir su ventana (salida − 1 día).
+                La ejecución automática libera cada viaje al abrir su ventana (salida − 1 día de trabajo; los domingos y feriados no cuentan).
               </p>
             </Card>
           </div>
