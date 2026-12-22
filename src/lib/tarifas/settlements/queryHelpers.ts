@@ -112,6 +112,13 @@ export async function listSettlementSummariesByIds(ids: string[]): Promise<Settl
   return rows.map(mapToDomain);
 }
 
+/** Liquidaciones completas por id. Solo para documentos que necesitan snapshots pesados. */
+export async function listSettlementsByIds(ids: string[]): Promise<SettlementRecord[]> {
+  if (ids.length === 0) return [];
+  const rows = await db().find('settlement', { where: [{ column: 'id', op: 'in', value: ids }] });
+  return rows.map(mapToDomain);
+}
+
 export async function getSettlement(id: string): Promise<SettlementRecord | null> {
   const row = await db().findOne('settlement', id);
   return row ? mapToDomain(row) : null;

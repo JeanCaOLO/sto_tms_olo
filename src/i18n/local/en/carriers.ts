@@ -18,6 +18,8 @@ export default {
   'carriers.colDrivers': 'Drivers',
   'carriers.colVehicles': 'Vehicles',
   'carriers.colRateType': 'Payment type',
+  'carriers.missingRateType': 'Missing payment type',
+  'carriers.missingRateTypeHelp': 'You can save the carrier and complete this later. To settle its trips, configure the agreed payment type.',
   'carriers.colContract': 'Contract',
   'carriers.contractExpired': 'Expired',
   'carriers.contractDueSoon': 'Due soon',

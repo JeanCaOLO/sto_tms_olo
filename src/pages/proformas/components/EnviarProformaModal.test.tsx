@@ -10,6 +10,7 @@ import EnviarProformaModal from './EnviarProformaModal';
 const model = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('../hooks/useEnviarProforma', () => ({ useEnviarProforma: () => model.value }));
 vi.mock('../config/GoogleConnection', () => ({ default: () => null }));
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ appUser: { organization_id: 'org-1' } }) }));
 
 const detail = { proforma: { id: 'P1', number: 'PF-001', carrierName: 'Transportes SA' } } as unknown as ProformaDetail;
 

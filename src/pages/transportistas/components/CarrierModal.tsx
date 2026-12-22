@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../../lib/api-client';
 import Button from '../../../components/base/Button';
 import Input from '../../../components/base/Input';
@@ -26,6 +27,7 @@ interface Carrier {
   // Cómo se le paga/liquida a este transportista (tipo de tarifa del contrato).
   // El cálculo de liquidación lo hereda de aquí; ya no se elige en Liquidaciones.
   rate_type?: BaseMethodId | '';
+  is_flota_propia?: boolean;
   // Monto de la tarifa FIJA de este transportista (solo aplica si rate_type='FIXED').
   // Cambia por transportista; lo usa el cálculo como base cuando es tarifa fija.
   flat_rate_amount?: number | string | null;
@@ -47,6 +49,7 @@ interface CarrierModalProps {
 }
 
 export default function CarrierModal({ isOpen, onClose, carrier, onSave }: CarrierModalProps) {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState<Carrier>({
     code: '',
     name: '',
@@ -316,6 +319,12 @@ export default function CarrierModal({ isOpen, onClose, carrier, onSave }: Carri
                 onChange={(e) => setFormData({ ...formData, flat_rate_amount: e.target.value })}
                 placeholder="Monto por viaje para este transportista"
               />
+            )}
+            {!formData.is_flota_propia && !formData.rate_type && (
+              <div role="status" className="mt-2 text-sm text-amber-800">
+                <p className="font-medium">{t('carriers.missingRateType')}</p>
+                <p>{t('carriers.missingRateTypeHelp')}</p>
+              </div>
             )}
           </div>
 

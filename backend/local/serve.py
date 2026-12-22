@@ -57,6 +57,8 @@ def load_env_files() -> None:
             key, sep, value = line.partition("=")
             if sep and not key.strip().startswith("#"):
                 os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+    # Igual que el stack de Tarifas, el servidor local valida las devoluciones antes de liquidar.
+    os.environ.setdefault("TMS_RETURNS_GATE", "on")
     os.environ.setdefault("TRACKING_BUCKET", "local-dev")  # sin esto el detalle de tracking fallaba al firmar evidencias
     # Las evidencias de la app del chofer viven en SU bucket (backend/mobile). Sin este valor, tracking firma la lectura
     # en TRACKING_BUCKET y el enlace de la foto no abre. Se toma del .env del backend móvil para no repetirlo.

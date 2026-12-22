@@ -29,6 +29,7 @@ interface Carrier {
   contract_expiry?: string | null;
   contract_file_key?: string | null;
   rate_type?: BaseMethodId | null;
+  is_flota_propia?: boolean;
   countries?: {
     name: string;
     code: string;
@@ -178,11 +179,14 @@ export default function TransportistasPage() {
     {
       key: 'rate_type',
       header: t('carriers.colRateType'),
-      accessor: (c) => (c.rate_type ? BASE_METHODS[c.rate_type]?.label ?? c.rate_type : ''),
+      accessor: (c) => (c.rate_type ? BASE_METHODS[c.rate_type]?.label ?? c.rate_type
+        : c.is_flota_propia ? '' : t('carriers.missingRateType')),
       filterable: true,
       render: (c) => c.rate_type
         ? <span className="text-sm text-slate-700">{BASE_METHODS[c.rate_type]?.label ?? c.rate_type}</span>
-        : <span className="text-slate-300 text-sm">—</span>,
+        : c.is_flota_propia
+          ? <span className="text-slate-300 text-sm">—</span>
+          : <Badge variant="warning">{t('carriers.missingRateType')}</Badge>,
     },
     {
       key: 'contract_expiry',

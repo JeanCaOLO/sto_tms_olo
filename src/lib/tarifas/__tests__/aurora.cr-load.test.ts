@@ -108,7 +108,6 @@ describe.skipIf(!enabled)('Carga de la estructura de costos de Costa Rica en Aur
       informe.confirmado = passed === 2;
       await client.end();
     }
-    // eslint-disable-next-line no-console
     console.log('INFORME CR', JSON.stringify(informe, null, 2));
   });
 

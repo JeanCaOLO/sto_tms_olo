@@ -18,6 +18,8 @@ export default {
   'carriers.colDrivers': 'Conductores',
   'carriers.colVehicles': 'Vehículos',
   'carriers.colRateType': 'Forma de pago',
+  'carriers.missingRateType': 'Sin forma de cobro',
+  'carriers.missingRateTypeHelp': 'Puedes guardar el transportista y completar este dato después. Para liquidar sus viajes debes configurar la forma de cobro acordada.',
   'carriers.colContract': 'Contrato',
   'carriers.contractExpired': 'Vencido',
   'carriers.contractDueSoon': 'Por vencer',

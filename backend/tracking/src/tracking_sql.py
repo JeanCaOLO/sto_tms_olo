@@ -196,7 +196,18 @@ ORIGIN_STORE_SQL = """
 SELECT id, latitude, longitude FROM tbl_stores WHERE organization_id = %s AND country_id = %s AND is_origin = true
 ORDER BY code LIMIT 1
 """
-ZONE_SQL = "SELECT id FROM tbl_zones WHERE organization_id = %s AND (name = %s OR code = %s) LIMIT 1"
+ZONE_SQL = """
+WITH matches AS (
+  SELECT id, CASE WHEN code = %s THEN 0 ELSE 1 END AS priority
+  FROM tbl_zones
+  WHERE organization_id = %s AND country_id = %s AND status = 'active'
+    AND (code = %s OR name = %s)
+)
+SELECT id FROM matches
+WHERE priority = (SELECT min(priority) FROM matches)
+ORDER BY id
+LIMIT 2
+"""
 PLAN_STOPS_SQL = """
 SELECT ps.order_id, ps.stop_type, ps.return_id, ps.id AS plan_stop_id, CASE WHEN ps.stop_type='collection' THEN ps.latitude ELSE COALESCE(o.delivery_latitude, ps.latitude) END AS lat, CASE WHEN ps.stop_type='collection' THEN ps.longitude ELSE COALESCE(o.delivery_longitude, ps.longitude) END AS lng
 FROM tbl_plan_stops ps LEFT JOIN tbl_orders o ON o.id = ps.order_id

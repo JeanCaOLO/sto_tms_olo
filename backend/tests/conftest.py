@@ -36,6 +36,7 @@ STACK_MODULES = {"app", "table_modules", "admin_permissions", "admin_audit", "au
                  "tarifas_business_rules", "tarifas_proforma_content",
                  "admin_return_incidents", "admin_return_incidents_sql", "admin_return_collection", "admin_return_collection_sql", "admin_return_tracking",
                  "proformas_api", "proformas_flow", "http_util", "google_oauth", "gmail_send", "token_store",
+                 "correspondencia", "correspondencia_rules", "global_mail", "proforma_document", "smtp_transport",
                  "contract_files", "tracking_logic", "tracking_sql", "expirations", "email_body", "mailer"}
 
 sys.path.insert(0, str(LAYER))

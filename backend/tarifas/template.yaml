@@ -6,6 +6,10 @@ Parameters:
   Environment:
     Type: String
     AllowedValues: [dev, qa, prod]
+  GlobalProformaMail:
+    Type: String
+    AllowedValues: ['on', 'off']
+    Default: 'off'
   CommonStackName:
     Type: String
     Description: Stack de common-services del mismo ambiente (ej. dev-tms-common-services)
@@ -19,6 +23,9 @@ Parameters:
 
 Conditions:
   IsProduction: !Equals [!Ref Environment, prod]
+  EnableGlobalProformaMail: !And
+    - !Equals [!Ref Environment, dev]
+    - !Equals [!Ref GlobalProformaMail, 'on']
 
 Resources:
   TarifasApiLogGroup:
@@ -51,6 +58,7 @@ Resources:
       Environment:
         Variables:
           ENVIRONMENT: !Ref Environment
+          TMS_GLOBAL_MAIL: !If [EnableGlobalProformaMail, 'on', 'off']
           # Caché de permisos por contenedor (segundos). 0 = apagado. Ver src/tarifas_perms.py.
           TMS_PERMS_TTL_SECONDS: '30'
           # Topes por sentencia (ms) de la conexión de ESTE Lambda; menores que el Timeout. 0 = apagado.

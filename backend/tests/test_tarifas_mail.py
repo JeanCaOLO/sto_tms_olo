@@ -1,8 +1,10 @@
-"""Envío de proformas por Gmail: conexión OAuth, token guardado y envío. Sin red ni AWS (todo se simula)."""
+"""Envío de proformas por Gmail y SMTP mediante servicios simulados."""
 
 import base64
 import json
+import smtplib
 from email import message_from_bytes, policy
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -268,3 +270,79 @@ def test_el_id_de_usuario_no_puede_escapar_de_la_carpeta_de_tokens(local):
 def test_ruta_desconocida_es_404(mail):
     app, *_ = mail
     assert app.handler({"routeKey": "GET /nada"}, None)["statusCode"] == 404
+
+
+def test_envio_global_manual_encola_sin_oauth(mail, monkeypatch):
+    app, _, _, http = mail
+    monkeypatch.setenv("ENVIRONMENT", "dev")
+    monkeypatch.setenv("TMS_GLOBAL_MAIL", "on")
+
+    queue = MagicMock(return_value={"id": "job-qa", "state": "queued"})
+    monkeypatch.setattr(app.global_mail, "call", queue)
+    body = {"to": ["qa@example.test"], "version": 1}
+    response = call(app, "POST /api/tarifas-mail/proformas/{id}/send", path={"id": "pro-qa"}, body=body)
+
+    assert response["statusCode"] == 202
+    assert body_of(response)["data"]["state"] == "queued"
+    queue.assert_called_once_with("manual", USER["id"], body, "pro-qa")
+    assert not http["form"] and not http["json"]
+
+
+@pytest.mark.parametrize("origin,reply,expected", [
+    ("manual", (250, b"accepted"), "sent"),
+    ("automatic", (250, b"accepted"), "sent"),
+    ("automatic", smtplib.SMTPServerDisconnected(), "unknown"),
+])
+def test_procesador_global_envia_pdf_desde_remitente_fijo(mail, monkeypatch, origin, reply, expected):
+    app, *_ = mail
+    monkeypatch.setenv("ENVIRONMENT", "dev")
+    monkeypatch.setenv("TMS_GLOBAL_MAIL", "on")
+    sender = "tms@example.test"
+    recipient = "qa@example.test"
+    monkeypatch.setenv("TMS_MAIL_GLOBAL_SENDER", sender)
+    monkeypatch.setenv("TMS_MAIL_DEV_RECIPIENTS", recipient)
+    job = {
+        "id": "job-qa",
+        "origin": origin,
+        "proforma": {
+            "number": "PRO-QA-1", "carrier_name": "QA", "currency": "CRC",
+            "total_amount": "50", "created_at": "2026-12-21",
+        },
+        "items": [{"number": "LIQ-QA-1", "amount": "50"}],
+        "message": {
+            "to": [recipient], "cc": [], "bcc": [], "subject": "Proforma QA",
+            "body": "Validación", "language": "es", "format": "text", "fileName": "proforma.pdf",
+        },
+    }
+    queue = MagicMock(side_effect=[True, job, True])
+    monkeypatch.setattr(app.global_mail, "call", queue)
+    transport = app.global_mail.smtp_transport
+    settings = transport.Settings("smtp.example.test", 465, sender, "test-only", sender, "tls")
+    monkeypatch.setattr(transport, "read_settings", lambda _: settings)
+    client = MagicMock()
+    client.mail.return_value = client.rcpt.return_value = (250, b"ok")
+    if isinstance(reply, Exception):
+        client.data.side_effect = reply
+    else:
+        client.data.return_value = reply
+    session = MagicMock()
+    session.__enter__.return_value = client
+    monkeypatch.setattr(transport, "session", lambda _: session)
+
+    event = {"source": "tms.tarifas-mail", "detail-type": "GlobalProformaMailTick"}
+    assert app.handler(event, None) == {"processed": True, "state": expected}
+
+    client.mail.assert_called_once_with(sender)
+    client.rcpt.assert_called_once_with(recipient)
+    client.data.assert_called_once()
+    email = message_from_bytes(client.data.call_args.args[0], policy=policy.default)
+    assert email["From"] == sender
+    assert email["To"] == recipient
+    pdf, = email.iter_attachments()
+    assert pdf.get_content_type() == "application/pdf"
+    assert b"PRO-QA-1" in pdf.get_payload(decode=True)
+    assert [entry.args for entry in queue.call_args_list] == [("ready",), ("claim",), ("finish",)]
+    outcome = queue.call_args.kwargs["data"]
+    assert outcome["id"] == job["id"]
+    assert outcome["state"] == expected
+    assert outcome.get("gmailId") == (email["Message-ID"] if expected == "sent" else None)
