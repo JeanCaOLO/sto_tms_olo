@@ -644,7 +644,11 @@ def start_viaje(event: dict) -> dict:
         stores = run(sql.ORIGIN_STORE_SQL, [org_id, trip["country_id"]])
         if not stores:
             raise HttpError(409, "No hay una tienda de origen configurada para el país del plan.")
-        zone = run(sql.ZONE_SQL, [org_id, trip["delivery_zone"], trip["delivery_zone"]]) if trip["delivery_zone"] else []
+        zone = run(sql.ZONE_SQL, [trip["delivery_zone"], org_id, trip["country_id"],
+                                  trip["delivery_zone"], trip["delivery_zone"]]) if trip["delivery_zone"] else []
+        if len(zone) > 1:
+            raise HttpError(409, "Hay varias zonas activas para el país y la zona del viaje. Revisa el catálogo.",
+                            code="zone_ambiguous")
         route_number = f"VJ-{trip['plan_date'].strftime('%Y%m%d')}-{str(trip['id'])[:8].upper()}"
         # Horas planificadas (salida = ahora): referencia fija para medir el retraso. Planificación no las guarda.
         origin = logic.origin_coords(trip.get("country"), trip.get("customer_code"),

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { tr } from '../../../i18n/tr';
 
 export interface ReturnNotice {
   kind: 'ok' | 'error';
@@ -11,8 +12,8 @@ export function readReturnNotice(search: string): ReturnNotice | null {
   const result = params.get('google');
   if (!result) return null;
   return result === 'connected'
-    ? { kind: 'ok', text: 'Cuenta de Google conectada. Ya puedes enviar proformas directo.' }
-    : { kind: 'error', text: params.get('reason') || 'No se pudo conectar la cuenta de Google.' };
+    ? { kind: 'ok', text: tr('proformas.googleConnectedNotice') }
+    : { kind: 'error', text: params.get('reason') || tr('proformas.googleConnectNoticeError') };
 }
 
 /** Quita el resultado de la URL para que recargar la página no lo repita. */

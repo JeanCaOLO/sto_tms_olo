@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n/tr';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   decideProforma, getProformaDetail, setItemIncluded,
@@ -19,7 +20,7 @@ export function useProformaDetail(proformaId: string, onChanged: () => void) {
       const loaded = await getProformaDetail(proformaId);
       if (alive.current) { setDetail(loaded); setError(null); }
     } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : 'No se pudo cargar la proforma.');
+      if (alive.current) setError(e instanceof Error ? e.message : tr('proformas.detailLoadError'));
     }
   }, [proformaId]);
 

@@ -1,7 +1,7 @@
 // Lecturas de proformas: el listado del dashboard (con sus fases) y el detalle de una.
 
 import { db } from '../data';
-import { listSettlementSummariesByIds } from '../settlements/queryHelpers';
+import { listSettlementSummariesByIds, listSettlementsByIds } from '../settlements/queryHelpers';
 import type { SettlementRecord } from '../types';
 import { rangeToIso, type DateRange } from './dateRange';
 import { rowToItem, rowToPhase, rowToProforma } from './mapRows';
@@ -104,6 +104,17 @@ export async function getProformaDetail(id: string): Promise<ProformaDetail | nu
     (await listSettlementSummariesByIds(items.map((i) => i.settlementId))).map((s) => [s.id, s]),
   );
   return { proforma, phases: phaseRows.map(rowToPhase), items, settlements };
+}
+
+/**
+ * Detalle para el PDF: conserva la proforma/ítems y reemplaza los resúmenes por liquidaciones
+ * completas para leer el reparto (`allocation`) congelado. El detalle de pantalla sigue liviano.
+ */
+export async function getProformaDocumentDetail(id: string): Promise<ProformaDetail | null> {
+  const detail = await getProformaDetail(id);
+  if (!detail) return null;
+  const settlements = await listSettlementsByIds(detail.items.map((item) => item.settlementId));
+  return { ...detail, settlements: new Map(settlements.map((settlement) => [settlement.id, settlement])) };
 }
 
 /**

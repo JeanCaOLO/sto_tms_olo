@@ -1,6 +1,6 @@
 version = 0.1
 # Deploy (solo Intelix): sam build && sam deploy --config-env <dev|qa|prod>
-# Antes: cargar client_id y client_secret de Google en el secreto /<env>/tms/google-oauth (ver template.yaml).
+# En dev, cargar los campos SMTP en /dev/tms/tarifas/smtp antes de habilitar el procesador.
 # GoogleRedirectUri y AppUrl: completar con la URL real del API Gateway y del frontend de cada ambiente.
 
 [dev.deploy.parameters]
@@ -13,7 +13,8 @@ parameter_overrides = [
   "Environment=dev",
   "CommonStackName=dev-tms-common-services",
   "TarifasFunctionName=dev-tms-tarifas-tarifas-api",
-  "GoogleRedirectUri=https://CAMBIAR.execute-api.us-east-2.amazonaws.com/api/tarifas-mail/google/callback",
+  "GlobalProformaMail=on",
+  "DevMailRecipients=*",
   "AppUrl=https://sandbox.d1q6tzcx0ew3rk.amplifyapp.com"
 ]
 tags = ["Project=TMS", "Environment=DEV", "Name=dev-tms-tarifas-mail"]

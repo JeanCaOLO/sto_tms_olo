@@ -12,6 +12,7 @@
 // lista para validar en verde en el momento en que la migración se aplique,
 // sin necesitar cambios.
 
+import process from 'node:process';
 import { afterAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 

@@ -1,13 +1,14 @@
 // Filtro de fechas: Hoy / Semana / Mes / Rango propio / Todo. El rango lo calcula `lib/tarifas/proformas/dateRange`.
 
+import { useTranslation } from 'react-i18next';
 import { rangeFor, type DateRange, type RangePreset } from '../../lib/tarifas/proformas/dateRange';
 
 const PRESETS: { id: RangePreset; label: string }[] = [
-  { id: 'today', label: 'Hoy' },
-  { id: 'week', label: 'Semana' },
-  { id: 'month', label: 'Mes' },
-  { id: 'custom', label: 'Rango' },
-  { id: 'all', label: 'Todo' },
+  { id: 'today', label: 'tarifas.range.today' },
+  { id: 'week', label: 'tarifas.range.week' },
+  { id: 'month', label: 'tarifas.range.month' },
+  { id: 'custom', label: 'tarifas.range.custom' },
+  { id: 'all', label: 'tarifas.range.all' },
 ];
 
 const segment = (active: boolean) =>
@@ -20,9 +21,10 @@ interface Props {
 }
 
 export default function DateRangeFilter({ value, onChange }: Props) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex overflow-hidden rounded-lg border border-slate-200" role="group" aria-label="Periodo">
+      <div className="inline-flex flex-wrap overflow-hidden rounded-lg border border-slate-200" role="group" aria-label={t('tarifas.range.period')}>
         {PRESETS.map((p) => (
           <button
             key={p.id}
@@ -32,19 +34,19 @@ export default function DateRangeFilter({ value, onChange }: Props) {
             // Al pasar a "Rango" se conserva lo que ya se veía, para que el usuario lo ajuste.
             onClick={() => onChange(p.id === 'custom' ? { ...value, preset: 'custom' } : rangeFor(p.id))}
           >
-            {p.label}
+            {t(p.label)}
           </button>
         ))}
       </div>
       {value.preset === 'custom' && (
         <div className="flex items-center gap-2 text-sm text-slate-600">
           <label className="flex items-center gap-1">
-            Desde
+            {t('tarifas.range.from')}
             <input type="date" className={dateInput} value={value.from} max={value.to || undefined}
               onChange={(e) => onChange({ ...value, from: e.target.value })} />
           </label>
           <label className="flex items-center gap-1">
-            Hasta
+            {t('tarifas.range.to')}
             <input type="date" className={dateInput} value={value.to} min={value.from || undefined}
               onChange={(e) => onChange({ ...value, to: e.target.value })} />
           </label>

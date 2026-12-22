@@ -4,6 +4,7 @@
 //   Apelar                 devuelve la proforma a la fase que reclamó, explicando por qué el reclamo no procede;
 //                          esa fase la acepta (sigue el flujo) o la rechaza de nuevo (vuelve aquí).
 
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import Badge from '../../../components/base/Badge';
 import Button from '../../../components/base/Button';
@@ -24,22 +25,23 @@ type Ask = { kind: 'restart' | 'appeal'; row: ClaimRow };
 
 const TEXTS = {
   restart: {
-    title: 'Reiniciar liquidación',
-    label: (row: ClaimRow) => `Reiniciar anula la proforma ${row.proforma.number} y todas sus liquidaciones: sus viajes vuelven a "Por liquidar" con el motivo del reclamo como indicación. Nota para la bitácora (opcional).`,
-    confirm: 'Reiniciar',
+    title: 'proformas.restartSettlement',
+    label: 'proformas.restartClaimHint',
+    confirm: 'proformas.restart',
     required: false,
     danger: true,
   },
   appeal: {
-    title: 'Apelar el reclamo',
-    label: () => 'Explica por qué el reclamo no procede (lo verá quien lo puso)',
-    confirm: 'Apelar',
+    title: 'proformas.appealClaim',
+    label: 'proformas.appealHint',
+    confirm: 'proformas.appeal',
     required: true,
     danger: false,
   },
 } as const;
 
 export default function ClaimsTable({ rows, loading, onOpen, onChanged }: Props) {
+  const { t } = useTranslation();
   const groups = useMemo(() => groupProformasByCarrier(rows), [rows]);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,12 +50,12 @@ export default function ClaimsTable({ rows, loading, onOpen, onChanged }: Props)
 
   const columns: DataTableColumn<ProformaCarrierGroup<ClaimRow>>[] = [
     {
-      key: 'carrier', header: 'Transportista', sortable: true, accessor: (g) => g.carrierName,
+      key: 'carrier', header: t('proformas.carrier'), sortable: true, accessor: (g) => g.carrierName,
       render: (g) => <span className="font-medium text-slate-800">{g.carrierName}</span>,
     },
-    { key: 'count', header: 'Reclamos', sortable: true, align: 'right', accessor: (g) => g.rows.length },
+    { key: 'count', header: t('proformas.claims'), sortable: true, align: 'right', accessor: (g) => g.rows.length },
     {
-      key: 'total', header: 'Total', sortable: true, align: 'right', accessor: (g) => g.totalAmount,
+      key: 'total', header: t('proformas.total'), sortable: true, align: 'right', accessor: (g) => g.totalAmount,
       render: (g) => <span className="font-medium text-slate-900">{formatMoney(String(g.totalAmount), g.currency)}</span>,
     },
   ];
@@ -67,8 +69,8 @@ export default function ClaimsTable({ rows, loading, onOpen, onChanged }: Props)
     // El error va dentro del modal, que sigue abierto: en un aviso de la página quedaba tapado por el fondo.
     if (error) { setAskError(error); return; }
     setNotice({ ok: true, text: ask.kind === 'restart'
-      ? `${ask.row.proforma.number} anulada: sus viajes volvieron a "Por liquidar" con el reclamo como indicación.`
-      : `${ask.row.proforma.number} devuelta a "${ask.row.claim.phaseName}" con tu explicación.` });
+      ? t('proformas.restartSuccess', { number: ask.row.proforma.number })
+      : t('proformas.appealSuccess', { number: ask.row.proforma.number, phase: ask.row.claim.phaseName }) });
     setAsk(null);
     onChanged();
   }
@@ -84,8 +86,8 @@ export default function ClaimsTable({ rows, loading, onOpen, onChanged }: Props)
         getRowId={(g) => g.id}
         loading={loading}
         columnsKey="proformas.reclamos"
-        searchPlaceholder="Buscar transportista"
-        emptyMessage="No hay reclamos en este periodo"
+        searchPlaceholder={t('proformas.findCarrier')}
+        emptyMessage={t('proformas.emptyClaims')}
         pageSize={25}
         renderExpanded={(g) => (
           <div className="divide-y divide-slate-100 rounded-lg bg-slate-50 px-3">
@@ -97,25 +99,25 @@ export default function ClaimsTable({ rows, loading, onOpen, onChanged }: Props)
                   </button>
                   <span className="flex items-center gap-2">
                     <Badge variant={r.claim.status === 'abierto' ? 'danger' : 'warning'} size="sm">
-                      {r.claim.status === 'abierto' ? 'Reclamo abierto' : `Apelado · espera a ${r.claim.phaseName}`}
+                      {r.claim.status === 'abierto' ? t('proformas.openClaim') : t('proformas.appealedWaiting', { phase: r.claim.phaseName })}
                     </Badge>
                     <span className="font-medium">{formatMoney(String(r.proforma.totalAmount), r.proforma.currency)}</span>
                   </span>
                 </div>
                 <p className="text-slate-700">
                   <span className="font-medium">{r.claim.raisedBy}</span>
-                  {r.claim.raisedRole ? ` (${r.claim.raisedRole})` : ''} en «{r.claim.phaseName}», {shortDate(r.claim.createdAt)}: “{r.claim.reason}”
+                  {r.claim.raisedRole ? ` (${r.claim.raisedRole})` : ''}{' '}{t('proformas.claimContext', { phase: r.claim.phaseName, date: shortDate(r.claim.createdAt), reason: r.claim.reason })}
                 </p>
                 {r.claim.appealReason && (
-                  <p className="text-xs text-slate-500">Apelación de {r.claim.appealedBy}: “{r.claim.appealReason}”</p>
+                  <p className="text-xs text-slate-500">{t('proformas.appealContext', { name: r.claim.appealedBy, reason: r.claim.appealReason })}</p>
                 )}
                 {r.claim.status === 'abierto' && (
                   <div className="flex flex-wrap justify-end gap-2 pt-1">
                     <Button variant="secondary" size="sm" disabled={busy} icon={<i className="ri-scales-3-line" />} onClick={() => { setAskError(null); setAsk({ kind: 'appeal', row: r }); }}>
-                      Apelar
+                      {t('proformas.appeal')}
                     </Button>
                     <Button variant="danger" size="sm" disabled={busy} icon={<i className="ri-restart-line" />} onClick={() => { setAskError(null); setAsk({ kind: 'restart', row: r }); }}>
-                      Reiniciar liquidación
+                      {t('proformas.restartSettlement')}
                     </Button>
                   </div>
                 )}
@@ -126,9 +128,9 @@ export default function ClaimsTable({ rows, loading, onOpen, onChanged }: Props)
       />
       {ask && (
         <ReasonModal
-          title={`${TEXTS[ask.kind].title} · ${ask.row.proforma.number}`}
-          label={TEXTS[ask.kind].label(ask.row)}
-          confirmLabel={TEXTS[ask.kind].confirm}
+          title={`${t(TEXTS[ask.kind].title)} · ${ask.row.proforma.number}`}
+          label={t(TEXTS[ask.kind].label, { number: ask.row.proforma.number })}
+          confirmLabel={t(TEXTS[ask.kind].confirm)}
           required={TEXTS[ask.kind].required}
           danger={TEXTS[ask.kind].danger}
           busy={busy}

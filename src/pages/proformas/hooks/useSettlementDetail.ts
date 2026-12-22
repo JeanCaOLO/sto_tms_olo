@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n/tr';
 import { useCallback, useState } from 'react';
 import { getSettlement } from '../../../lib/tarifas/settlements/queryHelpers';
 import type { SettlementRecord } from '../../../lib/tarifas/types';
@@ -14,9 +15,9 @@ export function useSettlementDetail() {
     try {
       const found = await getSettlement(settlementId);
       if (found) setSettlement(found);
-      else setError('No se encontró la liquidación.');
+      else setError(tr('proformas.missingSettlement'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo abrir la liquidación.');
+      setError(e instanceof Error ? e.message : tr('proformas.openSettlementError'));
     } finally {
       setLoadingId(null);
     }
