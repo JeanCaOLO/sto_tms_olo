@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
+import { usePermissions } from '../../hooks/usePermissions';
 import { apiClient } from '../../lib/api-client';
 import Card from '../../components/base/Card';
 import Button from '../../components/base/Button';
@@ -9,7 +10,7 @@ import Select from '../../components/base/Select';
 import UsersTab from './components/UsersTab';
 import RolesTab from './components/RolesTab';
 import CorrespondenciaPanel from './CorrespondenciaPanel';
-import { correspondenceAdmin, globalMailEnabled } from '../../lib/tarifas/correspondencia';
+import { globalMailEnabled } from '../../lib/tarifas/correspondencia';
 
 interface Organization {
   id: string;
@@ -25,7 +26,8 @@ type TabType = 'organization' | 'users' | 'roles' | 'preferences' | 'corresponde
 export default function ConfiguracionPage() {
   const { t } = useTranslation();
   const { appUser } = useAuth();
-  const showCorrespondence = globalMailEnabled && appUser?.email.toLowerCase() === correspondenceAdmin;
+  const { can } = usePermissions();
+  const showCorrespondence = globalMailEnabled && can('configuracion', 'view');
   const [requestedTab, setActiveTab] = useState<TabType>(() => {
     const query = new URLSearchParams(window.location.search);
     return query.get('section') === 'correspondencia' ? 'correspondence' : 'organization';

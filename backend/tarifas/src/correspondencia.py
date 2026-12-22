@@ -2,6 +2,7 @@
 import json
 from uuid import UUID, uuid4
 
+from tms_common import permissions
 from tms_common.errors import HttpError
 
 import correspondencia_rules as rules
@@ -38,14 +39,21 @@ def _config(run) -> dict:
     return found[0]
 
 
-def _require_admin(user_id: str) -> str:
+def _require_configuration_access(user_id: str) -> str:
+    if not user_id:
+        raise HttpError(401, "Sesión no válida.")
+    caller = permissions.for_user(user_id)
+    caller.require("configuracion", "view")
+    return caller.app_user_id
+
+
+def _require_resend_admin(user_id: str) -> None:
     rows = tarifas_db.query(
         "SELECT id FROM tbl_app_users WHERE auth_user_id = %s AND is_active IS TRUE AND lower(email) = %s",
         [user_id, rules.ADMIN],
     ) if user_id else []
     if not rows:
         raise HttpError(403, "No tienes acceso a Correspondencia.")
-    return str(rows[0]["id"])
 
 
 def _values(proforma: dict) -> dict:
@@ -127,7 +135,7 @@ def _manual(user_id: str, proforma_id: str, data: dict, preview: bool = False):
         raise HttpError(authorization["status"], authorization["message"])
     is_resend = data.get("resend") is True
     if is_resend:
-        _require_admin(user_id)
+        _require_resend_admin(user_id)
 
     def apply(run):
         found = run(PROFORMA + " FOR UPDATE OF p", [proforma_id])
@@ -334,7 +342,7 @@ def dispatch(event: dict) -> dict:
         elif op == "finish":
             result = _finish(data)
         else:
-            actor = _require_admin(user_id)
+            actor = _require_configuration_access(user_id)
             result = _admin(op, data, actor)
         return {"ok": True, "result": result}
     except HttpError as err:
@@ -368,11 +376,17 @@ def _admin(op: str, data: dict, actor: str):
     if op == "resolve":
         return _reconcile(data, actor)
     if op in ("preview", "test"):
-        rule = rules.validate_rule(data.get("rule"), data.get("fallbackLanguage", "es"))
-        to = rules.recipients(data.get("to", ["transportista@example.test"]), "Para", required=True)
-        message = rules.message(rule, rules.SAMPLE, to, rule["cc"], rule["bcc"])
+        fallback = data.get("fallbackLanguage", "es")
         if op == "preview":
-            return message
+            rule = rules.validate_rule(data.get("rule"), fallback)
+            to = rules.recipients(data.get("to", ["transportista@example.test"]), "Para", required=True)
+            return rules.message(rule, rules.SAMPLE, to, rule["cc"], rule["bcc"])
+        rule = rules.validate_rule(data.get("rule", {"name": "Prueba SMTP"}), fallback)
+        to = rules.recipients(data.get("to"), "Para", required=True)
+        if len(to) != 1:
+            raise HttpError(400, "Indica un solo destinatario para la prueba.")
+        message = rules.message(rule, rules.SAMPLE, to, [], [])
+        message["subject"] = "[PRUEBA] " + message["subject"]
         record = _config(tarifas_db.query)
         return _insert(tarifas_db.query, None, "test", actor, record["version"], rule, message)
     raise HttpError(404, "Operación de Correspondencia desconocida.")

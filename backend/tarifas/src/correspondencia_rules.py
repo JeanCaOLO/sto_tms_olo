@@ -103,31 +103,46 @@ def _filter(rule: dict, key: str) -> str:
     return ""
 
 
-def validate_rule(rule: dict, fallback: str) -> dict:
-    if not isinstance(rule, dict):
-        raise HttpError(400, "La regla no es válida.")
-    language = rule.get("language") or fallback
-    priority = rule.get("priority", 100)
-    if language not in ("es", "en") or type(priority) is not int or not 0 <= priority <= 10000:
-        raise HttpError(400, "Idioma o prioridad de regla no válidos.")
-    format_type = rule.get("format", "text")
+def validate_content(content: dict, fallback: str) -> dict:
+    language = content.get("language") or fallback
+    if language not in ("es", "en"):
+        raise HttpError(400, "Idioma de plantilla no válido.")
+    format_type = content.get("format", "text")
     if format_type not in ("text", "html"):
         raise HttpError(400, "El formato debe ser texto o HTML.")
-    body = template(rule.get("body", DEFAULT_BODY[language]), "Mensaje", 16000, required=True)
+    body = template(content.get("body", DEFAULT_BODY[language]), "Mensaje", 16000, required=True)
     if format_type == "html":
         validate_html(body)
-    file_name = template(rule.get("fileName", "{number}.pdf"), "Archivo", 100, required=True)
+    file_name = template(content.get("fileName", "{number}.pdf"), "Archivo", 100, required=True)
     if not file_name.lower().endswith(".pdf"):
         raise HttpError(400, "El nombre de archivo debe terminar en .pdf.")
+    return {
+        "language": language, "format": format_type, "body": body, "fileName": file_name,
+        "subject": template(content.get("subject", DEFAULT_SUBJECT[language]), "Asunto", 200, required=True),
+        "signature": template(content.get("signature", ""), "Firma", 1000),
+    }
+
+
+def validate_rule(rule: dict, fallback: str, templates: dict | None = None) -> dict:
+    if not isinstance(rule, dict):
+        raise HttpError(400, "La regla no es válida.")
+    priority = rule.get("priority", 100)
+    if type(priority) is not int or not 0 <= priority <= 10000:
+        raise HttpError(400, "Prioridad de regla no válida.")
     if type(rule.get("enabled", False)) is not bool or type(rule.get("includeCarrier", True)) is not bool:
         raise HttpError(400, "Los controles de activación no son válidos.")
+    if "templateId" in rule:
+        template_id = _filter(rule, "templateId")
+        if templates is None or template_id not in templates:
+            raise HttpError(400, "Selecciona una plantilla existente para la regla.")
+        content = {"templateId": template_id}
+    else:
+        content = validate_content(rule, fallback)
     return {
         "name": text(rule.get("name"), "Nombre", 100, required=True),
         "enabled": rule.get("enabled", False), "priority": priority, "countryId": _filter(rule, "countryId"),
         "carrierId": _filter(rule, "carrierId"), "includeCarrier": rule.get("includeCarrier", True),
-        "language": language, "format": format_type, "body": body, "fileName": file_name,
-        "subject": template(rule.get("subject", DEFAULT_SUBJECT[language]), "Asunto", 200, required=True),
-        "signature": template(rule.get("signature", ""), "Firma", 1000),
+        **content,
         **{key: recipients(rule.get(key, []), key) for key in ("to", "cc", "bcc")},
     }
 
@@ -137,7 +152,21 @@ def validate_config(body: dict) -> tuple[dict, list]:
     fallback = body.get("fallbackLanguage")
     if type(body.get("paused")) is not bool or fallback not in ("es", "en") or not isinstance(rules, list) or len(rules) > 100:
         raise HttpError(400, "Configuración no válida. Se permiten hasta 100 reglas.")
-    validated = [validate_rule(rule, fallback) for rule in rules]
+    raw_templates = body.get("templates", [])
+    if not isinstance(raw_templates, list) or len(raw_templates) > 100:
+        raise HttpError(400, "Se permiten hasta 100 plantillas.")
+    templates = {}
+    names = set()
+    for item in raw_templates:
+        if not isinstance(item, dict):
+            raise HttpError(400, "La plantilla no es válida.")
+        template_id = _filter(item, "id")
+        name = text(item.get("name"), "Nombre de plantilla", 100, required=True)
+        if not template_id or template_id in templates or name.casefold() in names:
+            raise HttpError(400, "Cada plantilla debe tener un identificador y un nombre únicos.")
+        templates[template_id] = {"id": template_id, "name": name, **validate_content(item, fallback)}
+        names.add(name.casefold())
+    validated = [validate_rule(rule, fallback, templates) for rule in rules]
     if len({rule["name"].casefold() for rule in validated}) != len(validated):
         raise HttpError(400, "Los nombres de regla deben ser únicos.")
     warnings = []
@@ -149,7 +178,8 @@ def validate_config(body: dict) -> tuple[dict, list]:
                 if left["priority"] == right["priority"]:
                     raise HttpError(400, f"{overlap} Asigna prioridades distintas.")
                 warnings.append(overlap)
-    return {"paused": body["paused"], "fallbackLanguage": fallback, "rules": validated}, warnings[:50]
+    return {"paused": body["paused"], "fallbackLanguage": fallback, "rules": validated,
+            "templates": list(templates.values())}, warnings[:50]
 
 
 def select_rule(config: dict, proforma: dict, automatic: bool) -> dict | None:
@@ -161,7 +191,13 @@ def select_rule(config: dict, proforma: dict, automatic: bool) -> dict | None:
         return None
     if automatic and len(matches) > 1 and matches[0]["priority"] == matches[1]["priority"]:
         raise HttpError(409, "Dos reglas activas coinciden con la misma prioridad.")
-    return matches[0]
+    selected = matches[0]
+    if "templateId" not in selected:
+        return selected
+    content = next((item for item in config.get("templates", []) if item["id"] == selected["templateId"]), None)
+    if content is None:
+        raise HttpError(409, "La regla publicada no tiene una plantilla disponible.")
+    return {**content, **selected}
 
 
 def message(rule: dict, values: dict, to: list, cc: list, bcc: list) -> dict:

@@ -66,7 +66,7 @@ def build(api_base: str) -> None:
     ws, google = ws_url(), google_client_id()
     step(f"Build (VITE_API_BASE={api_base}, VITE_WS_URL={ws or '(sin WebSocket)'}, login Google {'sí' if google else 'no'})")
     env = {**os.environ, "VITE_API_BASE": api_base, "VITE_MOCK_AUTH": "false", "VITE_WS_URL": ws,
-           "VITE_GOOGLE_CLIENT_ID": google}
+           "VITE_GOOGLE_CLIENT_ID": google, "VITE_TMS_GLOBAL_MAIL": "on"}
     subprocess.run("npm run build", cwd=ROOT, env=env, shell=True, check=True)
 
 

@@ -1,12 +1,12 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: TMS - TARIFAS MAIL | Envío de proformas por Gmail con OAuth
+Description: TMS - TARIFAS MAIL | Envio global por SMTP y compatibilidad con Gmail OAuth
 
 # Por qué fuera de la VPC: llega a Google (internet) y la VPC de Aurora no tiene NAT. La Lambda no ve
 # Aurora: para verificar permisos y estado de la proforma invoca a la Lambda de tarifas (que sí está en
 # la VPC), igual que `alerts` hace con `digest`. Los tokens de Google viven en Secrets Manager.
 #
-# Antes de desplegar (lo hace Intelix):
+# Para ambientes que mantienen el flujo anterior de Gmail:
 #  1. Google Cloud: crear un cliente OAuth "Aplicación web"; scope gmail.send. Redirect URI autorizada =
 #     el valor de GoogleRedirectUri (ruta /api/tarifas-mail/google/callback del API Gateway).
 #     Si la cuenta es de un Workspace propio, publicar la app como "Interna" evita la verificación de Google.
@@ -42,7 +42,8 @@ Parameters:
     Description: Nombre de la Lambda de tarifas (ej. dev-tms-tarifas-tarifas-api), que verifica permisos.
   GoogleRedirectUri:
     Type: String
-    Description: URL de retorno de Google, https://<api>/api/tarifas-mail/google/callback
+    Default: ''
+    Description: URL de retorno de Google solo para el flujo anterior de Gmail.
   AppUrl:
     Type: String
     Description: URL del frontend del TMS, a donde se devuelve al usuario tras conectar Google.
@@ -68,22 +69,13 @@ Resources:
   # Contenedor del cliente OAuth. El valor real se carga en consola (estándar de secretos del proyecto).
   GoogleOauthSecret:
     Type: AWS::SecretsManager::Secret
+    Condition: EnableLegacyGoogleLogin
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
       Name: !Sub /${Environment}/tms/google-oauth
       Description: TMS - Cliente OAuth de Google para enviar proformas (client_id, client_secret)
       SecretString: '{"client_id":"CAMBIAR","client_secret":"CAMBIAR"}'
-
-  GoogleGlobalMailboxSecret:
-    Type: AWS::SecretsManager::Secret
-    Condition: EnableGlobalProformaMail
-    DeletionPolicy: Retain
-    UpdateReplacePolicy: Retain
-    Properties:
-      Name: !Sub /${Environment}/tms/tarifas/google-global
-      Description: TMS - Autorización OAuth del buzón global de Proformas
-      SecretString: '{}'
 
   GlobalSmtpSecret:
     Type: AWS::SecretsManager::Secret
@@ -161,10 +153,10 @@ Resources:
           TMS_MAIL_DEV_RECIPIENTS: !If [EnableGlobalProformaMail, !Ref DevMailRecipients, '']
           TMS_SMTP_SECRET_NAME: !If [EnableGlobalProformaMail, !Ref GlobalSmtpSecret, '']
           TARIFAS_FUNCTION: !Ref TarifasFunctionName
-          GOOGLE_OAUTH_SECRET_NAME: !Sub /${Environment}/tms/google-oauth
-          GOOGLE_TOKEN_PREFIX: !Sub /${Environment}/tms/tarifas/google
-          GOOGLE_REDIRECT_URI: !Ref GoogleRedirectUri
-          APP_URL: !Ref AppUrl
+          GOOGLE_OAUTH_SECRET_NAME: !If [EnableLegacyGoogleLogin, !Ref GoogleOauthSecret, '']
+          GOOGLE_TOKEN_PREFIX: !If [EnableLegacyGoogleLogin, !Sub '/${Environment}/tms/tarifas/google', '']
+          GOOGLE_REDIRECT_URI: !If [EnableLegacyGoogleLogin, !Ref GoogleRedirectUri, '']
+          APP_URL: !If [EnableLegacyGoogleLogin, !Ref AppUrl, '']
 
   TarifasMailIntegration:
     Type: AWS::ApiGatewayV2::Integration
@@ -188,6 +180,7 @@ Resources:
 
   GoogleStatusRoute:
     Type: AWS::ApiGatewayV2::Route
+    Condition: EnableLegacyGoogleLogin
     Properties:
       ApiId:
         Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId

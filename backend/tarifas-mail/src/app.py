@@ -88,8 +88,7 @@ def _app_url(path: str, **query: str) -> str:
 
 def status(event: dict) -> dict:
     if global_mail.enabled():
-        _user_id(event)
-        return _ok({"global": True})
+        return _error(404, "El correo global se configura por SMTP en AWS.")
     connection = token_store.get_connection(_user_id(event))
     return _ok({"connected": bool(connection), "email": (connection or {}).get("email")})
 

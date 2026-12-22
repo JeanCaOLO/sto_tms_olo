@@ -11,11 +11,11 @@ import DateRangeFilter from '../../components/feature/DateRangeFilter';
 import StatCard from '../../components/feature/StatCard';
 import CountryScopeBar from '../../components/feature/CountryScopeBar';
 import { useActiveCountry } from '../../hooks/useActiveCountry';
-import { useAuth } from '../../hooks/useAuth';
 import { useModulePermissions } from '../../hooks/use-module-permissions';
+import { usePermissions } from '../../hooks/usePermissions';
 import { useTarifasActor } from '../../hooks/useTarifasActor';
 import { formatLocalCurrencyTotal } from '../../lib/tarifas/format';
-import { correspondenceAdmin, globalMailEnabled } from '../../lib/tarifas/correspondencia';
+import { globalMailEnabled } from '../../lib/tarifas/correspondencia';
 import { CLAIMS_LIMIT } from '../../lib/tarifas/proformas/claims';
 import { canManageProformas, HISTORY_LIMIT, isCarrierRole, isWaitingFor, pendingForActor, rangeFor, TODAY_RANGE } from '../../lib/tarifas/proformas';
 import DetalleProformaModal from './components/DetalleProformaModal';
@@ -40,7 +40,7 @@ const SECTION_SCOPE = { process: 'review', done: 'done', log: 'all' } as const;
 
 export default function ProformasPage() {
   const { t } = useTranslation();
-  const { appUser } = useAuth();
+  const { can } = usePermissions();
   const { country, countryId, problem, selectedName, loading: loadingCountries } = useActiveCountry();
   const { canEdit } = useModulePermissions('tarifas.proformas');
   const { canEdit: canConfigure } = useModulePermissions('tarifas.config');
@@ -155,7 +155,7 @@ export default function ProformasPage() {
           <div className="space-y-4">
             <FlowPhasesEditor countryId={countryId} />
             {!globalMailEnabled && <EmailConfigForm countryId={countryId} />}
-            {globalMailEnabled && appUser?.email.toLowerCase() === correspondenceAdmin && (
+            {globalMailEnabled && can('configuracion', 'view') && (
               <Link className="inline-flex text-sm font-medium text-teal-700 underline"
                 to="/configuracion?section=correspondencia">
                 {t('settings.tabCorrespondence', { defaultValue: 'Correspondencia' })}

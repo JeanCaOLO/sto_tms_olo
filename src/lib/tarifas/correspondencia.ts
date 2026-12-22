@@ -4,16 +4,7 @@ const BASE = '/tarifas-mail';
 export const globalMailEnabled = import.meta.env.VITE_TMS_GLOBAL_MAIL === 'on';
 export const correspondenceAdmin = 'admin@ologistics.com';
 
-export interface MailRule {
-  name: string;
-  enabled: boolean;
-  priority: number;
-  countryId: string;
-  carrierId: string;
-  includeCarrier: boolean;
-  to: string[];
-  cc: string[];
-  bcc: string[];
+export interface TemplateContent {
   language: 'es' | 'en';
   format: 'text' | 'html';
   subject: string;
@@ -22,10 +13,54 @@ export interface MailRule {
   fileName: string;
 }
 
+export interface MailTemplate extends TemplateContent {
+  id: string;
+  name: string;
+}
+
+export interface RuleRouting {
+  enabled: boolean;
+  priority: number;
+  countryId: string;
+  carrierId: string;
+  includeCarrier: boolean;
+  to: string[];
+  cc: string[];
+  bcc: string[];
+}
+
+export type MailRule = RuleRouting & { name: string } & (
+  | ({ templateId?: undefined } & TemplateContent)
+  | { templateId: string }
+);
+
+export function defaultContent(language: TemplateContent['language']): TemplateContent {
+  return {
+    language, format: 'text', signature: '', fileName: '{number}.pdf',
+    subject: language === 'en' ? 'Pro forma {number} – {carrier}' : 'Proforma {number} – {carrier}',
+    body: language === 'en' ? 'Dear {carrier},\n\nPlease find attached pro forma {number} for {total}.'
+      : 'Estimados {carrier}:\n\nAdjuntamos la proforma {number} por {total}.',
+  };
+}
+
+export const ruleDefaults: RuleRouting = {
+  enabled: false, priority: 100, countryId: '', carrierId: '', includeCarrier: true, to: [], cc: [], bcc: [],
+};
+
+export const emailRecipientLimit = 20;
+const emailAtom = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+";
+const domainLabel = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';
+const emailAddress = new RegExp(`^${emailAtom}(?:\\.${emailAtom})*@${domainLabel}(?:\\.${domainLabel})+$`);
+
+export function validMailAddress(address: string) {
+  return address.length <= 254 && address.split('@')[0].length <= 64 && emailAddress.test(address);
+}
+
 export interface Settings {
   paused: boolean;
   fallbackLanguage: 'es' | 'en';
   rules: MailRule[];
+  templates?: MailTemplate[];
 }
 
 export interface Connection {
