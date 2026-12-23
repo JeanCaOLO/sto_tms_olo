@@ -80,6 +80,7 @@ export default function Header() {
         {/* Notificaciones */}
         <div className="relative" ref={notifRef}>
           <NotificationsMenu
+            canViewPlanning={can('planificacion', 'view')}
             open={showNotifications}
             onToggle={() => { setShowNotifications(!showNotifications); setShowProfile(false); }}
             buttonRef={notifButtonRef}

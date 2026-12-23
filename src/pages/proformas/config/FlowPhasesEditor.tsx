@@ -29,39 +29,45 @@ export default function FlowPhasesEditor({ countryId }: { countryId: string }) {
         {notice && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div>}
 
         <ol className="space-y-2">
-          {drafts.map((d, i) => (
-            <li key={i} className="grid grid-cols-1 items-center gap-2 rounded-lg border border-slate-200 p-3 md:grid-cols-[2rem_1.2fr_9rem_1.2fr_auto_auto]">
-              <span className="text-sm font-semibold text-slate-500">{i + 1}</span>
-              <input className={FIELD} placeholder={t('proformas.phaseName')} aria-label={t('proformas.phaseNameIndex', { index: i + 1 })} value={d.name} onChange={(e) => patch(i, { name: e.target.value })} />
-              <select className={FIELD} aria-label={t('proformas.approverTypeIndex', { index: i + 1 })} value={d.approverType} onChange={(e) => patch(i, { approverType: e.target.value as FlowPhaseDraft['approverType'] })}>
-                <option value="role">{t('proformas.aRole')}</option>
-                <option value="user">{t('proformas.aUser')}</option>
-              </select>
-              {d.approverType === 'role' ? (
-                <select className={FIELD} aria-label={t('proformas.phaseRoleIndex', { index: i + 1 })} value={d.roleName ?? ''} onChange={(e) => patch(i, { roleName: e.target.value || null })}>
-                  <option value="">{t('proformas.chooseRole')}</option>
-                  {!roles.some((role) => isCarrierRole(role.name)) && <option value={CARRIER_ROLE}>{CARRIER_ROLE}</option>}
-                  {roles.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
-                </select>
-              ) : (
-                <select className={FIELD} aria-label={t('proformas.phaseUserIndex', { index: i + 1 })} value={d.userId ?? ''} onChange={(e) => patch(i, { userId: e.target.value || null })}>
-                  <option value="">{t('proformas.chooseUser')}</option>
-                  {users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-                </select>
-              )}
-              <label className="flex items-center gap-1.5 text-xs text-slate-600">
-                <input type="checkbox" checked={d.active} onChange={(e) => patch(i, { active: e.target.checked })} /> {t('proformas.active')}
-              </label>
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" aria-label={t('proformas.moveUp')} disabled={i === 0} onClick={() => setDrafts((l) => move(l, i, i - 1))}><i className="ri-arrow-up-line" /></Button>
-                <Button variant="ghost" size="sm" aria-label={t('proformas.moveDown')} disabled={i === drafts.length - 1} onClick={() => setDrafts((l) => move(l, i, i + 1))}><i className="ri-arrow-down-line" /></Button>
-                <Button variant="ghost" size="sm" aria-label={t('proformas.skipPhase')} onClick={() => setDrafts((l) => l.filter((_, j) => j !== i))}><i className="ri-delete-bin-line text-red-600" /></Button>
-              </div>
-              {d.approverType === 'role' && isCarrierRole(d.roleName) && (
-                <p className="text-xs text-slate-600 md:col-start-2 md:col-span-5">{t('proformas.carrierPhaseHint')}</p>
-              )}
-            </li>
-          ))}
+          {drafts.map((d, i) => {
+            const carrierPhase = d.approverType === 'role' && isCarrierRole(d.roleName);
+            return (
+              <li key={i} className="grid grid-cols-1 items-center gap-2 rounded-lg border border-slate-200 p-3 md:grid-cols-[2rem_1.2fr_9rem_1.2fr_auto_auto]">
+                <span className="text-sm font-semibold text-slate-500">{i + 1}</span>
+                <input className={FIELD} placeholder={t('proformas.phaseName')} aria-label={t('proformas.phaseNameIndex', { index: i + 1 })} value={d.name} onChange={(e) => patch(i, { name: e.target.value })} />
+                {carrierPhase ? (
+                  <span className="text-sm font-medium text-slate-700 md:col-span-2">{t('proformas.assignedCarrier')}</span>
+                ) : (<>
+                  <select className={FIELD} aria-label={t('proformas.approverTypeIndex', { index: i + 1 })} value={d.approverType} onChange={(e) => patch(i, { approverType: e.target.value as FlowPhaseDraft['approverType'] })}>
+                    <option value="role">{t('proformas.aRole')}</option>
+                    <option value="user">{t('proformas.aUser')}</option>
+                  </select>
+                  {d.approverType === 'role' ? (
+                    <select className={FIELD} aria-label={t('proformas.phaseRoleIndex', { index: i + 1 })} value={d.roleName ?? ''} onChange={(e) => patch(i, { roleName: e.target.value || null })}>
+                      <option value="">{t('proformas.chooseRole')}</option>
+                      {roles.filter((role) => !isCarrierRole(role.name)).map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
+                    </select>
+                  ) : (
+                    <select className={FIELD} aria-label={t('proformas.phaseUserIndex', { index: i + 1 })} value={d.userId ?? ''} onChange={(e) => patch(i, { userId: e.target.value || null })}>
+                      <option value="">{t('proformas.chooseUser')}</option>
+                      {users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+                    </select>
+                  )}
+                </>)}
+                <label className="flex items-center gap-1.5 text-xs text-slate-600">
+                  <input type="checkbox" checked={d.active} onChange={(e) => patch(i, { active: e.target.checked })} /> {t('proformas.active')}
+                </label>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="sm" aria-label={t('proformas.moveUp')} disabled={i === 0} onClick={() => setDrafts((l) => move(l, i, i - 1))}><i className="ri-arrow-up-line" /></Button>
+                  <Button variant="ghost" size="sm" aria-label={t('proformas.moveDown')} disabled={i === drafts.length - 1} onClick={() => setDrafts((l) => move(l, i, i + 1))}><i className="ri-arrow-down-line" /></Button>
+                  <Button variant="ghost" size="sm" aria-label={t('proformas.skipPhase')} onClick={() => setDrafts((l) => l.filter((_, j) => j !== i))}><i className="ri-delete-bin-line text-red-600" /></Button>
+                </div>
+                {carrierPhase && (
+                  <p className="text-xs text-slate-600 md:col-start-2 md:col-span-5">{t('proformas.carrierPhaseHint')}</p>
+                )}
+              </li>
+            );
+          })}
         </ol>
         {loading && <div className="py-3 text-center text-slate-500"><i className="ri-loader-4-line animate-spin text-xl" /></div>}
         {!loading && drafts.length === 0 && <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('proformas.emptyFlow')}</div>}

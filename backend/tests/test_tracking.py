@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -177,6 +178,49 @@ def test_list_requires_view_permission(tracking, caller_permissions):
     app, _ = tracking
     caller_permissions.set(make_permissions({"guias": ["view"]}))
     assert app.handler(_event("GET /api/v1/tracking/viajes"), None)["statusCode"] == 403
+
+
+def _carrier_permissions(carrier_id):
+    return replace(make_permissions({"tracking": ["view", "create"]}),
+                   role_name="Transportista", carrier_id=carrier_id)
+
+
+@pytest.mark.parametrize(("path", "scope"), [
+    ("viajes", "r.carrier_id = %s"),
+    ("planificados", "COALESCE(d.carrier_id, v.carrier_id) = %s"),
+    ("choferes", "d.carrier_id = %s"),
+])
+def test_carrier_tracking_lists_use_company_scope(tracking, caller_permissions, path, scope):
+    app, db = tracking
+    caller_permissions.set(_carrier_permissions("carrier-a"))
+    assert app.handler(_event(f"GET /api/v1/tracking/{path}"), None)["statusCode"] == 200
+    assert any((scope in query and "carrier-a" in params) or scope.replace("%s", "'carrier-a'") in query
+               for query, params in db.calls)
+    if path == "choferes":
+        assert "r.carrier_id = d.carrier_id" in db.calls[-1][0]
+
+
+def test_carrier_tracking_detail_is_company_scoped_and_read_only(tracking, caller_permissions, monkeypatch):
+    app, db = tracking
+    db.answer("r.carrier_id FROM tbl_routes r JOIN tbl_stores", [_row(carrier_id="carrier-a")])
+    monkeypatch.setattr(app, "_detail", lambda route_id, **kwargs: {"id": route_id})
+    detail = _event("GET /api/v1/tracking/viajes/{id}", path={"id": ROUTE})
+    for carrier_id, expected in (("carrier-a", 200), ("carrier-b", 404), (None, 403)):
+        caller_permissions.set(_carrier_permissions(carrier_id))
+        assert app.handler(detail, None)["statusCode"] == expected
+    caller_permissions.set(_carrier_permissions("carrier-a"))
+    start = _event("POST /api/v1/tracking/viajes/{id}/iniciar", path={"id": ROUTE})
+    assert app.handler(start, None)["statusCode"] == 403
+
+
+def test_carrier_tracking_summary_cache_is_company_scoped(tracking, caller_permissions, monkeypatch):
+    app, _ = tracking
+    value = {"carrier-a": 3, "carrier-b": 8, None: 11}
+    monkeypatch.setattr(app, "_compute_summary", lambda caller, *_: {"active": value[caller.carrier_id]})
+    for carrier_id in ("carrier-a", "carrier-b", None, "carrier-a"):
+        caller_permissions.set(make_permissions(is_admin=True) if carrier_id is None else _carrier_permissions(carrier_id))
+        response = app.handler(_event("GET /api/v1/tracking/resumen"), None)
+        assert body_of(response)["data"]["active"] == value[carrier_id]
 
 
 def test_list_rejects_a_malformed_cursor(tracking):

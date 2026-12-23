@@ -35,7 +35,7 @@ const EMPTY: Record<GroupsMode, string> = {
   done: 'proformas.emptyDone',
 };
 
-const invoicePending = (row: ProformaWithPhases) => requiresCarrierInvoice(currentPhase(row.phases)?.id);
+const invoicePending = (row: ProformaWithPhases) => requiresCarrierInvoice(currentPhase(row.phases));
 
 function alertsOf(group: ProformaCarrierGroup, alerts: Map<string, ProformaAlerts>) {
   const flags = group.rows.flatMap((r) => alerts.get(r.proforma.id)?.settlements.flatMap((s) => s.flags) ?? []);
@@ -192,7 +192,7 @@ export default function CarrierGroupsTable({ rows, mode, loading, onOpen, onChan
                     <span className="font-medium">{formatMoney(String(r.proforma.totalAmount), r.proforma.currency)}</span>
                   </button>
                   </div>
-                  {mode === 'process' && <div className="mt-2"><PhaseTimeline phases={r.phases} /></div>}
+                  {mode === 'process' && <div className="mt-2"><PhaseTimeline phases={r.phases} carrierName={r.proforma.carrierName} /></div>}
                 </div>
               );
             })}

@@ -138,9 +138,13 @@ def _ok(data: object, status: int = 200) -> dict:
     return json_response(status, {"data": data, "error": None})
 
 
-def _caller(event: dict, action: str, *, driver_ok: bool = False, client_ok: bool = False):
+def _caller(event: dict, action: str, *, driver_ok: bool = False, client_ok: bool = False,
+            carrier_ok: bool = False):
     caller = permissions.for_event(event)
     caller.require(MODULE, action)
+    if caller.carrier_id is not None or (caller.role_name or "").strip().lower() == "transportista":
+        if not carrier_ok or action != "view" or caller.carrier_id is None:
+            raise HttpError(403, "Tu usuario transportista solo puede consultar los viajes de su empresa.")
     if caller.role_name == logic.DRIVER_ROLE and not driver_ok:
         raise HttpError(403, "Esta acción es del administrador.")
     # El rol Cliente solo ve SU entrega (`mis-entregas`): la lista y el detalle general muestran todos los viajes.
@@ -295,8 +299,11 @@ def _viaje(row: dict, counts: dict | None, live: dict, stopped: int, now: dateti
 
 
 def _scope(caller, org_id: str, query: dict, *, only_active: bool) -> tuple[list[str], list]:
-    """Cláusulas WHERE comunes a la lista y a los KPIs: organización, activos, país (pais ∩ rol)."""
+    """Alcance de lista y KPI por organización, empresa, estado y país."""
     where, params = ["r.organization_id = %s"], [org_id]
+    if caller.carrier_id is not None:
+        where.append("r.carrier_id = %s")
+        params.append(caller.carrier_id)
     if only_active:
         # Activo = en tránsito en Tracking Y no terminado en Planificación (que es quien cierra el viaje).
         where.append(f"lower(r.status) = ANY(%s) AND {sql.OPEN_IN_PLAN}")
@@ -318,7 +325,8 @@ def _summary(caller, org_id: str, query: dict, now: datetime) -> dict:
     """KPIs de TODOS los viajes activos del alcance (no solo la página), con caché de SUMMARY_TTL_SECONDS por
     (organización, país pedido, países del rol): N pantallas abiertas cuestan un cálculo, no N."""
     allowed = caller.country_filter
-    key = (org_id, (query.get("pais") or "").strip().upper(), None if allowed is None else tuple(sorted(allowed)))
+    key = (org_id, caller.carrier_id, (query.get("pais") or "").strip().upper(),
+           None if allowed is None else tuple(sorted(allowed)))
     hit = _SUMMARY_CACHE.get(key)
     if hit and timedelta(0) <= now - hit[0] < timedelta(seconds=SUMMARY_TTL_SECONDS):
         return dict(hit[1])
@@ -367,6 +375,8 @@ def _route_access(caller, org_id: str, route_id: str) -> dict:
     rows = _rq(sql.ROUTE_ROW_SQL, [route_id])
     if not rows or str(rows[0]["organization_id"]) != org_id:
         raise HttpError(404, "Viaje no encontrado")
+    if caller.carrier_id is not None and str(rows[0]["carrier_id"]) != caller.carrier_id:
+        raise HttpError(404, "Viaje no encontrado")
     _check_country(caller, rows[0]["country_id"])
     _own_or_404(caller, rows[0]["driver_id"], "Viaje")
     return rows[0]
@@ -381,7 +391,7 @@ def _event(run, org_id, route_id, guide_id, event_type, event_status, notes, use
 # --- lectura -------------------------------------------------------------------------------------
 
 def list_viajes(event: dict) -> dict:
-    caller, org_id = _caller(event, "view")
+    caller, org_id = _caller(event, "view", carrier_ok=True)
     query = query_params(event)
     try:
         limit = max(1, min(int(query.get("limit") or DEFAULT_LIMIT), MAX_LIMIT))
@@ -424,7 +434,7 @@ def list_viajes(event: dict) -> dict:
 
 
 def get_viaje(event: dict) -> dict:
-    caller, org_id = _caller(event, "view", driver_ok=True)
+    caller, org_id = _caller(event, "view", driver_ok=True, carrier_ok=True)
     route_id = path_param(event, "id")
     if not logic.is_uuid(route_id):
         raise HttpError(404, "Viaje no encontrado")
@@ -567,14 +577,14 @@ def list_mis_entregas(event: dict) -> dict:
 
 def summary(event: dict) -> dict:
     """DEPRECADO: usar GET /viajes?include=summary. Se mantiene para clientes que aún lo llaman."""
-    caller, org_id = _caller(event, "view")
+    caller, org_id = _caller(event, "view", carrier_ok=True)
     return _ok(_summary(caller, org_id, query_params(event), _now()))
 
 
 def list_choferes(event: dict) -> dict:
     """Choferes con la app abierta en los últimos 30 min, con o sin viaje (`route_id` None = en línea sin viaje).
     `signal` sale de la presencia (latido / logout); un logout explícito aparece como `offline`."""
-    caller, org_id = _caller(event, "view")
+    caller, org_id = _caller(event, "view", carrier_ok=True)
     params: list = [logic.ACTIVE_STATUS_SQL_VALUES, org_id]
     country = ""
     allowed = caller.country_filter
@@ -588,7 +598,12 @@ def list_choferes(event: dict) -> dict:
         country += " AND co.code = %s"
         params.append(raw)
     now = _now()
-    rows = pg.query(sql.DRIVERS_PRESENCE_SQL.format(country=country), params)
+    route_scope = ""
+    if caller.carrier_id is not None:
+        country += " AND d.carrier_id = %s"
+        params.append(caller.carrier_id)
+        route_scope = "AND r.carrier_id = d.carrier_id AND r.organization_id = dp.organization_id"
+    rows = pg.query(sql.DRIVERS_PRESENCE_SQL.format(country=country, route_scope=route_scope), params)
     return _ok([{"driver_id": str(r["id"]), "driver_name": r["full_name"], "country": r["country"],
                  "signal": logic.signal(None, now, r["status"], r["last_seen_at"]),
                  "last_seen_at": _iso(r["last_seen_at"]), "battery_pct": r["battery_pct"],
@@ -596,7 +611,7 @@ def list_choferes(event: dict) -> dict:
 
 
 def list_planificados(event: dict) -> dict:
-    caller, org_id = _caller(event, "view")
+    caller, org_id = _caller(event, "view", carrier_ok=True)
     allowed = caller.country_filter
     params = [org_id]
     country = ""
@@ -609,6 +624,9 @@ def list_planificados(event: dict) -> dict:
             raise HttpError(400, "pais inválido")
         country += " AND rp.country_id IN (SELECT id FROM tbl_countries WHERE code = %s)"
         params.append(raw)
+    if caller.carrier_id is not None:
+        country += " AND COALESCE(d.carrier_id, v.carrier_id) = %s"
+        params.append(caller.carrier_id)
     rows = pg.query(sql.PLANNED_SQL.format(country=country), params)
     return _ok([{"plan_trip_id": str(r["plan_trip_id"]), "plan_date": r["plan_date"].isoformat(),
                  "zone": r["delivery_zone"], "plate": r["plate"], "driver_name": r["driver_name"],
