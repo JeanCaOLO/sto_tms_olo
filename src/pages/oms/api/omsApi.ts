@@ -8,6 +8,7 @@
 
 import { apiClient, apiFetch } from '../../../lib/api-client';
 import { calcularPrioridad } from '../engine/priorityEngine';
+import { etiquetaZonaTms } from '../zona';
 import {
   auditEntries,
   cofersaRoutes,
@@ -89,13 +90,14 @@ function isOmsDemo(): boolean {
 }
 
 // Pedidos de la Cola: public.orders (= EFLOW EXPEDICIONESCABECERA, sql/43), con sus
-// maestros (paso 5 del plan de pedidos EFLOW).
+// maestros (paso 5 del plan de pedidos EFLOW) y la zona del TMS (tms_zone_id, sql/64).
 const QUEUE_SELECT = `
   *,
   customer:customers(code, external_code),
   warehouse:warehouses(code, external_code),
   branch:branches(external_code, name),
-  final_customer:final_customers(external_code, name)
+  final_customer:final_customers(external_code, name),
+  tms_zone:zones(code, name)
 `;
 
 // --- Panel del motor: columnas y helpers del embudo ---
@@ -154,7 +156,7 @@ function mapOrderToQueueOrder(row: any, country: Country, passThrough: Set<strin
     branchId: row.eflow_id_sucursal ?? row.branch?.external_code ?? '',
     orderType: row.order_type ?? '',
     customer: row.final_customer?.name ?? '',
-    route: row.delivery_zone || '(sin zona)',
+    route: etiquetaZonaTms(row.tms_zone),
     country,
     priority,
     score: priorizadoOms && row.oms_score != null ? Number(row.oms_score) : 0,
