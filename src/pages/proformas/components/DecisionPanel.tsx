@@ -23,7 +23,7 @@ export default function DecisionPanel({ detail, actor, canEdit, busy, onAsk }: P
   const { proforma, phases } = detail;
   const current = currentPhase(phases);
   // Solo se decide mientras la proforma está en revisión (una anulada o aprobada ya no tiene turno).
-  const myTurn = proforma.status === 'En Revisión' && !!actor && !!current && canApprove(actor, current, phases);
+  const myTurn = proforma.status === 'En Revisión' && !!actor && !!current && canApprove(actor, current, phases, proforma.carrierId);
   // Una proforma rechazada es un reclamo: el liquidador la gestiona en la sección Reclamos (reiniciar o apelar).
   const rejected = proforma.status === 'Borrador' && phases.some((p) => p.state === 'rechazada');
   const open = proforma.status !== 'Anulado' && proforma.status !== 'Pagado';
@@ -31,12 +31,14 @@ export default function DecisionPanel({ detail, actor, canEdit, busy, onAsk }: P
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {!myTurn && proforma.status === 'En Revisión' && current && (
-        <span className="mr-auto text-xs text-slate-500">{t('proformas.waitingFor', { approver: current.approverLabel })}</span>
+        <span className="mr-auto text-xs text-slate-500">{t('proformas.waitingFor', {
+          approver: requiresCarrierInvoice(current) ? proforma.carrierName || t('proformas.assignedCarrier') : current.approverLabel,
+        })}</span>
       )}
       {myTurn && (
         <>
           <Button variant="danger" disabled={busy} icon={<i className="ri-close-line" />} onClick={() => onAsk('reject')}>{t('proformas.reject')}</Button>
-          <Button variant="success" disabled={busy} icon={<i className="ri-check-line" />} onClick={() => onAsk('approve')}>{t(requiresCarrierInvoice(current?.id) ? 'proformas.acceptWithInvoice' : 'proformas.approvePhase')}</Button>
+          <Button variant="success" disabled={busy} icon={<i className="ri-check-line" />} onClick={() => onAsk('approve')}>{t(requiresCarrierInvoice(current) ? 'proformas.acceptWithInvoice' : 'proformas.approvePhase')}</Button>
         </>
       )}
       {rejected && (

@@ -91,8 +91,8 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
   const proforma = detail?.proforma;
   const editable = !!detail && canEdit && !isCarrierRole(actor?.roleName) && canEditItems(detail.proforma, detail.phases);
   const texts = pending ? TEXTS[pending.kind] : null;
-  const needsInvoice = pending?.kind === 'approve' && requiresCarrierInvoice(currentPhase(detail?.phases ?? [])?.id);
-  const hasInvoice = detail?.phases.some((phase) => requiresCarrierInvoice(phase.id) && phase.state === 'aprobada');
+  const needsInvoice = pending?.kind === 'approve' && requiresCarrierInvoice(currentPhase(detail?.phases ?? []));
+  const hasInvoice = detail?.phases.some((phase) => requiresCarrierInvoice(phase) && phase.state === 'aprobada');
 
   return (
     <>
@@ -132,6 +132,7 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
               <h3 className="mb-2 text-sm font-semibold text-slate-700">{t('proformas.approvalPhases')}</h3>
               <PhaseTimeline
                 phases={detail.phases}
+                carrierName={proforma.carrierName}
                 reviewing={proforma.status === 'En Revisión'}
                 onSkip={isSuperAdmin(actor?.roleName) && proforma.status === 'En Revisión' ? (phase) => setPending({ kind: 'skip', phase }) : undefined}
               />
@@ -142,7 +143,7 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
               {!pending && invoiceError && <p role="alert" className="text-sm text-red-700">{invoiceError}</p>}
             </section>
 
-            <DecisionPanel detail={detail} actor={actor} canEdit={canEdit} busy={busy} onAsk={(kind) => setPending({ kind })} />
+            <DecisionPanel detail={detail} actor={actor} canEdit={canEdit && !isCarrierRole(actor?.roleName)} busy={busy} onAsk={(kind) => setPending({ kind })} />
 
             <section>
               <button type="button" aria-expanded={showHistory} className="cursor-pointer text-sm font-semibold text-slate-700" onClick={() => setShowHistory((v) => !v)}>

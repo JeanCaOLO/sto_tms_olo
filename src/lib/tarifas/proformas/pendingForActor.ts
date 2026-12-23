@@ -9,7 +9,7 @@ import type { PhaseActor } from './types';
 
 export function isWaitingFor(row: ProformaWithPhases, actor: PhaseActor | null): boolean {
   const current = currentPhase(row.phases);
-  return !!actor && row.proforma.status === 'En Revisión' && !!current && canApprove(actor, current, row.phases);
+  return !!actor && row.proforma.status === 'En Revisión' && !!current && canApprove(actor, current, row.phases, row.proforma.carrierId);
 }
 
 export function pendingForActor(rows: ProformaWithPhases[], actor: PhaseActor | null): ProformaWithPhases[] {

@@ -68,7 +68,7 @@ export async function createProforma(input: CreateProformaInput): Promise<Create
     if (phases.length === 0) {
       return { error: 'Este país no tiene fases de aprobación configuradas. Configúralas en Proformas → Configuración.', reason: 'no-phases' };
     }
-    if (phases.length < 2 || phases.filter((phase) => requiresCarrierInvoice(phase.id)).length !== 1) {
+    if (phases.length < 2 || phases.filter((phase) => requiresCarrierInvoice(phase)).length !== 1) {
       return { error: 'Configura una fase activa de Transportista y al menos una fase interna de aprobación.', reason: 'no-phases' };
     }
 

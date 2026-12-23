@@ -20,10 +20,19 @@ from table_modules import APP_USERS_READERS, SHARED_READ, module_for, read_modul
 # Solo se escriben por /api/v1/admin (atómico y restringido a administradores);
 # por la API genérica cualquier usuario logueado podría cambiarse el rol.
 ADMIN_MANAGED = frozenset({"app_users", "roles", "user_scopes"})
+# Las lecturas del transportista pasan por Tracking, donde se aplica el filtro de empresa.
+CARRIER_TRACKING_TABLES = frozenset({"routes", "dispatch_guides", "tracking_events"})
 
 
 def _table(event: dict) -> str:
     return assert_table(path_param(event, "table"))
+
+
+def _restrict_carrier_tracking(table: str, caller: permissions.Permissions) -> None:
+    if not caller.is_admin and table in CARRIER_TRACKING_TABLES and (
+        caller.carrier_id is not None or (caller.role_name or "").strip().lower() == "transportista"
+    ):
+        raise HttpError(403, "Consulta los viajes de tu empresa desde Tracking.")
 
 
 def _writable_table(event: dict, action: str, values: object = None) -> str:
@@ -31,6 +40,7 @@ def _writable_table(event: dict, action: str, values: object = None) -> str:
     if table in ADMIN_MANAGED:
         raise HttpError(403, f'"{table}" se administra desde Configuración (/api/v1/admin)')
     caller = permissions.for_event(event)
+    _restrict_carrier_tracking(table, caller)
     caller.require(module_for(table), action)
     _require_allowed_countries(caller, values)
     return table
@@ -52,6 +62,7 @@ def _readable(event: dict, table: str, caller: permissions.Permissions, filters:
     """Devuelve los filtros a aplicar; 403 si el rol no ve ningún módulo que lea la tabla."""
     if caller.is_admin or table in SHARED_READ:
         return filters
+    _restrict_carrier_tracking(table, caller)
     if table == "app_users":
         if any(caller.can(m, "view") for m in APP_USERS_READERS):
             return filters
