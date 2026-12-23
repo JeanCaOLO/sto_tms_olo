@@ -9,6 +9,7 @@
 import { apiClient, apiFetch } from '../../../lib/api-client';
 import { calcularPrioridad } from '../engine/priorityEngine';
 import { etiquetaZonaTms } from '../zona';
+import { paisDesdeCodigo } from '../moneda';
 import {
   auditEntries,
   cofersaRoutes,
@@ -94,7 +95,7 @@ function isOmsDemo(): boolean {
 const QUEUE_SELECT = `
   *,
   customer:customers(code, external_code),
-  warehouse:warehouses(code, external_code),
+  warehouse:warehouses(code, external_code, country:countries(code)),
   branch:branches(external_code, name),
   final_customer:final_customers(external_code, name),
   tms_zone:zones(code, name)
@@ -157,7 +158,8 @@ function mapOrderToQueueOrder(row: any, country: Country, passThrough: Set<strin
     orderType: row.order_type ?? '',
     customer: row.final_customer?.name ?? '',
     route: etiquetaZonaTms(row.tms_zone),
-    country,
+    // País del almacén del pedido (define la moneda del monto); la Cola puede mezclar países.
+    country: paisDesdeCodigo(row.warehouse?.country?.code, country),
     priority,
     score: priorizadoOms && row.oms_score != null ? Number(row.oms_score) : 0,
     totalAmount: Number(row.total_amount ?? 0),

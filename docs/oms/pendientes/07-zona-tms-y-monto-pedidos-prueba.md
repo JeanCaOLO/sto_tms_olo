@@ -1,6 +1,6 @@
 # 07 — Zona del TMS en la Cola y datos de zona y monto de los pedidos de prueba
 
-**Estado:** pendiente por implementar (desplegar el frontend y revertir `delivery_zone`)
+**Estado:** pendiente por implementar (desplegar el frontend, con la zona y la moneda, y revertir `delivery_zone`)
 
 ## Qué se hizo
 
@@ -10,6 +10,17 @@
    - `src/pages/oms/zona.ts` (`etiquetaZonaTms`) y `src/pages/oms/zona.test.ts`.
    - `src/pages/oms/api/omsApi.ts`: `tms_zone:zones(code, name)` en `QUEUE_SELECT` y
      `route: etiquetaZonaTms(row.tms_zone)` en `mapOrderToQueueOrder`.
+   - **Moneda en el monto (2026-12-23, en el repo, sin desplegar):** Cola y Bandeja (tabla y detalle) muestran
+     `₡27 930,00` en Costa Rica y `Bs. 27.930,00` en Venezuela, según `QueueOrder.country`.
+     `src/pages/oms/moneda.ts` (`formatoMonto`, `paisDesdeCodigo`) y `src/pages/oms/moneda.test.ts`.
+     - En la **Cola** el país sale del almacén de cada pedido, no del filtro de arriba (con "Todos los
+       países" se mezclan): `warehouse:warehouses(..., country:countries(code))` en `QUEUE_SELECT`. En la
+       base Venezuela es `VN` (no `VE`) y `countries.currency` dice `USD` en los dos, por eso se decide por
+       el código.
+     - La **Bandeja** todavía fija `country: 'CR'` en `bandeja-api.ts` (`toBandejaOrder`). Falta que
+       `backend/planning/src/bandeja.py` (`listar`) devuelva el código del país del almacén
+       (`JOIN tbl_warehouses` → `tbl_countries`) y mapearlo con `paisDesdeCodigo`. Requiere desplegar el
+       backend de Planificación; hoy no hay pedidos de Venezuela en QA.
 2. **Datos de los pedidos de prueba en Aurora QA (`tms_olo`), 2026-12-22.** Solo `tbl_orders`; en eFlow no
    se tocó nada. Se hizo para una presentación, con el frontend viejo desplegado (lee `delivery_zone`).
    - `delivery_zone` = código de la zona del TMS (`tbl_zones.code`, `01`…`16`) en los 398 pedidos de prueba
@@ -37,7 +48,9 @@
 
    `total_amount` puede quedar: la ingesta no lo pisa (`COALESCE(EXCLUDED.total_amount, orders.total_amount)`).
    Si se quiere volver al estado anterior: el mismo `UPDATE` con `total_amount = NULL` y solo `'0109'`.
-3. **Mostrar "—" en la Cola cuando el pedido no trae monto** (hoy muestra 0). EPA nunca trae monto.
+3. **Mostrar "—" en la Cola y la Bandeja cuando el pedido no trae monto.** Hoy muestra `₡0,00`, que parece
+   un pedido de monto cero. EPA nunca trae monto. Requiere que `totalAmount` acepte `null` en
+   `QueueOrder` (`src/pages/oms/types.ts`) y en los mapeos (`omsApi.ts`, `bandeja-api.ts`).
 4. **Script de boletas** (`scripts/generar_boletas_eflow_qa.py`, `leer_historia`): ignorar los
    `costoUnitario` ≤ 0 del historial. Hoy cuenta los ceros y la mediana de `0610012` dio 0.
 5. **Importador de Excel de eFlow** (`SPR_EXPEDICION_IMPORT_EXCEL`): no guarda "Valor Unitario" ni el peso,
