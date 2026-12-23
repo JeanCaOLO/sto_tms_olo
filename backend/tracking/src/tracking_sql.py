@@ -111,7 +111,7 @@ WHERE {{where}}
 DRIVERS_PRESENCE_SQL = f"""
 SELECT d.id, d.full_name, dp.status, dp.last_seen_at, dp.battery_pct, co.code AS country,
        (SELECT r.id FROM tbl_routes r {PLAN_TRIP_JOIN}
-        WHERE r.driver_id = d.id AND lower(r.status) = ANY(%s) AND {OPEN_IN_PLAN}
+        WHERE r.driver_id = d.id AND lower(r.status) = ANY(%s) AND {OPEN_IN_PLAN} {{route_scope}}
         ORDER BY COALESCE(r.actual_start_time, r.created_at) DESC LIMIT 1) AS route_id
 FROM tbl_driver_presence dp
 JOIN tbl_drivers d ON d.id = dp.driver_id
@@ -241,7 +241,7 @@ VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
 """
 
 ROUTE_ROW_SQL = """
-SELECT r.id, r.organization_id, r.status, r.vehicle_id, r.driver_id, s.country_id
+SELECT r.id, r.organization_id, r.status, r.vehicle_id, r.driver_id, s.country_id, r.carrier_id
 FROM tbl_routes r JOIN tbl_stores s ON s.id = r.store_id WHERE r.id = %s
 """
 

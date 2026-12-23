@@ -509,9 +509,20 @@ def read(app, table, q=None):
 def test_transportista_aprueba_su_fase_en_una_proforma_de_su_empresa(api, caller_permissions):
     app, db = api(phases=[phase("f1", 1, role="Transportista"), phase("f2", 2, role="Gerente")])
     as_carrier_user(caller_permissions)
-    response = decide(app, {"action": "approve", "phaseId": "f1"})
+    missing = decide(app, {"action": "approve", "phaseId": "f1"})
+    assert missing["statusCode"] == 400
+    pdf = base64.b64encode(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n").decode()
+    response = decide(app, {"action": "approve", "phaseId": "f1", "invoicePdf": pdf})
     assert response["statusCode"] == 200
     assert body_of(response)["status"] == "En Revisión"  # pasa a la fase del gerente
+
+
+def test_transportista_no_puede_decidir_una_fase_interna_asignada_a_su_usuario(api, caller_permissions):
+    approver = make_permissions().app_user_id
+    app, db = api(phases=[phase("f1", 1, user=approver)])
+    as_carrier_user(caller_permissions)
+    assert decide(app, {"action": "approve", "phaseId": "f1"})["statusCode"] == 403
+    assert not db.tx_calls
 
 
 def test_transportista_no_decide_una_proforma_de_otra_empresa(api, caller_permissions):

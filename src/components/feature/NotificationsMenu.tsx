@@ -14,10 +14,11 @@ interface Props {
   open: boolean;
   onToggle: () => void;
   buttonRef: React.RefObject<HTMLButtonElement>;
+  canViewPlanning?: boolean;
 }
 
-export default function NotificationsMenu({ open, onToggle, buttonRef }: Props) {
-  const { items, unreadCount, markAllRead, markRead, sinCamion } = useNotifications();
+export default function NotificationsMenu({ open, onToggle, buttonRef, canViewPlanning = false }: Props) {
+  const { items, unreadCount, markAllRead, markRead, sinCamion } = useNotifications(canViewPlanning);
   const navigate = useNavigate();
 
   return (

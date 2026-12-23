@@ -46,6 +46,7 @@ export interface PhaseActor {
   userId: string;
   userName: string;
   roleName: string;
+  carrierId?: string | null;
 }
 
 export interface ProformaItem {

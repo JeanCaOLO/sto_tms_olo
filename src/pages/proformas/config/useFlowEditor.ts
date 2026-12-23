@@ -2,6 +2,7 @@ import { tr } from '../../../i18n/tr';
 import { useCallback, useEffect, useState } from 'react';
 import { listRoles, listUsers, type AdminRole, type AdminUser } from '../../configuracion/admin/admin-api';
 import { assignPendingSettlements, listFlowPhases, saveFlowPhases, type FlowPhaseDraft } from '../../../lib/tarifas/proformas';
+import { isCarrierRole } from '../../../lib/tarifas/proformas/isCarrierRole';
 
 export const EMPTY_DRAFT: FlowPhaseDraft = {
   name: '', approverType: 'role', roleName: null, userId: null, approverLabel: '', active: true,
@@ -42,7 +43,7 @@ export function useFlowEditor(countryId: string) {
         if (cancelled) return;
         setDrafts(phases.map(({ id: _id, countryId: _c, position: _p, ...rest }) => rest));
         setRoles(roleList);
-        setUsers(userList);
+        setUsers(userList.filter((user) => user.status === 'active' && !user.carrier_id && !isCarrierRole(user.role_name)));
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : tr('proformas.flowLoadError'));
       } finally {
@@ -53,6 +54,11 @@ export function useFlowEditor(countryId: string) {
   }, [countryId]);
 
   const save = useCallback(async () => {
+    if (drafts.some((draft) => draft.active && draft.approverType === 'user' && !users.some((user) => user.id === draft.userId))) {
+      setError(tr('proformas.internalApproverRequired'));
+      setNotice(null);
+      return;
+    }
     setSaving(true);
     setError(null);
     setNotice(null);
