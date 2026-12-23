@@ -1,9 +1,11 @@
 // Consultas de viajes.
 
 import { db, findMany, type Condition, type FindRequest, type Row } from '../data';
-import { OPEN_STATUSES } from '../../devoluciones/trips';
 import { isLiquidable, toTripRecord } from '../tripContext';
 import type { TripRecord } from '../types';
+
+// Debe coincidir con los estados que bloquean la emisión en returns_gate.py.
+const SETTLEMENT_OPEN_RETURN_STATUSES = ['pending', 'approved', 'in_review'];
 
 export interface TripFilter {
   countryId?: string;
@@ -66,7 +68,7 @@ function applyFlags(trips: TripRecord[], flags: SettlementFlags): TripRecord[] {
 }
 
 /**
- * Cuántas devoluciones SIN RECIBIR (pending/approved) tiene cada viaje; solo aparecen los que tienen alguna.
+ * Cuántas devoluciones sin recibir tiene cada viaje, incluidas las que tienen una novedad en revisión.
  *
  * Si la consulta falla se devuelve vacío: la pantalla no se cae por esto, y quien decide de verdad es el backend,
  * que rechaza liquidar un viaje con devoluciones sin recibir (backend/tarifas, returns_gate.py).
@@ -76,7 +78,7 @@ export async function openReturnCounts(tripIds: string[]): Promise<Map<string, n
   if (tripIds.length === 0) return counts;
   try {
     const rows = await db().find('tripReturn', {
-      where: [{ column: 'route_id', op: 'in', value: tripIds }, { column: 'status', op: 'in', value: OPEN_STATUSES }],
+      where: [{ column: 'route_id', op: 'in', value: tripIds }, { column: 'status', op: 'in', value: SETTLEMENT_OPEN_RETURN_STATUSES }],
       columns: ['id', 'route_id'],
     });
     for (const r of rows) counts.set(String(r.route_id), (counts.get(String(r.route_id)) ?? 0) + 1);

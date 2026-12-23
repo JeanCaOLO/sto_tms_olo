@@ -4,6 +4,7 @@ import base64
 import re
 from email.message import EmailMessage
 from email.utils import formataddr
+from html import unescape
 
 import http_util
 
@@ -40,18 +41,38 @@ def decode_pdf(pdf_base64: object) -> bytes:
     return pdf
 
 
-def build_message(sender: str, to: list[str], subject: str, body: str, pdf: bytes, file_name: str) -> str:
+def build_message(sender: str, to: list[str], subject: str, body: str, pdf: bytes, file_name: str,
+                  *, cc: list[str] | None = None, bcc: list[str] | None = None, html_body: bool = False) -> str:
     """Mensaje MIME en base64url, listo para `raw`. El asunto y el cuerpo van en UTF-8."""
+    message = make_message(sender, to, subject, body, pdf, file_name, cc=cc, bcc=bcc, html_body=html_body)
+    return base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
+
+
+def make_message(sender: str, to: list[str], subject: str, body: str, pdf: bytes | None, file_name: str,
+                 *, cc: list[str] | None = None, bcc: list[str] | None = None,
+                 html_body: bool = False) -> EmailMessage:
     if not subject.strip():
         raise MailError(400, "El asunto no puede estar vacío.")
     message = EmailMessage()
     message["From"] = formataddr(("", sender)) if sender else ""
     message["To"] = ", ".join(to)
+    if cc:
+        message["Cc"] = ", ".join(cc)
+    if bcc:
+        message["Bcc"] = ", ".join(bcc)
     message["Subject"] = subject.replace("\r", " ").replace("\n", " ")
-    message.set_content(body)
+    if html_body:
+        message.set_content(unescape(re.sub(r"<[^>]+>", " ", body)))
+        message.add_alternative(body, subtype="html")
+    else:
+        message.set_content(body)
+    if pdf is None:
+        return message
+    if len(pdf) > MAX_PDF_BYTES:
+        raise MailError(413, "El PDF es demasiado grande para enviarlo por correo.")
     safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", file_name) or "proforma.pdf"
     message.add_attachment(pdf, maintype="application", subtype="pdf", filename=safe_name)
-    return base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
+    return message
 
 
 def send(access_token: str, raw: str) -> str:

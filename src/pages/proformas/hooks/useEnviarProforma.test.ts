@@ -16,6 +16,7 @@ vi.mock('../../../lib/tarifas/proformas', async (importOriginal) => ({
     subjectTemplate: 'Proforma {number}', bodyTemplate: 'Adjunto {number}',
   })),
   getCarrierEmail: vi.fn(async () => null),
+  getProformaDocumentDetail: vi.fn(async () => null),
   markEmailSent: vi.fn(),
   sendProformaDirect: vi.fn(),
   blobToBase64: vi.fn(async () => 'BASE64'),

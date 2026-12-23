@@ -10,6 +10,7 @@ import type { SettlementRecord } from '../types';
 export interface IrregularFlag {
   code: string;
   label: string;
+  count?: number;
 }
 
 /** Datos que no viven en la liquidación: se consultan aparte (otras liquidaciones del viaje, reclamos…). */
@@ -34,7 +35,7 @@ const nonZero = (value: unknown) => value !== null && value !== undefined && val
 
 export function detectIrregularities(s: SettlementRecord, extras: IrregularityExtras = {}): IrregularFlag[] {
   const flags: IrregularFlag[] = [];
-  const add = (code: string, label: string) => flags.push({ code, label });
+  const add = (code: string, label: string, count?: number) => flags.push({ code, label, ...(count === undefined ? {} : { count }) });
 
   if (s.fromClaimId) add('FROM_CLAIM', 'Viene de un reclamo: revisa que se aplicó lo indicado');
   if (extras.priorAnnulled || s.supersededBy) add('PRIOR_ANNULLED', 'Antes fue anulada o re-liquidada');
@@ -46,9 +47,9 @@ export function detectIrregularities(s: SettlementRecord, extras: IrregularityEx
 
   const orders = s.orders ?? [];
   const cut = orders.filter((o) => o.status === 'ANULADO' || o.status === 'DIFERIDO');
-  if (cut.length > 0) add('ORDERS_CUT', `${cut.length} pedido(s) anulado(s) o diferido(s)`);
+  if (cut.length > 0) add('ORDERS_CUT', `${cut.length} pedido(s) anulado(s) o diferido(s)`, cut.length);
   const notDelivered = orders.filter((o) => o.status === 'INCLUIDO' && o.deliveryStatus && o.deliveryStatus !== 'delivered');
-  if (notDelivered.length > 0) add('ORDERS_NOT_DELIVERED', `${notDelivered.length} pedido(s) incluido(s) sin entregar`);
+  if (notDelivered.length > 0) add('ORDERS_NOT_DELIVERED', `${notDelivered.length} pedido(s) incluido(s) sin entregar`, notDelivered.length);
 
   const trip = s.tripInfo;
   if (trip && trip.totalStops > 0 && trip.completedStops < trip.totalStops) add('PARTIAL_STOPS', 'Entrega parcial: paradas sin completar');

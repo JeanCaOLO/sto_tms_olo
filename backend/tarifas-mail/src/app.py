@@ -15,9 +15,11 @@ El navegador marca después la proforma como enviada con la API normal de tarifa
 import json
 import logging
 import os
+import time
 from urllib.parse import urlencode
 
 import gmail_send
+import global_mail
 import google_oauth
 import token_store
 
@@ -57,15 +59,16 @@ def redirect_uri() -> str:
 
 
 def google_client() -> dict:
-    """Credenciales del cliente OAuth (secreto del propio stack). Se leen una vez por contenedor."""
+    """Lee el cliente OAuth con caché corta para recoger rotaciones del secreto."""
     if is_local():
         return {"client_id": os.environ["GOOGLE_CLIENT_ID"], "client_secret": os.environ.get("GOOGLE_CLIENT_SECRET", "")}
-    if "value" not in _client_cache:
+    if "value" not in _client_cache or time.monotonic() >= _client_cache.get("expires", float("inf")):
         raw = _aws("secretsmanager").get_secret_value(SecretId=os.environ["GOOGLE_OAUTH_SECRET_NAME"])
         value = json.loads(raw["SecretString"])
-        if not value.get("client_id") or value["client_id"] == "CAMBIAR":
-            raise google_oauth.OAuthError(503, "La integración con Google aún no está configurada (client_id).")
+        if any(value.get(key) in (None, "", "CAMBIAR") for key in ("client_id", "client_secret")):
+            raise google_oauth.OAuthError(503, "La integración con Google aún no está configurada.")
         _client_cache["value"] = value
+        _client_cache["expires"] = time.monotonic() + 300
     return _client_cache["value"]
 
 
@@ -84,18 +87,25 @@ def _app_url(path: str, **query: str) -> str:
 # ── Conexión con Google ────────────────────────────────────────────────────────────────────────
 
 def status(event: dict) -> dict:
+    if global_mail.enabled():
+        return _error(404, "El correo global se configura por SMTP en AWS.")
     connection = token_store.get_connection(_user_id(event))
     return _ok({"connected": bool(connection), "email": (connection or {}).get("email")})
 
 
 def start(event: dict) -> dict:
+    if global_mail.enabled():
+        return _error(404, "El correo global se configura por SMTP en AWS.")
+    user_id = _user_id(event)
     client = google_client()
-    state = google_oauth.sign_state(_user_id(event), client["client_secret"])
+    state = google_oauth.sign_state(user_id, client["client_secret"])
     return _ok({"url": google_oauth.build_auth_url(client, redirect_uri(), state)})
 
 
 def callback(event: dict) -> dict:
     """Vuelta de Google. Siempre redirige al TMS, con el resultado en la URL."""
+    if global_mail.enabled():
+        return _error(404, "El correo global se configura por SMTP en AWS.")
     query = event.get("queryStringParameters") or {}
     try:
         if query.get("error"):
@@ -112,6 +122,8 @@ def callback(event: dict) -> dict:
 
 
 def disconnect(event: dict) -> dict:
+    if global_mail.enabled():
+        return _error(404, "El correo global se configura por SMTP en AWS.")
     token_store.delete_connection(_user_id(event))
     return _ok({"connected": False})
 
@@ -134,9 +146,13 @@ def authorize_send(user_id: str, proforma_id: str) -> None:
 
 
 def send_proforma(event: dict) -> dict:
+    if global_mail.local_preview():
+        return _error(403, "El envío de correos está deshabilitado en localhost.")
     user_id = _user_id(event)
     proforma_id = (event.get("pathParameters") or {}).get("id", "")
     body = json.loads(event.get("body") or "{}")
+    if global_mail.enabled():
+        return _response(202, {"data": global_mail.call("manual", user_id, body, proforma_id), "error": None})
     to = gmail_send.clean_recipients(body.get("to"))
     pdf = gmail_send.decode_pdf(body.get("pdfBase64"))
     authorize_send(user_id, proforma_id)
@@ -152,16 +168,45 @@ def send_proforma(event: dict) -> dict:
     return _ok({"sent": True, "messageId": message_id, "from": connection.get("email"), "to": to})
 
 
+def preview_proforma(event: dict) -> dict:
+    if not global_mail.enabled():
+        return _error(404, "Correspondencia no está habilitada en este ambiente.")
+    preview = global_mail.call("manual-preview", _user_id(event),
+                               proforma_id=(event.get("pathParameters") or {}).get("id", ""))
+    if global_mail.local_preview():
+        return _ok({**preview, "from": global_mail.status(False)["email"], "localPreview": True})
+    return _ok({**preview, "from": global_mail.sender()})
+
+
+def correspondence(event: dict) -> dict:
+    if not global_mail.enabled():
+        return _error(404, "Correspondencia no está habilitada en este ambiente.")
+    user_id = _user_id(event)
+    operation = (event.get("pathParameters") or {}).get("operation")
+    if operation not in {"settings", "version", "publish", "history", "preview", "test", "connection", "verify", "resolve"}:
+        return _error(404, "Operación de Correspondencia desconocida.")
+    if operation in {"connection", "verify"}:
+        global_mail.call("authorize-admin", user_id)
+        return _ok(global_mail.status(operation == "verify"))
+    body = json.loads(event.get("body") or "{}")
+    return _ok(global_mail.call(operation, user_id, body))
+
+
 ROUTES = {
     "GET /api/tarifas-mail/google/status": status,
     "POST /api/tarifas-mail/google/start": start,
     "GET /api/tarifas-mail/google/callback": callback,
     "DELETE /api/tarifas-mail/google": disconnect,
     "POST /api/tarifas-mail/proformas/{id}/send": send_proforma,
+    "GET /api/tarifas-mail/proformas/{id}/preview": preview_proforma,
+    "POST /api/tarifas-mail/correspondencia/{operation}": correspondence,
 }
 
 
 def handler(event: dict, context: object) -> dict:
+    if ("requestContext" not in event and event.get("source") == "tms.tarifas-mail"
+            and event.get("detail-type") == "GlobalProformaMailTick"):
+        return global_mail.process_one() if global_mail.enabled() else {"processed": False}
     route = ROUTES.get(event.get("routeKey", ""))
     if route is None:
         return _error(404, "Ruta no encontrada.")

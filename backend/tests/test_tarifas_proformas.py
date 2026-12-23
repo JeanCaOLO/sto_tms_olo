@@ -1,7 +1,9 @@
 """Proformas del tarifador: decisiones por fase y protección de la API genérica."""
 
+import base64
 import json
 from contextlib import contextmanager
+from dataclasses import replace
 
 import pytest
 
@@ -26,9 +28,15 @@ class Script(FakeDb):
         super().__init__()
         self.proforma, self.phases, self.claim = proforma, phases, claim
         self.locked_proforma = None
+        self.template = []
 
     def query(self, sql, params=()):
         self.calls.append((sql, list(params)))
+        if sql.startswith(('INSERT INTO "tbl_tarifas_proformas"', 'INSERT INTO "tbl_tarifas_proforma_phases"')):
+            columns = sql.split("(", 1)[1].split(")", 1)[0].split(", ")
+            return [dict(zip((column.strip('"') for column in columns), params))]
+        if "FROM tbl_tarifas_proforma_flow_phases" in sql:
+            return self.template
         if "FROM tbl_tarifas_proformas WHERE id" in sql:
             row = self.locked_proforma if "FOR UPDATE" in sql and self.locked_proforma else self.proforma
             return [row] if row else []
@@ -87,6 +95,76 @@ def test_el_aprobador_del_rol_avanza_a_la_siguiente_fase(api, caller_permissions
     assert db.tx_state == "commit"
     sql = " ".join(s for s, _ in db.tx_calls)
     assert "UPDATE tbl_tarifas_proforma_phases" in sql and "UPDATE tbl_tarifas_proformas" in sql and "tarifas_audit_log" in sql
+
+
+@pytest.mark.parametrize("carrier_first", [True, False])
+def test_aceptacion_y_factura_son_atomicas_y_exclusivas_del_transportista(api, caller_permissions, carrier_first):
+    carrier_phase = "carrier-acceptance:pro_1"
+    carrier = phase(carrier_phase, 1 if carrier_first else 2, role="Transportista")
+    manager = phase("gerente", 2 if carrier_first else 1, role="Gerente")
+    app, db = api(phases=[carrier, manager])
+    pdf = base64.b64encode(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n").decode()
+    accept = {"action": "approve", "phaseId": carrier_phase, "invoicePdf": pdf}
+    as_role(caller_permissions, "Gerente")
+    if carrier_first:
+        assert decide(app, {"action": "approve", "phaseId": "gerente"})["statusCode"] == 403
+    assert decide(app, accept)["statusCode"] == 403
+
+    carrier_user = replace(make_permissions({"tarifas.proformas": ["view"]}), role_name="Transportista")
+    caller_permissions.set(replace(carrier_user, carrier_id="otro"))
+    assert decide(app, accept)["statusCode"] == 404
+    caller_permissions.set(carrier_user)
+    assert decide(app, accept)["statusCode"] == 404
+    caller_permissions.set(replace(carrier_user, carrier_id=CARRIER))
+    if not carrier_first:
+        assert decide(app, accept)["statusCode"] == 403
+        manager["state"] = "aprobada"
+    assert decide(app, {**accept, "invoicePdf": "invalid!"})["statusCode"] == 400
+    assert decide(app, {**accept, "invoicePdf": None})["statusCode"] == 400
+    assert not db.tx_calls
+
+    response = decide(app, accept)
+    assert response["statusCode"] == 200
+    assert body_of(response)["status"] == ("En Revisión" if carrier_first else "Aprobado")
+    assert db.tx_state == "commit"
+    assert any("INSERT INTO tbl_tarifas_carrier_invoices" in sql and params[-1] == pdf for sql, params in db.tx_calls)
+    assert any("UPDATE tbl_tarifas_proforma_phases" in sql for sql, _ in db.tx_calls)
+
+
+def test_superadministrador_no_puede_omitir_aceptacion_ni_gerencia(api, caller_permissions):
+    carrier_phase = "carrier-acceptance:pro_1"
+    app, db = api(phases=[phase(carrier_phase, 1, role="Transportista"), phase("gerente", 2, role="Gerente")])
+    as_role(caller_permissions, "SuperAdministrador")
+    for phase_id in (carrier_phase, "gerente"):
+        response = decide(app, {"action": "skip", "phaseId": phase_id, "comment": "prueba de control"})
+        assert response["statusCode"] == 409
+    assert not db.tx_calls
+
+
+@pytest.mark.parametrize("carrier_first", [True, False])
+def test_alta_copia_la_plantilla_activa_en_su_orden(api, carrier_first):
+    app, _ = api()
+    phases = [phase("carrier-acceptance:pro_1", 1, role="Transportista"), phase("interna", 2)]
+    if not carrier_first:
+        phases.reverse()
+    for position, row in enumerate(phases, start=1):
+        row.update(position=position, approver_label=row["role_name"], proforma_id=PROFORMA["id"])
+        app.proformas_api.validate_new_phase(row, {PROFORMA["id"]: PROFORMA})
+    template = [dict(row) for row in phases]
+
+    def run(sql, params):
+        assert "FROM tbl_tarifas_proforma_flow_phases" in sql and "AND active" in sql
+        assert params == [PROFORMA["country_id"]]
+        return template
+
+    app.proformas_api.validate_created_flow(run, PROFORMA, list(reversed(phases)))
+    with pytest.raises(app.HttpError, match="flujo de aprobación cambió"):
+        app.proformas_api.validate_created_flow(run, PROFORMA, phases[:1])
+    with pytest.raises(app.HttpError, match="flujo de aprobación cambió"):
+        app.proformas_api.validate_created_flow(run, PROFORMA, [phases[0], {**phases[1], "position": 1}])
+    carrier = next(row for row in phases if row["role_name"] == "Transportista")
+    with pytest.raises(app.HttpError, match="fases válidas"):
+        app.proformas_api.validate_new_phase({**carrier, "id": "fase-comun"}, {PROFORMA["id"]: PROFORMA})
 
 
 def test_decision_reloads_parent_after_waiting_for_content_lock(api, caller_permissions):
@@ -306,12 +384,24 @@ def test_la_api_generica_rechaza_cambios_de_flujo(api, route, path, body):
 def test_quien_liquida_puede_crear_y_sumar_a_proformas_pero_no_cambiar_fases(api, caller_permissions):
     app, db = api()
     as_role(caller_permissions, "Liquidador", modules={"tarifas": "*"})  # sin tarifas.proformas
-    ok = app.handler(http_event("POST /api/tarifas/tx", body={"ops": [
-        {"op": "insert", "table": "tarifas_proformas", "values": {"id": "pro_9", "status": "En Revisión"}},
+    proforma = {**PROFORMA, "id": "pro_9"}
+    db.template = [
+        {**phase("interna", 1), "approver_label": "Jefe"},
+        {**phase("carrier-acceptance:pro_9", 2, role="Transportista"), "approver_label": "Transportista"},
+    ]
+    ops = [
+        {"op": "insert", "table": "tarifas_proformas", "values": proforma},
         {"op": "insert", "table": "tarifas_proforma_items", "values": {
             "id": "pri_1", "proforma_id": "pro_9", "settlement_id": "liq_1", "state": "included", "amount": "10.00"}},
-        {"op": "update", "table": "tarifas_proformas", "id": "pro_9", "values": {"total_amount": "10.00"}}]}, user=USER), None)
+        {"op": "update", "table": "tarifas_proformas", "id": "pro_9", "values": {"total_amount": "10.00"}},
+    ] + [{"op": "insert", "table": "tarifas_proforma_phases", "values": {**row, "proforma_id": "pro_9"}}
+         for row in db.template]
+    ok = app.handler(http_event("POST /api/tarifas/tx", body={"ops": ops}, user=USER), None)
     assert ok["statusCode"] == 200
+    assert db.tx_state == "commit"
+    stale = app.handler(http_event("POST /api/tarifas/tx", body={"ops": ops[:-1]}, user=USER), None)
+    assert stale["statusCode"] == 409
+    assert db.tx_state == "rollback"
     phases = app.handler(http_event("POST /api/tarifas/tx", body={"ops": [
         {"op": "update", "table": "tarifas_proforma_phases", "id": "f1", "values": {"state": "aprobada"}}]}, user=USER), None)
     assert phases["statusCode"] == 405

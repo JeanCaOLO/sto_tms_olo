@@ -36,6 +36,7 @@ export interface ReturnTrip {
 export interface ReturnLine {
   id: string;
   return_number: string;
+  display_reference?: string | null;
   return_type: string;
   return_date: string | null;
   reason: string;

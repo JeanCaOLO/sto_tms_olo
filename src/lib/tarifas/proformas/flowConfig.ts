@@ -1,6 +1,8 @@
 // Configuración del flujo de proformas por país: plantilla de fases y correo.
 
 import { db } from '../data';
+import { tr } from '../../../i18n/tr';
+import { isCarrierRole } from './isCarrierRole';
 import { flowPhaseToRow, rowToFlowPhase } from './mapRows';
 import { proformaConfigAuditRow } from './proformaAudit';
 import type { ApproverType, FlowPhaseTemplate } from './types';
@@ -30,6 +32,11 @@ export function validateDrafts(drafts: FlowPhaseDraft[]): string | null {
     const approver: ApproverType = d.approverType;
     if (approver === 'role' && !d.roleName?.trim()) return `${label}: elige el rol que aprueba.`;
     if (approver === 'user' && !d.userId?.trim()) return `${label}: elige el usuario que aprueba.`;
+  }
+  const active = drafts.filter((d) => d.active);
+  if (active.length && (active.length < 2 ||
+      active.filter((d) => d.approverType === 'role' && isCarrierRole(d.roleName)).length !== 1)) {
+    return tr('proformas.carrierFlowRequired');
   }
   return null;
 }

@@ -36,7 +36,9 @@
 }
 
 @media print {
-  body > *:not(#proforma-print-root) {
+  /* Solo mientras la proforma está montada (el portal existe solo al imprimirla): sin el
+     :has, esta regla ocultaba la app entera al imprimir cualquier otra cosa (guía de despacho). */
+  body:has(> #proforma-print-root) > *:not(#proforma-print-root) {
     display: none !important;
   }
   #proforma-print-root {

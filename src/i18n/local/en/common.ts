@@ -32,4 +32,7 @@ export default {
   'table.perPage': 'per page',
   'table.page': 'Page',
   'table.of': 'of',
+  'table.collapseRow': "Collapse",
+  'table.expandRow': "Expand",
+  'table.expandDetail': "Expand to show details",
 };

@@ -8,8 +8,16 @@ import type { ProformaDetail } from '../../../lib/tarifas/proformas';
 import EnviarProformaModal from './EnviarProformaModal';
 
 const model = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+const mail = vi.hoisted(() => ({ useGlobal: false, preview: vi.fn(), queue: vi.fn() }));
+vi.mock('../../../lib/tarifas/correspondencia', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../lib/tarifas/correspondencia')>(),
+  get globalMailEnabled() { return mail.useGlobal; },
+  previewGlobalProforma: mail.preview,
+  queueGlobalProforma: mail.queue,
+}));
 vi.mock('../hooks/useEnviarProforma', () => ({ useEnviarProforma: () => model.value }));
 vi.mock('../config/GoogleConnection', () => ({ default: () => null }));
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ appUser: { organization_id: 'org-1' } }) }));
 
 const detail = { proforma: { id: 'P1', number: 'PF-001', carrierName: 'Transportes SA' } } as unknown as ProformaDetail;
 
@@ -23,7 +31,13 @@ const onClose = vi.fn();
 const open = () => render(<EnviarProformaModal detail={detail} onClose={onClose} onSent={vi.fn()} />);
 const escape = () => fireEvent.keyDown(document, { key: 'Escape' });
 
-beforeEach(() => { onClose.mockReset(); model.value = base(); });
+beforeEach(() => {
+  onClose.mockReset();
+  model.value = base();
+  mail.useGlobal = false;
+  mail.preview.mockReset();
+  mail.queue.mockReset();
+});
 afterEach(cleanup);
 
 describe('EnviarProformaModal · cierre', () => {
@@ -44,5 +58,19 @@ describe('EnviarProformaModal · cierre', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('en localhost permite previsualizar con datos completos y bloquea encolar', async () => {
+    mail.useGlobal = true;
+    mail.preview.mockResolvedValue({
+      version: 1, from: 'aplicacionesolo@ologistics.com', localPreview: true,
+      message: { to: ['qa@example.test'], cc: [], bcc: [], subject: 'Proforma', body: 'Vista previa',
+        format: 'text', fileName: 'proforma.pdf', language: 'es' },
+    });
+    open();
+    const send = await screen.findByRole('button', { name: 'Encolar envío' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.submit(send.closest('form')!);
+    expect(mail.queue).not.toHaveBeenCalled();
   });
 });

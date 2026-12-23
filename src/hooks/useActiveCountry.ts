@@ -48,7 +48,7 @@ export interface ActiveCountryState {
   reload: () => Promise<void>;
 }
 
-export function useActiveCountry(): ActiveCountryState {
+export function useActiveCountry(enabled = true): ActiveCountryState {
   const ctx = useOperationalContext();
   const { countries: permitted, loading: loadingPermissions } = usePermissions();
   const [countries, setCountries] = useState<TarifasCountry[]>([]);
@@ -56,6 +56,7 @@ export function useActiveCountry(): ActiveCountryState {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
+    if (!enabled) return;
     setLoadingList(true);
     setLoadError(null);
     try {
@@ -67,7 +68,7 @@ export function useActiveCountry(): ActiveCountryState {
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => { void reload(); }, [reload]);
 

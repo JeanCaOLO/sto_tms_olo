@@ -54,6 +54,34 @@ def test_driver_starts_own_planned_trip(call, fake_db):
     assert route_params[2] == DRIVER and route_params[13] is not None       # planned_end_time calculado
 
 
+def test_ambiguous_zone_does_not_create_route_guides_or_event(call, fake_db):
+    prepare(fake_db)
+    fake_db.answer('FROM tbl_zones', [{'id': 'zone-a'}, {'id': 'zone-b'}])
+    response = call(START, path={'id': TRIP})
+    assert response['statusCode'] == 409
+    assert body_of(response)['error']['code'] == 'zone_ambiguous'
+    assert not fake_db.wrote('INSERT INTO tbl_routes')
+    assert not fake_db.wrote('INSERT INTO tbl_dispatch_guides')
+    assert not fake_db.wrote('INSERT INTO tbl_tracking_events')
+
+
+def test_existing_route_is_not_rewritten_after_zone_catalog_changes(call, fake_db):
+    prepare(fake_db, existing=[{'id': ROUTE}])
+    fake_db.answer('FROM tbl_zones', [{'id': 'zone-a'}, {'id': 'zone-b'}])
+    response = call(START, path={'id': TRIP})
+    assert response['statusCode'] == 200
+    assert body_of(response)['data']['route_id'] == ROUTE
+    assert not fake_db.wrote('INSERT INTO tbl_routes')
+
+
+def test_zone_lookup_uses_the_plan_country(call, fake_db):
+    prepare(fake_db, trip=plan_trip(country_id='country-cr'))
+    fake_db.answer('FROM tbl_zones', lambda params: [{'id': 'zone-cr'}] if params[2] == 'country-cr' else [])
+    response = call(START, path={'id': TRIP})
+    assert response['statusCode'] == 201
+    assert fake_db.wrote('INSERT INTO tbl_routes')[0][1][11] == 'zone-cr'
+
+
 def test_first_guide_is_planned_after_the_drive_from_the_origin(call, fake_db):
     prepare(fake_db)
     call(START, path={"id": TRIP})

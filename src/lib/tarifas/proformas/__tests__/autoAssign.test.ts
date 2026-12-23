@@ -35,7 +35,7 @@ const status = async (id: string) => (await db().findOne('settlement', id))!.sta
 
 describe('con fases configuradas', () => {
   beforeEach(async () => {
-    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Gerencia', 'Gerente')]);
+    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista'), phase('Gerencia', 'Gerente')]);
   });
 
   it('separa las liquidaciones por moneda aunque sean del mismo transportista', async () => {
@@ -131,7 +131,7 @@ describe('sin fases configuradas', () => {
     expect(await listProformas(COUNTRY)).toHaveLength(0);
     expect(await status('stl_0')).toBe('Borrador');
 
-    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador')]);
+    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista')]);
     expect((await assignPendingSettlements(COUNTRY)).created).toBe(1);
     expect(await status('stl_0')).toBe('En Revisión');
   });

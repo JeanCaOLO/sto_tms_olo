@@ -1,6 +1,8 @@
 // Acciones sobre la proforma según quién mira y en qué punto va. El servidor vuelve a validar todo.
 
+import { useTranslation } from 'react-i18next';
 import Button from '../../../components/base/Button';
+import { requiresCarrierInvoice } from '../../../lib/tarifas/proformas/isCarrierRole';
 import {
   canApprove, currentPhase,
   type PhaseActor, type ProformaDetail,
@@ -17,6 +19,7 @@ interface Props {
 }
 
 export default function DecisionPanel({ detail, actor, canEdit, busy, onAsk }: Props) {
+  const { t } = useTranslation();
   const { proforma, phases } = detail;
   const current = currentPhase(phases);
   // Solo se decide mientras la proforma está en revisión (una anulada o aprobada ya no tiene turno).
@@ -28,19 +31,19 @@ export default function DecisionPanel({ detail, actor, canEdit, busy, onAsk }: P
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {!myTurn && proforma.status === 'En Revisión' && current && (
-        <span className="mr-auto text-xs text-slate-500">Esperando a: {current.approverLabel}</span>
+        <span className="mr-auto text-xs text-slate-500">{t('proformas.waitingFor', { approver: current.approverLabel })}</span>
       )}
       {myTurn && (
         <>
-          <Button variant="danger" disabled={busy} icon={<i className="ri-close-line" />} onClick={() => onAsk('reject')}>Rechazar</Button>
-          <Button variant="success" disabled={busy} icon={<i className="ri-check-line" />} onClick={() => onAsk('approve')}>Aprobar fase</Button>
+          <Button variant="danger" disabled={busy} icon={<i className="ri-close-line" />} onClick={() => onAsk('reject')}>{t('proformas.reject')}</Button>
+          <Button variant="success" disabled={busy} icon={<i className="ri-check-line" />} onClick={() => onAsk('approve')}>{t(requiresCarrierInvoice(current?.id) ? 'proformas.acceptWithInvoice' : 'proformas.approvePhase')}</Button>
         </>
       )}
       {rejected && (
-        <span className="mr-auto text-xs text-red-600">Rechazada: está en Reclamos, donde el liquidador reinicia la liquidación o apela.</span>
+        <span className="mr-auto text-xs text-red-600">{t('proformas.rejectedHelp')}</span>
       )}
       {open && canEdit && (
-        <Button variant="secondary" disabled={busy} onClick={() => onAsk('annul')}>Anular proforma</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => onAsk('annul')}>{t('proformas.annulProforma')}</Button>
       )}
     </div>
   );
