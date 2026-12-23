@@ -55,10 +55,11 @@ import oms_log
 import reglas_config
 from models import PedidoCandidato, PedidoPK, RegistroPrioridad
 
-# Permiso del módulo OMS para la acción manual "Procesar a Eflow". Usa el vocabulario
-# de acciones del RBAC (permissions.ACTIONS); "edit" cubre la mutación de liberar.
-# TODO(rol): confirmar el módulo/acción exactos cuando el RBAC del OMS esté definido.
-PERMISO_PROCESAR = ("oms", "edit")
+# Permiso de la liberación manual a eFlow ("Liberar pedido" y "Procesar a Eflow" por viaje).
+# Es un módulo propio de la matriz (sql/89): lo tienen el rol Coordinador y los
+# administradores (Admin, SuperAdministrador…, por código: todo el catálogo sin filas).
+# Tener `oms.cola` (ver o editar la Cola) NO basta.
+PERMISO_PROCESAR = ("oms.liberar", "edit")
 
 
 def _modo() -> str:

@@ -21,7 +21,7 @@ export default {
   'omsBandeja.colTotalAmount': 'Total Amount',
   'omsBandeja.colWeight': 'Weight (kg)',
   'omsBandeja.colVolume': 'Volume (m³)',
-  'omsBandeja.colItemCount': 'No. of items',
+  'omsBandeja.colItemCount': 'No. of lines',
   'omsBandeja.colObservations': 'Notes',
   'omsBandeja.colDispatchDate': 'Delivery Date',
   'omsBandeja.colCreatedDate': 'Created Date',

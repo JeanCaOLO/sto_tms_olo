@@ -5,12 +5,14 @@ import { formatoMonto } from '../moneda';
 
 interface OrderDetailModalProps {
   order: QueueOrder;
-  onLiberar: () => void;
+  /** Sin él no se muestra el botón: el usuario no tiene permiso de liberar (oms.liberar). */
+  onLiberar?: () => void;
   onClose: () => void;
 }
 
 // FR3.6 — detalle del pedido en modal (reemplaza el panel lateral). Incluye el
-// desglose de reglas (suma = score, FR5.5) y el botón "Liberar pedido".
+// desglose de reglas (suma = score, FR5.5) y el botón "Liberar pedido" (solo
+// Coordinador y administradores, sql/89).
 export default function OrderDetailModal({ order, onLiberar, onClose }: OrderDetailModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40" role="dialog" aria-modal="true" aria-label={`Detalle del pedido ${order.ref}`}>
@@ -37,7 +39,7 @@ export default function OrderDetailModal({ order, onLiberar, onClose }: OrderDet
           <div className="flex justify-between"><span className="text-slate-500">Monto Total</span><span className="text-slate-900">{formatoMonto(order.totalAmount, order.country)}</span></div>
           <div className="flex justify-between"><span className="text-slate-500">Peso (kg)</span><span className="text-slate-900">{order.weight.toFixed(1)}</span></div>
           <div className="flex justify-between"><span className="text-slate-500">Volumen (m³)</span><span className="text-slate-900">{order.volume.toFixed(1)}</span></div>
-          <div className="flex justify-between"><span className="text-slate-500">Artículos</span><span className="text-slate-900">{order.itemCount}</span></div>
+          <div className="flex justify-between"><span className="text-slate-500">Cantidad de líneas</span><span className="text-slate-900">{order.itemCount}</span></div>
           <div className="flex justify-between"><span className="text-slate-500">Fecha despacho</span><span className="text-slate-900">{order.dispatchDate}</span></div>
           <div className="flex justify-between"><span className="text-slate-500">Fecha creación</span><span className="text-slate-900">{order.createdDate}</span></div>
           <div className="flex justify-between"><span className="text-slate-500">Ingreso</span><span className="text-slate-900">{order.intakeTime}</span></div>
@@ -84,7 +86,9 @@ export default function OrderDetailModal({ order, onLiberar, onClose }: OrderDet
 
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Cerrar</Button>
-          <Button variant="primary" icon={<i className="ri-send-plane-line"></i>} onClick={onLiberar}>Liberar pedido</Button>
+          {onLiberar && (
+            <Button variant="primary" icon={<i className="ri-send-plane-line"></i>} onClick={onLiberar}>Liberar pedido</Button>
+          )}
         </div>
       </div>
     </div>

@@ -69,7 +69,7 @@ export interface QueueOrder {
   totalAmount: number;     // Monto Total
   weight: number;          // Peso (kg)
   volume: number;          // Volumen (m³)
-  itemCount: number;       // número de artículos del pedido
+  itemCount: number;       // cantidad de líneas del pedido (tbl_orders.total_items)
   observations: string;    // Observaciones (texto libre del vendedor)
   dispatchDate: string;    // Fecha de Entrega (ISO date) — delivery_date
   salidaDate?: string;     // Fecha de SALIDA del viaje (ISO date) — dispatch_date; la que decide la liberación (salida − 1). Opcional: el mock no la trae.
