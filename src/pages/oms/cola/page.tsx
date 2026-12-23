@@ -8,8 +8,8 @@ import { priorityLabel, type QueueOrder } from '../types';
 import OrderDetailModal from './OrderDetailModal';
 import LiberarPedidoModal from './OverrideModal';
 import { useColaController } from './useColaController';
+import { formatoMonto } from '../moneda';
 
-const money = (n: number) => n.toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // Solo la fecha (YYYY-MM-DD), sin la hora: sirve para date ('2026-10-25') y para
 // timestamp ('2026-10-16T13:25:...' o '2026-10-16 13:25:...').
 const soloFecha = (v: string) => (v ? v.slice(0, 10) : '');
@@ -44,7 +44,7 @@ export default function OmsColaPage() {
     { key: 'orderType', header: t('omsQueue.colOrderType'), accessor: (o) => o.orderType, sortable: true, filterable: true },
     { key: 'customer', header: t('omsQueue.colCustomer'), accessor: (o) => o.customer, sortable: true, filterable: true },
     { key: 'route', header: t('omsQueue.colRoute'), accessor: (o) => o.route, sortable: true, filterable: true },
-    { key: 'totalAmount', header: t('omsQueue.colTotalAmount'), accessor: (o) => o.totalAmount, sortable: true, align: 'right', render: (o) => money(o.totalAmount) },
+    { key: 'totalAmount', header: t('omsQueue.colTotalAmount'), accessor: (o) => o.totalAmount, sortable: true, align: 'right', render: (o) => formatoMonto(o.totalAmount, o.country) },
     { key: 'weight', header: t('omsQueue.colWeight'), accessor: (o) => o.weight, sortable: true, align: 'right', render: (o) => o.weight.toFixed(1) },
     { key: 'volume', header: t('omsQueue.colVolume'), accessor: (o) => o.volume, sortable: true, align: 'right', render: (o) => o.volume.toFixed(1) },
     { key: 'itemCount', header: t('omsQueue.colItemCount'), accessor: (o) => o.itemCount, sortable: true, align: 'right' },
