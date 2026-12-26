@@ -29,6 +29,7 @@ export default function GuiaImprimible({ guia, porPedido, impresoEl }: Props) {
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm mt-3">
           <Dato k="Fecha" v={new Date(`${guia.plan_date}T12:00:00`).toLocaleDateString('es-ES')} />
+          <Dato k="N.º de viaje" v={guia.numero_viaje || DASH} />
           <Dato k="Ruta / Zona" v={guia.zona || DASH} />
           <Dato k="Conductor" v={guia.conductor} />
           <Dato k="Vehículo" v={guia.vehiculo} />

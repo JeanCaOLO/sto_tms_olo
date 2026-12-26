@@ -80,6 +80,8 @@ def test_sin_flota_propia_del_pais_no_planifica(monkeypatch):
     def query(sql, params):
         if "tbl_vehicles" in sql:
             return []  # la flota propia es de Costa Rica; el almacén es de Venezuela
+        if "external_code" in sql:
+            return [{"external_code": "0001"}]
         return [_pedido(1)]
 
     monkeypatch.setattr(pb.pg, "query", query)

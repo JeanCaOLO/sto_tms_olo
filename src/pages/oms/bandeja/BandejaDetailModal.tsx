@@ -5,6 +5,7 @@ import Input from '../../../components/base/Input';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { cambiarFechaEntrega, type BandejaOrder } from './bandeja-api';
 import KindBadge from './KindBadge';
+import { formatoMonto } from '../moneda';
 
 interface BandejaDetailModalProps {
   order: BandejaOrder;
@@ -61,7 +62,7 @@ export default function BandejaDetailModal({ order, onClose, onDateChanged }: Ba
           {dato('ID Sucursal', order.branchId)}
           {dato('Cliente', order.customer)}
           {dato('Zona', order.route)}
-          {order.kind === 'delivery' && dato('Monto Total', order.totalAmount.toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+          {order.kind === 'delivery' && dato('Monto Total', formatoMonto(order.totalAmount, order.country))}
           {order.kind === 'delivery' && dato('Peso (kg)', order.weight.toFixed(1))}
           {order.kind === 'delivery' && dato('Volumen (m³)', order.volume.toFixed(1))}
           {dato(order.kind === 'pickup' ? 'Cantidad' : 'Artículos', order.itemCount)}

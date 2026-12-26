@@ -39,6 +39,10 @@ Parameters:
     Default: "no"
     AllowedValues: ["no", "si"]
     Description: si = el solver puede usar camiones de transportistas terceros del país cuando la flota propia ya tiene viaje ese día (costo propio equivalente x 1,3). Fase 6.
+  CompaniasSoloTerceros:
+    Type: String
+    Default: "0029"
+    Description: Códigos eFlow de las compañías que van siempre con transportistas terceros, nunca con flota propia (separados por coma). 0029 = EPA (tiendas en articulado/contenedor; OLO CR no tiene articulados).
   TnModo:
     Type: String
     Default: linea
@@ -120,6 +124,7 @@ Resources:
           TN_MODO: !Ref TnModo
           COSTOS_MODO: !Ref CostosModo
           USAR_TERCEROS: !Ref UsarTerceros
+          COMPANIAS_SOLO_TERCEROS: !Ref CompaniasSoloTerceros
           TN_MIN_POR_DIA: !Ref TnMinPorDia
           TN_MAX_DIAS: !Ref TnMaxDias
           ROUTING_RUNS_RETENCION_DIAS: !Ref RoutingRunsRetencionDias

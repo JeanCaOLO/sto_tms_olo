@@ -277,3 +277,16 @@ def test_sin_camiones_los_pedidos_salen_en_viajes_sin_camion_con_tope_de_paradas
     viajes = mr.viajes_sin_camion("Z", pedidos)
     assert [len(v["pedidos"]) for v in viajes] == [mr.MAX_PARADAS, 1]
     assert all(v["veh"] is None and v["zona"] == "Z" for v in viajes)
+
+
+def test_epa_va_solo_con_terceros_aunque_el_interruptor_este_apagado(monkeypatch):
+    pb = load_stack_module("planning", "plan_builder")
+    costos = load_stack_module("planning", "costos")
+    monkeypatch.setattr(pb.pg, "query", lambda sql, params: [{"id": "T", "plate": "T", "cw": 1.0, "cv": 1.0, "propio": False}]
+                        if "is_flota_propia, false" in sql else [{"id": "P", "plate": "P", "cw": 1.0, "cv": 1.0}])
+    monkeypatch.delenv("USAR_TERCEROS", raising=False)
+    assert [(c["id"], c["propio"]) for c in pb.flota_del_almacen("org", "wh", solo_terceros=True)] == [("T", False)]
+    monkeypatch.delenv("COMPANIAS_SOLO_TERCEROS", raising=False)
+    assert costos.solo_terceros("0029") and not costos.solo_terceros("0109") and not costos.solo_terceros(None)
+    monkeypatch.setenv("COMPANIAS_SOLO_TERCEROS", "0109, 0029")
+    assert costos.solo_terceros("0109")

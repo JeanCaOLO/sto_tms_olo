@@ -42,6 +42,14 @@ def modo() -> str:
     return MODO_REALES if os.environ.get("COSTOS_MODO", "").strip().lower() == MODO_REALES else MODO_FIJO
 
 
+def solo_terceros(cia: str | None) -> bool:
+    """La compañía (código eFlow) va SIEMPRE con transportistas terceros, nunca con flota propia.
+    EPA (0029): sus tiendas van en camión articulado o contenedor y OLO Costa Rica no tiene
+    articulados (reunión 2026-12-22). COMPANIAS_SOLO_TERCEROS = códigos separados por coma."""
+    codigos = os.environ.get("COMPANIAS_SOLO_TERCEROS", "0029")
+    return bool(cia) and cia in {c.strip() for c in codigos.split(",") if c.strip()}
+
+
 def usar_terceros() -> bool:
     """USAR_TERCEROS=si: el solver puede usar camiones de transportistas terceros del país
     cuando la flota propia ya tiene viaje ese día (antes que repetir un camión propio)."""

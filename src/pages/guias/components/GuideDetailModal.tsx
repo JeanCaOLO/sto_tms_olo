@@ -4,7 +4,7 @@ import Button from '../../../components/base/Button';
 import ArticulosTabla from './ArticulosTabla';
 import GuiaImprimible from './GuiaImprimible';
 import { useArticulosGuia } from '../use-articulos-guia';
-import { fmtKg, totalesDeGuia, type Guia } from '../guia-model';
+import { fmtKg, nombreArchivoGuia, totalesDeGuia, type Guia } from '../guia-model';
 import type { PlanStop } from '../../planificacion/planes-types';
 import type { Articulo } from '../articulos-api';
 
@@ -34,6 +34,14 @@ export default function GuideDetailModal({ guia, onClose }: Props) {
   const t = totalesDeGuia(guia);
   const impresoEl = useMemo(() => new Date().toLocaleString('es-ES'), []); // congelado al abrir
 
+  // El título de la página es el nombre que propone «Guardar como PDF»; se restaura al terminar.
+  const imprimir = () => {
+    const previo = document.title;
+    window.addEventListener('afterprint', () => { document.title = previo; }, { once: true });
+    document.title = nombreArchivoGuia(guia);
+    window.print();
+  };
+
   // Cerrar con Escape (lo más esperado en un modal).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -52,7 +60,7 @@ export default function GuideDetailModal({ guia, onClose }: Props) {
             {guia.plan_status === 'completed' ? <Badge variant="success">Completada</Badge> : <Badge variant="info">Confirmada</Badge>}
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" onClick={() => window.print()} disabled={cargando}>
+            <Button variant="secondary" onClick={imprimir} disabled={cargando}>
               <i className={`mr-1 ${cargando ? 'ri-loader-4-line animate-spin' : 'ri-printer-line'}`}></i>
               {cargando ? 'Cargando…' : 'Imprimir'}
             </Button>
@@ -64,7 +72,7 @@ export default function GuideDetailModal({ guia, onClose }: Props) {
 
         <div className="p-6 space-y-4">
           <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-            {([['Fecha', new Date(`${guia.plan_date}T12:00:00`).toLocaleDateString('es-ES')], ['Ruta / Zona', guia.zona || DASH], ['Conductor', guia.conductor], ['Vehículo', guia.vehiculo]] as [string, string][]).map(([k, v]) => (
+            {([['Fecha', new Date(`${guia.plan_date}T12:00:00`).toLocaleDateString('es-ES')], ['N.º de viaje', guia.numero_viaje || DASH], ['Ruta / Zona', guia.zona || DASH], ['Conductor', guia.conductor], ['Vehículo', guia.vehiculo]] as [string, string][]).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3 border-b border-slate-100 py-1">
                 <span className="text-slate-500">{k}</span><span className="text-slate-900 font-medium text-right">{v}</span>
               </div>

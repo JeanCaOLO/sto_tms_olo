@@ -29,6 +29,13 @@ export function guideNumber(plan: RoutePlan, trip: PlanTrip): string {
   return `G-${plan.plan_date}-${String(trip.sequence_order).padStart(2, '0')}`;
 }
 
+// Nombre del PDF al «Guardar como PDF»: el navegador usa el título de la página, que era
+// el mismo para todas las guías. El nº de viaje ya distingue fecha, destino, cliente y viaje.
+export function nombreArchivoGuia(guia: Pick<Guia, 'numero_viaje' | 'guide_number' | 'zona'>): string {
+  const partes = ['Guia', guia.numero_viaje || guia.guide_number, guia.zona];
+  return partes.filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, '-').trim();
+}
+
 // Formatea un peso en kg sin ruido de float (0.1+0.2 → "0.3 kg", no "0.300…04").
 export const fmtKg = (n: number | null | undefined): string =>
   n == null ? '—' : `${Number(n.toFixed(2))} kg`;
