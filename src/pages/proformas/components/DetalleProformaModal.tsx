@@ -52,7 +52,7 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
   const [pending, setPending] = useState<Pending | null>(null);
   const [sending, setSending] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState(false);
+  const [downloadNotice, setDownloadNotice] = useState<'failed' | 'withoutRecipient' | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const [readingInvoice, setReadingInvoice] = useState(false);
@@ -100,13 +100,14 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
   async function downloadProforma() {
     if (!proforma || downloading) return;
     setDownloading(true);
-    setDownloadError(false);
+    setDownloadNotice(null);
     try {
       const document = await getProformaDocumentDetail(proforma.id);
       if (!document) throw new Error('Proforma no disponible');
       downloadBlob(await renderProformaPdf(document), `Proforma-${proforma.number}.pdf`);
+      if (document.recipientUnavailable) setDownloadNotice('withoutRecipient');
     } catch {
-      setDownloadError(true);
+      setDownloadNotice('failed');
     } finally {
       setDownloading(false);
     }
@@ -176,7 +177,8 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
             </section>
           </>
         )}
-        {downloadError && <p role="alert" className="text-sm text-red-700">{t('proformas.generatePdfError')}</p>}
+        {downloadNotice === 'failed' && <p role="alert" className="text-sm text-red-700">{t('proformas.generatePdfError')}</p>}
+        {downloadNotice === 'withoutRecipient' && <p role="status" className="text-sm text-amber-800">{t('proformas.downloadWithoutRecipient')}</p>}
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
           {proforma && (
             <Button variant="secondary" disabled={downloading} icon={<i className={downloading ? 'ri-loader-4-line animate-spin' : 'ri-download-2-line'} />} onClick={() => void downloadProforma()}>

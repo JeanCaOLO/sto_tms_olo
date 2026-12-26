@@ -284,6 +284,7 @@ export default {
   "proformas.recordEmailError": "The email was sent but could not be recorded: {{error}}",
   "proformas.prepareEmailError": "Could not prepare the email.",
   "proformas.generatePdfError": "Could not generate the PDF.",
+  "proformas.downloadWithoutRecipient": "The PDF was downloaded without the carrier contact details because they were unavailable.",
   "proformas.sendEmailError": "Could not send the email.",
   "proformas.detailLoadError": "Could not load the pro forma.",
   "proformas.missingSettlement": "Settlement not found.",

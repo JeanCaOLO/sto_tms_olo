@@ -252,7 +252,7 @@ def test_local_habilita_vista_previa_sin_variables_ni_conexion_smtp(monkeypatch)
     assert not tariff.rules.can_enqueue()
     monkeypatch.setattr(worker.smtp_transport, "read_settings", lambda *args: pytest.fail("SMTP real"))
     monkeypatch.setattr(worker, "call", lambda *args: pytest.fail("La vista previa no ejecuta el worker"))
-    assert worker.status(True) == {"email": "aplicacionesolo@ologistics.com", "connected": False, "localPreview": True}
+    assert worker.status(True) == {"email": None, "connected": False, "localPreview": True}
     assert worker.process_one() == {"processed": False}
     for operation in ("publish", "manual", "test", "claim", "ready", "finish", "resolve"):
         result = tariff.dispatch({"operation": operation, "user_id": "auth-user-id"})
@@ -260,6 +260,27 @@ def test_local_habilita_vista_previa_sin_variables_ni_conexion_smtp(monkeypatch)
     monkeypatch.setattr(tariff, "_require_configuration_access", lambda _: "admin-local")
     result = tariff.dispatch({"operation": "preview", "user_id": "auth-user-id", "data": {"rule": {"name": "Local"}}})
     assert result["ok"] and "QA-0001" in result["result"]["subject"]
+
+
+@pytest.mark.parametrize(("configured", "expected"), [
+    (" NO-REPLY-TMS@ologistics.com ", "no-reply-tms@ologistics.com"),
+    ("dirección-inválida", None),
+])
+def test_remitente_configurado_en_conexion_y_vista_previa_local(monkeypatch, configured, expected):
+    monkeypatch.setenv("TMS_LOCAL_MAIL_PREVIEW", "on")
+    monkeypatch.setenv("TMS_MAIL_GLOBAL_SENDER", configured)
+    app = load_stack_module("tarifas-mail")
+    worker = app.global_mail
+    monkeypatch.setattr(worker.smtp_transport, "read_settings", lambda *args: pytest.fail("SMTP real"))
+    monkeypatch.setattr(worker, "call", lambda *args, **kwargs: {})
+
+    status = worker.status(True)
+    assert status == {"email": expected, "connected": False, "localPreview": True}
+    response = app.handler(http_event("GET /api/tarifas-mail/proformas/{id}/preview",
+                                      path={"id": "pro-local"},
+                                      user={"id": "qa-user", "email": "qa@example.test"}), None)
+    assert response["statusCode"] == 200
+    assert body_of(response)["data"] == {"from": expected, "localPreview": True}
 
 
 def test_local_bloquea_envio_legacy_aunque_global_este_apagado(monkeypatch):

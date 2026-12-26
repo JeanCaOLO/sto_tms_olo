@@ -284,6 +284,7 @@ export default {
   "proformas.recordEmailError": "El correo se envió, pero no se pudo registrar: {{error}}",
   "proformas.prepareEmailError": "No se pudo preparar el correo.",
   "proformas.generatePdfError": "No se pudo generar el PDF.",
+  "proformas.downloadWithoutRecipient": "El PDF se descargó sin los datos de contacto del transportista porque no estaban disponibles.",
   "proformas.sendEmailError": "No se pudo enviar el correo.",
   "proformas.detailLoadError": "No se pudo cargar la proforma.",
   "proformas.missingSettlement": "No se encontró la liquidación.",

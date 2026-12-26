@@ -112,16 +112,21 @@ export async function getProformaDetail(id: string): Promise<ProformaDetail | nu
  * Detalle para el PDF: conserva la proforma/ítems y reemplaza los resúmenes por liquidaciones
  * completas para leer el reparto (`allocation`) congelado. El detalle de pantalla sigue liviano.
  */
-export async function getProformaDocumentDetail(id: string): Promise<ProformaDetail | null> {
+export async function getProformaDocumentDetail(id: string): Promise<(ProformaDetail & { recipientUnavailable: boolean }) | null> {
   const detail = await getProformaDetail(id);
   if (!detail) return null;
   const [settlements, recipient] = await Promise.all([
     listSettlementsByIds(detail.items.map((item) => item.settlementId)),
-    apiFetch(`/tarifas/proformas/${encodeURIComponent(id)}/document-recipient`),
+    apiFetch(`/tarifas/proformas/${encodeURIComponent(id)}/document-recipient`).catch(() => null),
   ]);
+  // La API devuelve 404 tanto si la proforma falta como si está fuera del alcance del usuario.
+  if (recipient && !recipient.ok && recipient.status < 500) {
+    throw new Error(recipient.body?.error?.message ?? 'No se pudo consultar el destinatario de la proforma.');
+  }
   return {
     ...detail, settlements: new Map(settlements.map((settlement) => [settlement.id, settlement])),
-    recipient: recipient.ok ? (recipient.body as { data?: ProformaDetail['recipient'] })?.data : undefined,
+    recipient: recipient?.ok ? (recipient.body as { data?: ProformaDetail['recipient'] })?.data : undefined,
+    recipientUnavailable: !recipient?.ok,
   };
 }
 

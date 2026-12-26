@@ -49,7 +49,11 @@ def call(operation: str, user_id: str = "", data: dict | None = None, proforma_i
 
 def status(verify: bool) -> dict:
     if local_preview():
-        return {"email": "aplicacionesolo@ologistics.com", "connected": False, "localPreview": True}
+        try:
+            preview_sender = sender()
+        except gmail_send.MailError:
+            preview_sender = None
+        return {"email": preview_sender, "connected": False, "localPreview": True}
     expected_sender = sender()
     settings = smtp_transport.read_settings(expected_sender)
     result = {"email": expected_sender, "connected": settings is not None}
