@@ -36,8 +36,8 @@ export default function DetalleLiquidacionModal({ settlement, onClose }: Props) 
 
   return (
     <Modal isOpen onClose={onClose} ariaLabel={`Liquidación ${settlement.number}`} widthClass="max-w-4xl">
-        <div className="sticky top-0 bg-white flex items-center justify-between px-6 py-4 border-b border-slate-200 z-10">
-          <div>
+        <div className="sticky top-0 bg-white flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-200 z-10">
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h2 className="text-lg font-semibold text-slate-800">
               {settlement.number}
               {settlement.tripNumber && (
@@ -50,16 +50,16 @@ export default function DetalleLiquidacionModal({ settlement, onClose }: Props) 
               Emitida el {settlement.settlementDate} · así quedó congelada, sin recalcular.
             </p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Cerrar">
+          <button onClick={onClose} className="shrink-0 text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Cerrar">
             <i className="ri-close-line text-xl"></i>
           </button>
         </div>
 
-        <div className="px-6 py-5 space-y-5">
+        <div className="px-4 py-5 sm:px-6 space-y-5">
           {puedeConfigurar && <InterruptorVista extendida={extendida} onChange={setExtendida} />}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Badge variant="default">{settlement.status}</Badge>
-            <span className="text-2xl font-bold text-teal-700">
+            <span className="min-w-0 text-2xl font-bold text-teal-700 [overflow-wrap:anywhere]">
               {formatMoney(settlement.totalAmount, settlement.currency)}
             </span>
             {settlement.excludedSeqs.length > 0 && (
@@ -122,7 +122,7 @@ export default function DetalleLiquidacionModal({ settlement, onClose }: Props) 
           )}
         </div>
 
-        <div className="sticky bottom-0 bg-white flex justify-end gap-2 px-6 py-4 border-t border-slate-200">
+        <div className="sticky bottom-0 bg-white flex flex-wrap justify-end gap-2 px-4 py-4 sm:px-6 border-t border-slate-200">
           <Button variant="secondary" onClick={() => print(settlement)}>
             <i className="ri-file-pdf-2-line mr-2"></i>
             Descargar PDF

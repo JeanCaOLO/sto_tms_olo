@@ -513,10 +513,8 @@ export default function DataTable<T>({
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-slate-100 bg-white/70 backdrop-blur-sm">
-        {hideSearch ? (
-          <div className="flex-1 min-w-[220px]" />
-        ) : (
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+        {!hideSearch && (
+          <div className="relative min-w-0 max-w-sm flex-1 basis-56">
             <div className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center text-slate-400">
               <i className="ri-search-line text-sm"></i>
             </div>
@@ -528,7 +526,7 @@ export default function DataTable<T>({
             />
           </div>
         )}
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3">
           {activeFilterCount > 0 && (
             <button
               onClick={() => setColumnFilters({})}

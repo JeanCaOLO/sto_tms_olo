@@ -20,9 +20,9 @@ interface LoadMoreProps {
 
 export function LoadMoreBar({ shown, loading, onLoadMore }: LoadMoreProps) {
   return (
-    <div className="flex items-center justify-between rounded-lg bg-slate-50 px-4 py-2 text-xs text-slate-500">
-      <span>Se muestran las {shown} liquidaciones más recientes; hay más antiguas.</span>
-      <Button variant="secondary" size="sm" onClick={onLoadMore} disabled={loading}>
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-4 py-2 text-xs text-slate-500">
+      <span className="min-w-0">Se muestran las {shown} liquidaciones más recientes; hay más antiguas.</span>
+      <Button className="ml-auto" variant="secondary" size="sm" onClick={onLoadMore} disabled={loading}>
         {loading ? 'Cargando…' : 'Cargar más antiguas'}
       </Button>
     </div>

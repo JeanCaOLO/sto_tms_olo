@@ -96,7 +96,7 @@ export default function LiquidacionesPage() {
             className="flex border-b border-slate-200"
             tabClassName={getTabClass}
           />
-          <div className="grid w-full min-w-0 grid-cols-2 gap-3 lg:w-auto">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:w-auto">
             <Input label="Desde" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             <Input label="Hasta" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>

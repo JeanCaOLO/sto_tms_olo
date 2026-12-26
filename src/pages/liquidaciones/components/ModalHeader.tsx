@@ -20,11 +20,11 @@ export function ModalHeader({
   onClose,
 }: Props) {
   return (
-    <div className="shrink-0 bg-white flex items-center justify-between px-6 py-4 border-b border-slate-200">
-      <div>
+    <div className="shrink-0 bg-white grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-4 sm:flex sm:items-center sm:px-6 border-b border-slate-200">
+      <div className="min-w-0 flex-1">
         <h2 className="text-lg font-semibold text-slate-800">
           {reliquidando ? 'Re-liquidar viaje' : 'Liquidar viaje'}
-          {tripNumber && <span className="ml-2 text-sm font-normal text-slate-500">{tripNumber}</span>}
+          {tripNumber && <span className="ml-2 text-sm font-normal text-slate-500 [overflow-wrap:anywhere]">{tripNumber}</span>}
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">
           {reliquidando
@@ -32,8 +32,12 @@ export function ModalHeader({
             : 'Revise los datos del viaje. El total se calcula solo.'}
         </p>
       </div>
-      {puedeConfigurar && <InterruptorVista extendida={extendida} onChange={onExtendidaChange} />}
-      <button onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Cerrar">
+      {puedeConfigurar && (
+        <div className="col-span-2 row-start-2">
+          <InterruptorVista extendida={extendida} onChange={onExtendidaChange} />
+        </div>
+      )}
+      <button onClick={onClose} className="col-start-2 row-start-1 shrink-0 text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Cerrar">
         <i className="ri-close-line text-xl" />
       </button>
     </div>

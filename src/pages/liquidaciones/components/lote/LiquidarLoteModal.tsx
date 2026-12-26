@@ -94,8 +94,8 @@ export default function LiquidarLoteModal({ trips, onClose, onEmitted }: Props) 
       widthClass={simple ? 'max-w-4xl' : 'max-w-7xl'}
       closeOnBackdrop={false}
     >
-      <div className="shrink-0 bg-white flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200">
-        <div>
+      <div className="shrink-0 bg-white grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-4 sm:flex sm:items-center sm:px-6 border-b border-slate-200">
+        <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold text-slate-800">
             Liquidar {lista.length} viaje{lista.length === 1 ? '' : 's'}
           </h2>
@@ -103,8 +103,12 @@ export default function LiquidarLoteModal({ trips, onClose, onEmitted }: Props) 
             Despliega un viaje para revisarlo o editarlo. Cada uno se emite por separado.
           </p>
         </div>
-        {puedeConfigurar && <InterruptorVista extendida={extendida} onChange={setExtendida} />}
-        <button onClick={cerrar} className="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Cerrar">
+        {puedeConfigurar && (
+          <div className="col-span-2 row-start-2">
+            <InterruptorVista extendida={extendida} onChange={setExtendida} />
+          </div>
+        )}
+        <button onClick={cerrar} className="col-start-2 row-start-1 shrink-0 text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Cerrar">
           <i className="ri-close-line text-xl" />
         </button>
       </div>
@@ -123,18 +127,18 @@ export default function LiquidarLoteModal({ trips, onClose, onEmitted }: Props) 
         ))}
       </ul>
 
-      <div className="shrink-0 bg-white flex items-center justify-between gap-4 px-6 py-4 border-t border-slate-200">
-        <div className="text-sm text-slate-600">
+      <div className="shrink-0 bg-white flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6 border-t border-slate-200">
+        <div className="min-w-0 space-y-1 text-sm text-slate-600 [overflow-wrap:anywhere]">
           {listos.length > 0 && monedas.size === 1 && (
-            <>Total a pagar: <strong className="text-teal-700">{formatMoney(total, currency)}</strong></>
+            <p>Total a pagar: <strong className="text-teal-700">{formatMoney(total, currency)}</strong></p>
           )}
           {listos.length < pendientes.length && (
-            <span className="ml-3 text-xs text-amber-700">
+            <p className="text-xs text-amber-700">
               {pendientes.length - listos.length} sin poder emitirse aún (bloqueados, con error o calculando).
-            </span>
+            </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={cerrar} disabled={running}>Cancelar</Button>
           <Button onClick={() => void emitirTodos()} disabled={running || listos.length === 0}>
             <i className="ri-save-line mr-1" />
