@@ -6,15 +6,21 @@ biblioteca estándar. Si falta un logo o un dato, el documento conserva el texto
 import json
 import re
 import struct
+import textwrap
 import unicodedata
 import zlib
-from decimal import Decimal, InvalidOperation
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 
 PAGE_WIDTH = 595
 PAGE_HEIGHT = 842
 BOTTOM = 56
-ROW_HEIGHT = 24
+ROW_HEIGHT = 68
+TABLE_HEIGHT = 23
+HOUSE_HEIGHT = 46
+HOUSE_HEADER = 20
+TOTAL_HEIGHT = 88
 LOGO_DIR = Path(__file__).resolve().parent / "assets" / "logos"
 
 TEAL = (0.0, 0.655, 0.522)
@@ -22,27 +28,55 @@ INK = (0.09, 0.12, 0.20)
 MUTED = (0.39, 0.45, 0.53)
 LINE = (0.86, 0.89, 0.93)
 SOFT = (0.95, 0.97, 0.98)
+STRIPE = (0.984, 0.988, 0.992)
 WHITE = (1.0, 1.0, 1.0)
+OLO_NAME = "Overseas Logistics Operations"
+OLO_CONTACT = (
+    "Centro logístico IRO (CLIRO), Bodega 100A",
+    "200 mts al oeste de la Iglesia Católica El Coyol, Alajuela",
+    "Tel: 2205 2525 | Email: Olo@Olo.com",
+)
 
 LABELS = {
     "es": {
-        "title": "Proforma", "carrier": "Transportista", "period": "Periodo", "currency": "Moneda",
-        "count": "Liquidaciones", "date": "Fecha", "houses": "Subtotales por casa comercial",
+        "title": "Proforma", "carrier": "Pagar a · Empresa transportista", "period": "Periodo", "currency": "Moneda",
+        "count": "Liquidaciones", "date": "Fecha", "houses": "Casas pagadoras",
         "settlement": "Liquidación", "trip": "Viaje", "amount": "Importe", "total": "Total",
         "excluded": "Liquidaciones excluidas", "page": "Página {page} de {total}",
+        "validity": "Válida por 15 días calendario desde la fecha de emisión.",
     },
     "en": {
-        "title": "Pro forma", "carrier": "Carrier", "period": "Period", "currency": "Currency",
-        "count": "Settlements", "date": "Date", "houses": "Subtotals by commercial house",
+        "title": "Pro forma", "carrier": "Pay to · Transport company", "period": "Period", "currency": "Currency",
+        "count": "Settlements", "date": "Date", "houses": "Paying commercial houses",
         "settlement": "Settlement", "trip": "Trip", "amount": "Amount", "total": "Total",
         "excluded": "Excluded settlements", "page": "Page {page} of {total}",
+        "validity": "Valid for 15 calendar days from the issue date.",
     },
 }
+CHARGE_KEYS = ("base", "discount", "client_freight", "insurance", "tax", "other")
+LABELS["es"].update({
+    "due": "Vencimiento: {date} · 15 días calendario desde la emisión",
+    "status": "Estado", "tax_id": "Identificación fiscal",
+    "departure": "Fecha de salida", "route": "Ruta / zona", "driver": "Conductor / placa",
+    "orders": "Pedidos", "clients": "Clientes", "cargo": "Transportado", "base": "Base de flete",
+    "discount": "Descuentos", "client_freight": "Flete por cliente", "insurance": "Seguro",
+    "tax": "Impuestos", "other": "Otros cargos", "subtotal": "Subtotal", "total": "Total general",
+})
+LABELS["en"].update({
+    "due": "Due date: {date} · 15 calendar days from issue",
+    "status": "Status", "tax_id": "Tax ID",
+    "departure": "Departure date", "route": "Route / zone", "driver": "Driver / plate",
+    "orders": "Orders", "clients": "Clients", "cargo": "Cargo value", "base": "Base freight",
+    "discount": "Discounts", "client_freight": "Freight per customer", "insurance": "Insurance",
+    "tax": "Taxes", "other": "Other charges", "subtotal": "Subtotal", "total": "Grand total",
+})
+EN_STATUS = {"Borrador": "Draft", "En Revisión": "In review", "Aprobado": "Approved", "Pagado": "Paid", "Anulado": "Voided"}
+
 LOGO_RESOURCES = {"ologistics": "ImOlo", "epa": "ImEpa", "cofersa": "ImCofersa"}
 
 
 def _text(value) -> bytes:
-    safe = " ".join(str(value or "").split()).encode("cp1252", errors="replace")
+    safe = " ".join(str(value if value is not None else "").split()).encode("cp1252", errors="replace")
     return safe.replace(b"\\", b"\\\\").replace(b"(", rb"\(").replace(b")", rb"\)")
 
 
@@ -79,7 +113,7 @@ def _house_brand(code, name) -> str | None:
     return None
 
 
-def _allocation(value) -> dict:
+def _object(value) -> dict:
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -88,12 +122,58 @@ def _allocation(value) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def _organization(proforma: dict) -> dict | None:
-    organization = {
-        key: str(proforma.get(f"organization_{key}") or "").strip()
-        for key in ("name", "address", "phone", "email")
+def _legacy_charge_key(line: dict, amount: Decimal) -> str:
+    text = _normalized(f"{line.get('ruleCode', '')} {line.get('label', '')}").replace("_", " ")
+    inputs = _object(line.get("inputs"))
+    if line.get("stage") == "TAX":
+        return "tax"
+    if amount < 0:
+        return "discount"
+    if re.search(r"\b(?:SEGURO|INSURANCE)\b", text):
+        return "insurance"
+    if line.get("stage") == "BASE":
+        return "base"
+    if inputs.get("clientCount") is not None and inputs.get("rate") is not None:
+        return "client_freight"
+    return "other"
+
+
+def _charges(row: dict, total: Decimal) -> dict:
+    groups = {}
+    cents = Decimal("0.01")
+    excluded = row.get("excluded_seqs") or []
+    for line in row.get("trace") or []:
+        if not isinstance(line, dict) or line.get("seq") in excluded:
+            continue
+        amount = _decimal(line.get("final"))
+        if amount is None:
+            continue
+        frozen = _object(line.get("documentCharge"))
+        key = frozen.get("key")
+        if key == "clientFreight":
+            key = "client_freight"
+        if key not in CHARGE_KEYS:
+            key = _legacy_charge_key(line, amount)
+        displayed_amount = amount.quantize(cents, ROUND_HALF_UP)
+        groups[key] = groups.get(key, Decimal(0)) + displayed_amount
+    if not groups or sum(groups.values()) != total.quantize(cents, ROUND_HALF_UP):
+        return {}
+    return groups
+
+
+def _document_row(row: dict) -> dict:
+    trip = _object(row.get("trip_info"))
+    destination = trip.get("destZoneName") or trip.get("destZoneCode")
+    amount = _decimal(row.get("amount")) or Decimal(0)
+    return {
+        "number": str(row.get("number") or ""), "trip_number": str(row.get("trip_number") or ""),
+        "date": str(trip.get("actualStartTime") or row.get("settlement_date") or "")[:10],
+        "route": " – ".join(filter(None, (trip.get("originZoneName"), destination))),
+        "driver": trip.get("driverName"), "plate": trip.get("vehiclePlate"),
+        "orders": trip.get("guideCount"), "clients": row.get("clients"),
+        "amount": amount, "cargo": _decimal(row.get("cargo_value")),
+        "charges": _charges(row, amount),
     }
-    return organization if any(organization.values()) else None
 
 
 def build_model(proforma: dict, items: list, language: str, excluded_items: list | None = None) -> dict:
@@ -104,7 +184,7 @@ def build_model(proforma: dict, items: list, language: str, excluded_items: list
     dates = sorted(str(row.get("settlement_date") or "")[:10] for row in included if row.get("settlement_date"))
     houses: dict[str, dict] = {}
     for row in included:
-        shares = _allocation(row.get("allocation")).get("shares") or []
+        shares = _object(row.get("allocation")).get("shares") or []
         for share in shares if isinstance(shares, list) else []:
             if not isinstance(share, dict):
                 continue
@@ -117,9 +197,16 @@ def build_model(proforma: dict, items: list, language: str, excluded_items: list
                 houses[key] = {
                     "key": key, "brand": brand,
                     "name": str(share.get("name") or share.get("code") or "Casa comercial"),
-                    "amount": Decimal(0),
+                    "amount": Decimal(0), "cargo": None, "orders": None,
                 }
-            houses[key]["amount"] += amount
+            house = houses[key]
+            house["amount"] += amount
+            cargo = _decimal(share.get("value"))
+            if cargo is not None:
+                house["cargo"] = (house["cargo"] or Decimal(0)) + cargo
+            orders = share.get("orders")
+            if isinstance(orders, int):
+                house["orders"] = (house["orders"] or 0) + orders
 
     order = {"epa": 0, "cofersa": 1}
     house_rows = sorted(
@@ -128,26 +215,35 @@ def build_model(proforma: dict, items: list, language: str, excluded_items: list
     )
     for house in house_rows:
         house["amount"] = f"{house['amount']:.2f}"
-    logos = [brand for brand in ("epa", "cofersa") if any(house["brand"] == brand for house in house_rows)]
-    total = sum((_decimal(row.get("amount")) or Decimal(0) for row in included), Decimal(0))
+    logos = [brand for brand in ("epa", "cofersa")
+             if any(house["brand"] == brand and Decimal(house["amount"]) > 0 for house in house_rows)]
+    rows = [_document_row(row) for row in included]
+    total = sum((row["amount"] for row in rows), Decimal(0))
+    discount = sum((row["charges"].get("discount", Decimal(0)) for row in rows), Decimal(0))
+    tax = sum((row["charges"].get("tax", Decimal(0)) for row in rows), Decimal(0))
+    issued_at = str(proforma.get("created_at") or "")[:10]
+    try:
+        expires_at = (date.fromisoformat(issued_at) + timedelta(days=15)).isoformat()
+    except ValueError:
+        expires_at = ""
+    status = str(proforma.get("status") or "")
 
     return {
         "number": str(proforma.get("number") or ""),
         "carrier_name": str(proforma.get("carrier_name") or ""),
         "currency": str(proforma.get("currency") or ""),
-        "issued_at": str(proforma.get("created_at") or "")[:10],
+        "issued_at": issued_at, "expires_at": expires_at,
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "status": EN_STATUS.get(status, status) if language == "en" else status,
+        "recipient": {key: proforma.get(key) for key in ("tax_id", "phone", "email", "address")},
+        "financial_summary": {"subtotal": total - discount - tax, "discount": discount, "tax": tax}
+        if rows and all(row["charges"] for row in rows) else {},
         "period_from": dates[0] if dates else "",
         "period_to": dates[-1] if dates else "",
         "settlement_count": len(included),
         "total": f"{total:.2f}",
-        "organization": _organization(proforma),
         "logos": logos,
-        "rows": [{
-            "number": str(row.get("number") or ""),
-            "trip_number": str(row.get("trip_number") or ""),
-            "date": str(row.get("settlement_date") or "")[:10],
-            "amount": f"{(_decimal(row.get('amount')) or Decimal(0)):.2f}",
-        } for row in included],
+        "rows": rows,
         "houses": house_rows,
         "exclusions": [{
             "number": str(row.get("number") or ""),
@@ -157,63 +253,47 @@ def build_model(proforma: dict, items: list, language: str, excluded_items: list
     }
 
 
-def _table_top(show_summary: bool, house_count: int) -> int:
-    if not show_summary:
-        return 756
-    top = 646
-    if house_count:
-        top -= 20 + ((house_count + 1) // 2) * 22 + 8
-    return top
+def _table_top(page: dict) -> int:
+    return 591 if page["show_summary"] else 756
 
 
-def _row_capacity(show_summary: bool, house_count: int, reserve_total: bool) -> int:
-    available = _table_top(show_summary, house_count) - 24 - BOTTOM - (45 if reserve_total else 0)
-    return max(1, available // ROW_HEIGHT)
-
-
-def _page_bottom(page: dict, model: dict) -> int:
-    house_count = len(model["houses"]) if page["show_summary"] else 0
-    bottom = _table_top(page["show_summary"], house_count) - 24 - len(page["rows"]) * ROW_HEIGHT
-    if page["show_total"]:
-        bottom -= 46
-    return bottom
+def _page_bottom(page: dict) -> int:
+    bottom = _body_bottom(page)
+    if page["houses"]:
+        bottom -= HOUSE_HEADER + ((len(page["houses"]) + 1) // 2) * HOUSE_HEIGHT
+    return bottom - (TOTAL_HEIGHT if page["show_total"] else 0)
 
 
 def paginate(model: dict) -> list[dict]:
     pages: list[dict] = []
-    remaining = list(model["rows"])
-    while remaining or not pages:
-        show_summary = not pages
-        house_count = len(model["houses"]) if show_summary else 0
-        full_capacity = _row_capacity(show_summary, house_count, False)
-        final_capacity = _row_capacity(show_summary, house_count, True)
-        if len(remaining) <= final_capacity:
-            take = len(remaining)
-        elif len(remaining) <= full_capacity:
-            take = final_capacity
-        else:
-            take = full_capacity
-        pages.append({
-            "rows": remaining[:take], "exclusions": [], "show_summary": show_summary, "show_total": False,
-        })
-        remaining = remaining[take:]
 
-    pages[-1]["show_total"] = True
-    exclusions = list(model["exclusions"])
-    if not exclusions:
-        return pages
+    def add_page():
+        page = {"rows": [], "houses": [], "exclusions": [],
+                "show_summary": not pages, "show_total": False}
+        pages.append(page)
+        return page
 
-    needed = 30 + 20 * len(exclusions)
-    if _page_bottom(pages[-1], model) - needed >= BOTTOM:
-        pages[-1]["exclusions"] = exclusions
-        return pages
+    last = add_page()
+    for row in model["rows"]:
+        table_start = 0 if last["show_summary"] or last["rows"] else TABLE_HEIGHT
+        if _page_bottom(last) - table_start - ROW_HEIGHT < BOTTOM:
+            last = add_page()
+        last["rows"].append(row)
+    for index in range(0, len(model["houses"]), 2):
+        needed = HOUSE_HEIGHT + (0 if last["houses"] else HOUSE_HEADER)
+        if index + 2 >= len(model["houses"]):
+            needed += TOTAL_HEIGHT
+        if _page_bottom(last) - needed < BOTTOM:
+            last = add_page()
+        last["houses"].extend(model["houses"][index:index + 2])
+    if _page_bottom(last) - TOTAL_HEIGHT < BOTTOM:
+        last = add_page()
+    last["show_total"] = True
 
-    capacity = max(1, (756 - 24 - BOTTOM - 30) // 20)
-    while exclusions:
-        pages.append({
-            "rows": [], "exclusions": exclusions[:capacity], "show_summary": False, "show_total": False,
-        })
-        exclusions = exclusions[capacity:]
+    for exclusion in model["exclusions"]:
+        if _page_bottom(last) - 30 - 20 * (len(last["exclusions"]) + 1) < BOTTOM:
+            last = add_page()
+        last["exclusions"].append(exclusion)
     return pages
 
 
@@ -333,7 +413,7 @@ def load_logo(brand: str) -> dict | None:
 
 def _load_logos(model: dict) -> dict:
     images = {}
-    for brand in ["ologistics", *model["logos"]]:
+    for brand in ("ologistics", *model["logos"]):
         image = load_logo(brand)
         if image:
             images[brand] = image
@@ -390,7 +470,9 @@ def _image_at(resource: str, x: float, y: float, width: float, height: float) ->
 
 def _fit_logo(image: dict, x: float, y: float, max_width: float, max_height: float) -> bytes:
     scale = min(max_width / image["width"], max_height / image["height"])
-    return _image_at(LOGO_RESOURCES[image["brand"]], x, y, image["width"] * scale, image["height"] * scale)
+    width, height = image["width"] * scale, image["height"] * scale
+    return _image_at(LOGO_RESOURCES[image["brand"]], x + (max_width - width) / 2,
+                     y + (max_height - height) / 2, width, height)
 
 
 def _image_object(image: dict, data: bytes, color_space: str, smask: int | None = None) -> bytes:
@@ -405,103 +487,161 @@ def _image_object(image: dict, data: bytes, color_space: str, smask: int | None 
 
 
 def _summary_card(output: bytearray, x: int, width: int, label: str, value: str, value_size=10) -> None:
-    output.extend(_rect(x, 664, width, 52, SOFT))
-    output.extend(_text_at(label.upper(), x + 10, 702, 8, "F1", MUTED))
-    output.extend(_text_at(_clip(value, max(8, width // 6)), x + 10, 682, value_size, "F2", INK))
+    output.extend(_rect(x, 601, width, 26, SOFT))
+    output.extend(_text_at(label.upper(), x + 10, 617, 7, "F1", MUTED))
+    output.extend(_text_at(_clip(value, max(8, width // 6)), x + 10, 606, value_size, "F2", INK))
 
 
 def _draw_first_header(output: bytearray, model: dict, labels: dict, images: dict) -> None:
-    organization = model["organization"] or {}
-    name = organization.get("name") or "O Logistics"
-    output.extend(_text_at(f"{labels['title']} {model['number']}", 36, 816, 17, "F2", TEAL))
-    output.extend(_text_at(f"{labels['date']}: {model['issued_at']}", 420, 816, 10, "F1", MUTED))
+    output.extend(_text_at(labels["title"], 465, 800, 19, "F2", TEAL))
+    output.extend(_text_at(f"{labels['date']}: {model['issued_at']}", 465, 781, 10, "F1", MUTED))
+    output.extend(_text_at(model["number"], 465, 765, 11, "F2", INK))
+    issuer_x = 36
     if "ologistics" in images:
-        output.extend(_fit_logo({**images["ologistics"], "brand": "ologistics"}, 36, 770, 90, 42))
-    else:
-        output.extend(_text_at("O LOGISTICS", 36, 790, 18, "F2", TEAL))
-    output.extend(_text_at(_clip(name, 29), 140, 790, 14, "F2", INK))
-    contact = [organization.get("address"), organization.get("phone"), organization.get("email")]
-    for index, value in enumerate(value for value in contact if value):
-        output.extend(_text_at(_clip(value, 46), 140, 774 - index * 14, 9, "F1", MUTED))
+        output.extend(_fit_logo({**images["ologistics"], "brand": "ologistics"}, 36, 769, 66, 36))
+        issuer_x = 112
+    output.extend(_text_at(OLO_NAME, issuer_x, 800, 14, "F2", INK))
+    for index, value in enumerate(OLO_CONTACT):
+        output.extend(_text_at(value, issuer_x, 784 - index * 13, 9, "F1", MUTED))
 
-    output.extend(_stroke(36, 728, 559, 728, TEAL, 2))
+    output.extend(_stroke(36, 744, 559, 744, TEAL, 2))
+    output.extend(_rect(36, 635, 315, 95, SOFT))
+    output.extend(_rect(359, 635, 200, 95, SOFT))
+    output.extend(_text_at(labels["carrier"], 46, 715, 8, "F1", MUTED))
+    recipient = textwrap.wrap(model["carrier_name"] or "—", width=42, max_lines=2, placeholder="…")
+    y = 701
+    for line in recipient:
+        output.extend(_text_at(line, 46, y, 12, "F2", INK))
+        y -= 12
+    contact = model["recipient"]
+    for value in (
+        f"{labels['tax_id']} {contact['tax_id']}" if contact["tax_id"] else None,
+        *textwrap.wrap(contact["address"] or "", width=64, max_lines=2, placeholder="…"),
+        contact["phone"], contact["email"],
+    ):
+        if value:
+            output.extend(_text_at(_clip(value, 68), 46, y, 8, "F1", MUTED))
+            y -= 9
+    output.extend(_text_at(labels["status"].upper(), 369, 715, 7, "F1", MUTED))
+    output.extend(_text_at(model["status"] or "—", 369, 701, 10, "F2", INK))
 
     period = model["period_from"] if model["period_from"] == model["period_to"] else (
         f"{model['period_from']} – {model['period_to']}"
     )
-    _summary_card(output, 36, 210, labels["carrier"], model["carrier_name"])
-    _summary_card(output, 254, 130, labels["period"], period or "—", 9)
-    _summary_card(output, 392, 70, labels["currency"], model["currency"])
-    _summary_card(output, 470, 89, labels["count"], str(model["settlement_count"]))
+    _summary_card(output, 36, 210, labels["period"], period or "—", 9)
+    _summary_card(output, 254, 130, labels["currency"], model["currency"])
+    _summary_card(output, 392, 167, labels["count"], str(model["settlement_count"]))
 
 
 def _draw_compact_header(output: bytearray, model: dict, labels: dict, images: dict) -> None:
+    title_x = 36
     if "ologistics" in images:
-        output.extend(_fit_logo({**images["ologistics"], "brand": "ologistics"}, 36, 786, 56, 26))
-    else:
-        output.extend(_text_at("O LOGISTICS", 36, 800, 11, "F2", TEAL))
-    output.extend(_text_at(f"{labels['title']} {model['number']}", 104, 800, 12, "F2", INK))
-    output.extend(_text_at(_clip(model["carrier_name"], 34), 382, 800, 9, "F1", MUTED))
+        output.extend(_fit_logo({**images["ologistics"], "brand": "ologistics"}, 36, 791, 35, 22))
+        title_x = 80
+    output.extend(_text_at(f"{labels['title']} {model['number']}", title_x, 800, 12, "F2", INK))
+    output.extend(_text_at(_clip(model["carrier_name"], 42), 373, 800, 9, "F1", MUTED))
     output.extend(_stroke(36, 772, 559, 772, TEAL, 2))
 
 
-def _draw_house_totals(output: bytearray, model: dict, labels: dict, images: dict) -> None:
-    if not model["houses"]:
+def _body_bottom(page: dict) -> int:
+    return _table_top(page) - (
+        TABLE_HEIGHT + len(page["rows"]) * ROW_HEIGHT if page["show_summary"] or page["rows"] else 0
+    )
+
+
+def _draw_house_totals(output: bytearray, page: dict, model: dict, labels: dict, images: dict) -> None:
+    if not page["houses"]:
         return
-    output.extend(_text_at(labels["houses"].upper(), 36, 646, 9, "F2", MUTED))
-    cursor = 559.0
-    for brand in reversed(model["logos"]):
-        if brand not in images:
-            continue
-        image = {**images[brand], "brand": brand}
-        scale = min(100 / image["width"], 24 / image["height"])
-        width = image["width"] * scale
-        cursor -= width
-        output.extend(_fit_logo(image, cursor, 638, 100, 24))
-        cursor -= 10
-    for index, house in enumerate(model["houses"]):
-        column = index % 2
-        row = index // 2
-        x = 36 + column * 265
-        y = 626 - row * 22
-        output.extend(_stroke(x, y - 4, x + 250, y - 4, LINE, 0.5))
-        output.extend(_text_at(_clip(house["name"], 24), x, y, 10, "F1", INK))
-        output.extend(_text_at(_amount(house["amount"], model["currency"]), x + 135, y, 10, "F2", INK))
+    top = _body_bottom(page)
+    output.extend(_text_at(labels["houses"].upper(), 36, top - 13, 8, "F2", MUTED))
+    for index, house in enumerate(page["houses"]):
+        x = 36 + index % 2 * 266
+        y = top - HOUSE_HEADER - (index // 2 + 1) * HOUSE_HEIGHT
+        width = 257
+        right = x + width - 7
+        output.extend(_rect(x, y + 3, width, 40, STRIPE))
+        output.extend(_stroke(x, y + 3, x + width, y + 3, LINE, 0.5))
+        brand = house["brand"]
+        has_logo = brand in images and Decimal(house["amount"]) > 0
+        if has_logo:
+            output.extend(_rect(x + 5, y + 9, 68, 28, LINE))
+            output.extend(_rect(x + 5.5, y + 9.5, 67, 27, WHITE))
+            size = (47, 20) if brand == "epa" else (60, 20)
+            output.extend(_fit_logo({**images[brand], "brand": brand}, x + 39 - size[0] / 2, y + 13, *size))
+        name = textwrap.wrap(house["name"], width=21 if has_logo else 32, max_lines=2, placeholder="…")
+        name_x = x + (79 if has_logo else 7)
+        for offset, line in enumerate(name):
+            output.extend(_text_at(line, name_x, y + 31 - offset * 9, 8, "F2"))
+        if house["orders"] is not None:
+            output.extend(_text_at(f"{labels['orders']} {house['orders']}", name_x, y + 10, 6.5, "F1", MUTED))
+        output.extend(_money_right(house["amount"], model, right, y + 30, 8, "F2"))
+        if house["cargo"] is not None:
+            output.extend(_text_at(labels["cargo"], right - 41, y + 19, 6, "F1", MUTED))
+            output.extend(_money_right(house["cargo"], model, right, y + 9, 6.5))
+
+
+def _money_right(value, model, right, y, size=9, font="F1") -> bytes:
+    amount = _amount(value, model["currency"])
+    # Helvetica tiene dígitos tabulares. Los códigos ISO de moneda ocupan tres letras.
+    width = sum(0.278 if char in " ,." else 0.556 if char.isdigit() else 0.67 for char in amount) * size
+    return _text_at(amount, round(right - width, 2), y, size, font)
 
 
 def _draw_table(output: bytearray, model: dict, page: dict, labels: dict) -> None:
-    house_count = len(model["houses"]) if page["show_summary"] else 0
-    top = _table_top(page["show_summary"], house_count)
-    output.extend(_rect(36, top - 24, 523, 24, SOFT))
-    columns = (44, 194, 314, 450)
-    for x, label in zip(columns, (labels["settlement"], labels["trip"], labels["date"], labels["amount"])):
-        output.extend(_text_at(label, x, top - 17, 9, "F2", MUTED))
+    top = _table_top(page)
+    output.extend(_rect(36, top - TABLE_HEIGHT, 523, TABLE_HEIGHT, SOFT))
+    output.extend(_stroke(36, top - TABLE_HEIGHT, 559, top - TABLE_HEIGHT, LINE, 0.5))
+    columns = (43, 165, 232, 340, 443, 510)
+    for x, label in zip(columns, ("trip", "departure", "route", "driver", "orders", "total")):
+        title = "Total" if label == "total" else labels[label]
+        output.extend(_text_at(title, x, top - 15, 8, "F2"))
     for index, row in enumerate(page["rows"]):
-        bottom = top - 24 - (index + 1) * ROW_HEIGHT
+        bottom = top - TABLE_HEIGHT - (index + 1) * ROW_HEIGHT
         if index % 2:
-            output.extend(_rect(36, bottom, 523, ROW_HEIGHT, (0.985, 0.99, 0.995)))
+            output.extend(_rect(36, bottom, 523, ROW_HEIGHT, STRIPE))
+        y = bottom + 54
+        output.extend(_text_at(_clip(row["trip_number"] or "—", 24), columns[0], y, 8, "F2"))
+        output.extend(_text_at(_clip(row["number"], 24), columns[0], y - 11, 8, "F1", MUTED))
+        output.extend(_text_at(row["date"] or "—", columns[1], y, 8))
+        for offset, line in enumerate(textwrap.wrap(row["route"] or "—", width=23, max_lines=3, placeholder="…")):
+            output.extend(_text_at(line, columns[2], y - offset * 9, 8))
+        driver = textwrap.wrap(row["driver"] or "—", width=22, max_lines=2, placeholder="…")
+        for offset, line in enumerate(driver):
+            output.extend(_text_at(line, columns[3], y - offset * 9, 8))
+        if row["plate"]:
+            output.extend(_text_at(_clip(row["plate"], 17), columns[3], y - len(driver) * 9, 8, "F1", MUTED))
+        output.extend(_text_at(row["orders"] if row["orders"] is not None else "—", columns[4], y, 8))
+        clients = row["clients"] if row["clients"] is not None else "—"
+        output.extend(_text_at(f"{labels['clients']} {clients}", columns[4], y - 11, 7, "F1", MUTED))
+        output.extend(_money_right(row["amount"], model, 551, y, 8, "F2"))
+        output.extend(_rect(43, bottom + 3, 508, 25, SOFT))
+        output.extend(_rect(43, bottom + 3, 1.5, 25, TEAL))
         output.extend(_stroke(36, bottom, 559, bottom, LINE, 0.5))
-        output.extend(_text_at(_clip(row["number"], 27), 44, bottom + 7, 9, "F1", INK))
-        output.extend(_text_at(_clip(row["trip_number"] or "—", 23), 194, bottom + 7, 9, "F1", INK))
-        output.extend(_text_at(row["date"] or "—", 314, bottom + 7, 9, "F1", INK))
-        output.extend(_text_at(_amount(row["amount"], model["currency"]), 440, bottom + 7, 9, "F1", INK))
+        values = (row["cargo"], *(row["charges"].get(key) for key in CHARGE_KEYS))
+        for cell, (key, value) in enumerate(zip(("cargo", *CHARGE_KEYS), values)):
+            x = 50 + cell * 72
+            output.extend(_text_at(labels[key], x, bottom + 18, 6.8, "F1", MUTED))
+            output.extend(_text_at(_amount(value, model["currency"]) if value is not None else "—", x, bottom + 7, 7.5))
 
 
 def _draw_total(output: bytearray, model: dict, page: dict, labels: dict) -> None:
-    house_count = len(model["houses"]) if page["show_summary"] else 0
-    bottom = _table_top(page["show_summary"], house_count) - 24 - len(page["rows"]) * ROW_HEIGHT
-    output.extend(_stroke(320, bottom - 8, 559, bottom - 8, INK, 1.5))
-    output.extend(_text_at(labels["total"], 340, bottom - 26, 12, "F2", INK))
-    output.extend(_text_at(_amount(model["total"], model["currency"]), 430, bottom - 26, 14, "F2", INK))
+    bottom = _page_bottom(page)
+    height = 75 if model["financial_summary"] else 35
+    output.extend(_rect(340, bottom + 5, 219, height, SOFT))
+    if model["financial_summary"]:
+        for index, key in enumerate(("subtotal", "discount", "tax")):
+            y = bottom + 66 - 13 * index
+            output.extend(_text_at(labels[key], 350, y, 8))
+            output.extend(_money_right(model["financial_summary"][key], model, 549, y, 8, "F2"))
+    output.extend(_stroke(350, bottom + 29, 549, bottom + 29, TEAL, 1.5))
+    output.extend(_text_at(labels["total"], 350, bottom + 14, 10, "F2"))
+    output.extend(_money_right(model["total"], model, 549, bottom + 14, 12, "F2"))
 
 
 def _draw_exclusions(output: bytearray, page: dict, model: dict, labels: dict) -> None:
     if not page["exclusions"]:
         return
-    if page["show_summary"] or page["rows"]:
-        top = _page_bottom({**page, "show_total": page["show_total"]}, model)
-    else:
-        top = 756
+    top = _page_bottom(page)
     output.extend(_text_at(labels["excluded"].upper(), 36, top - 16, 8, "F2", MUTED))
     box_top = top - 22
     output.extend(_rect(36, box_top - 20 * len(page["exclusions"]), 523, 20 * len(page["exclusions"]), SOFT))
@@ -512,8 +652,12 @@ def _draw_exclusions(output: bytearray, page: dict, model: dict, labels: dict) -
 
 
 def _draw_footer(output: bytearray, model: dict, labels: dict, page_number: int, total: int) -> None:
-    output.extend(_stroke(36, 42, 559, 42, LINE, 0.5))
-    output.extend(_text_at(f"O Logistics · {model['number']}", 36, 28, 8, "F1", MUTED))
+    output.extend(_stroke(36, 46, 559, 46, LINE, 0.5))
+    validity = labels["due"].format(date=model["expires_at"]) if model["expires_at"] else labels["validity"]
+    output.extend(_text_at(validity, 36, 33, 8, "F1", MUTED))
+    if page_number == total:
+        generated = "Generated" if model["language"] == "en" else "Generado"
+        output.extend(_text_at(f"{generated}: {model['generated_at']}", 36, 20, 7, "F1", MUTED))
     output.extend(_text_at(labels["page"].format(page=page_number, total=total), 475, 28, 8, "F1", MUTED))
 
 
@@ -521,11 +665,11 @@ def _draw_page(page: dict, model: dict, labels: dict, images: dict, page_number:
     output = bytearray()
     if page["show_summary"]:
         _draw_first_header(output, model, labels, images)
-        _draw_house_totals(output, model, labels, images)
     else:
         _draw_compact_header(output, model, labels, images)
     if page["show_summary"] or page["rows"]:
         _draw_table(output, model, page, labels)
+    _draw_house_totals(output, page, model, labels, images)
     if page["show_total"]:
         _draw_total(output, model, page, labels)
     _draw_exclusions(output, page, model, labels)

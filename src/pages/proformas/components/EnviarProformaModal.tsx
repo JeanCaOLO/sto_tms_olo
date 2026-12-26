@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import Modal from '../../../components/base/Modal';
 import Button from '../../../components/base/Button';
-import { useAuth } from '../../../hooks/useAuth';
 import type { GoogleStatus, ProformaDetail } from '../../../lib/tarifas/proformas';
 import GoogleConnection from '../config/GoogleConnection';
 import { useEnviarProforma } from '../hooks/useEnviarProforma';
@@ -27,8 +26,7 @@ export default function EnviarProformaModal(props: Props) {
 
 function EnviarProformaLegacy({ detail, onClose, onSent }: Props) {
   const { t } = useTranslation();
-  const { appUser } = useAuth();
-  const m = useEnviarProforma(detail, onSent, appUser?.organization_id);
+  const m = useEnviarProforma(detail, onSent);
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
   const noEmail = m.config?.includeCarrierEmail && !m.carrierEmail;
   const ready = !m.busy && m.recipients.length > 0 && !!m.subject.trim();

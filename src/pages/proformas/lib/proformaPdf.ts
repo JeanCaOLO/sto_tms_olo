@@ -5,7 +5,6 @@ import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { ProformaDetail } from '../../../lib/tarifas/proformas/proformaQueries';
-import type { ProformaOrganization } from '../../../lib/tarifas/proformas/types';
 import ProformaDocumento from '../components/ProformaDocumento';
 import { buildProformaDocumentModel } from './proformaDocumentModel';
 
@@ -35,11 +34,8 @@ export async function waitForImages(root: HTMLElement): Promise<void> {
   }));
 }
 
-export async function renderProformaPdf(
-  detail: ProformaDetail,
-  organization: ProformaOrganization | null = null,
-): Promise<Blob> {
-  const model = buildProformaDocumentModel(detail, organization);
+export async function renderProformaPdf(detail: ProformaDetail): Promise<Blob> {
+  const model = buildProformaDocumentModel(detail);
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff';
   document.body.appendChild(host);

@@ -139,6 +139,17 @@ Resources:
         Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
       Target: !Sub integrations/${TarifasApiIntegration}
 
+  TarifasProformaDocumentRecipientRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId:
+        Fn::ImportValue: !Sub ${CommonStackName}-HttpApiId
+      RouteKey: GET /api/tarifas/proformas/{id}/document-recipient
+      AuthorizationType: CUSTOM
+      AuthorizerId:
+        Fn::ImportValue: !Sub ${CommonStackName}-JwtAuthorizerId
+      Target: !Sub integrations/${TarifasApiIntegration}
+
   TarifasBatchRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:

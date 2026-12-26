@@ -161,7 +161,7 @@ def test_dev_bloquea_destinos_fuera_de_lista_y_genera_pdf_de_servidor(monkeypatc
     job = {
         "proforma": {"number": "QA-0001", "carrier_name": "Transportes QA", "currency": "CRC",
                      "total_amount": "117614.33", "created_at": "2026-12-21",
-                     "organization_name": "O Logistics", "organization_address": "San José",
+                     "organization_name": "Organización QA", "organization_address": "San José",
                      "organization_phone": "123", "organization_email": "ops@example.test"},
         "items": [{
             "number": "LIQ-QA-1", "trip_number": "V-QA", "settlement_date": "2026-12-21", "amount": "117614.33",
@@ -179,7 +179,8 @@ def test_dev_bloquea_destinos_fuera_de_lista_y_genera_pdf_de_servidor(monkeypatc
     assert mime["From"] == "aplicacionesolo@ologistics.com" and mime["Cc"] == "audit@example.test"
     pdf = next(mime.iter_attachments()).get_payload(decode=True)
     assert pdf.startswith(b"%PDF") and all(token in pdf for token in (
-        b"QA-0001", b"LIQ-QA-1", b"CRC 117,614.33", b"O Logistics", b"EPA", b"Monto revisado",
+        b"QA-0001", b"LIQ-QA-1", b"CRC 117,614.33", b"Overseas Logistics Operations",
+        b"Olo@Olo.com", b"EPA", b"Monto revisado",
     ))
 
 

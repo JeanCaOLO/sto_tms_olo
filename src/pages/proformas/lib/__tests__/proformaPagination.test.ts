@@ -8,7 +8,6 @@ function model(rows: number, exclusions = 0, houses = 0): ProformaDocumentModel 
   return {
     number: 'PRO-CR-001', carrierName: 'Transportes QA', currency: 'CRC', issuedAt: '2026-12-21',
     periodFrom: '2026-12-01', periodTo: '2026-12-21', settlementCount: rows, totalAmount: '100.00',
-    organization: null, logos: [],
     rows: Array.from({ length: rows }, (_, i) => ({
       id: `r${i}`, settlementId: `s${i}`, number: `LIQ-${i}`, tripNumber: `V-${i}`,
       date: '2026-12-01', amount: '1.00',
@@ -42,9 +41,11 @@ describe('paginación del documento de proforma', () => {
   });
 
   it('reserva espacio para el total y para casas adicionales', () => {
-    for (const fixture of [model(100, 0, 2), model(100, 0, 8)]) {
-      for (const page of paginateProforma(fixture)) {
-        expect(estimateProformaPageHeight(page, fixture)).toBeLessThanOrEqual(PROFORMA_PAGE_AVAILABLE_HEIGHT);
+    for (const fixture of [model(100, 0, 2), model(100, 0, 80)]) {
+      const pages = paginateProforma(fixture);
+      expect(pages.flatMap((page) => page.houses)).toEqual(fixture.houses);
+      for (const page of pages) {
+        expect(estimateProformaPageHeight(page)).toBeLessThanOrEqual(PROFORMA_PAGE_AVAILABLE_HEIGHT);
       }
     }
   });
@@ -56,4 +57,5 @@ describe('paginación del documento de proforma', () => {
     );
     expect(pages.flatMap((page) => page.rows)).toHaveLength(20);
   });
+
 });

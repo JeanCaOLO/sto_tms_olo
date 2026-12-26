@@ -4,7 +4,7 @@ Archivos usados por el PDF de proformas:
 
 - `ologistics.png`: emisor O Logistics. Se generó a partir de `public/logo-olo.svg`.
 - `epa.png`: casa comercial EPA.
-- `cofersa.png`: casa comercial Cofersa.
+- `cofersa.png`: casa comercial Cofersa, recortado al contenido visible sin redimensionar el original.
 - `ologistics.svg`: original vectorial de O Logistics, conservado como respaldo.
 
 Los originales proporcionados por el equipo están en `public/epa.png`, `public/cofersa.png` y `public/logo-olo.svg`.

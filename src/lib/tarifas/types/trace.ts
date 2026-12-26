@@ -12,6 +12,9 @@ import type { Allocation } from './cargo';
 /** Origen de una línea del desglose: una regla del catálogo, una ad-hoc o una línea de costo. */
 export type TraceSource = 'RULE' | 'ADHOC' | 'COST_ROW';
 
+export const DOCUMENT_CHARGE_KEYS = ['base', 'discount', 'clientFreight', 'insurance', 'tax', 'other'] as const;
+export type DocumentChargeKey = typeof DOCUMENT_CHARGE_KEYS[number];
+
 export interface TraceLine {
   seq: number;
   stage: Stage;
@@ -20,6 +23,8 @@ export interface TraceLine {
   ruleId: string | null; // null = línea ad-hoc sin persistir
   ruleCode: string;
   label: string;
+  /** Clasificación y nombre congelados al liquidar para los PDF de proformas. */
+  documentCharge?: { key: DocumentChargeKey; label: string };
   inputs: Record<string, string | number>;
   /** Lo que dictó la regla, antes de aplicar un override manual. */
   computed: Money;

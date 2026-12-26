@@ -70,10 +70,9 @@ describe('modelo del documento de proforma', () => {
     expect(model.periodTo).toBe('2026-12-10');
     expect(model.settlementCount).toBe(2);
     expect(model.totalAmount).toBe('2000.75');
-    expect(model.logos).toEqual(['epa', 'cofersa']);
     expect(model.houses).toEqual([
-      { key: 'epa', brand: 'epa', name: 'EPA', amount: '1500.75' },
-      { key: 'cof', brand: 'cofersa', name: 'Cofersa', amount: '500.00' },
+      { key: 'epa', brand: 'epa', name: 'EPA', amount: '1500.75', cargoValue: '0.00', orders: 2 },
+      { key: 'cof', brand: 'cofersa', name: 'Cofersa', amount: '500.00', cargoValue: '0.00', orders: 1 },
     ]);
   });
 
@@ -89,18 +88,38 @@ describe('modelo del documento de proforma', () => {
     const model = buildProformaDocumentModel(data);
 
     expect(model.houses).toEqual([]);
-    expect(model.logos).toEqual([]);
     expect(model.totalAmount).toBe('100.00');
     expect(model.exclusions).toEqual([{ id: 'i1', number: 'LIQ-2', reason: 'Monto revisado' }]);
   });
 
-  it('usa O Logistics como emisor de respaldo y conserva los datos disponibles', () => {
-    expect(buildProformaDocumentModel(detail([])).organization).toBeNull();
-    const model = buildProformaDocumentModel(detail([]), {
-      name: 'O Logistics', address: '', phone: '123', email: 'ops@example.test',
+  it('usa datos congelados y excluye los cargos descartados al reconciliar el total', () => {
+    const data = detail([settlement('1', {
+      totalAmount: '105.00', cargoValue: '720.00', excludedSeqs: [5],
+      tripInfo: {
+        actualStartTime: '2026-12-03T08:00:00Z', originZoneName: 'San José', destZoneName: 'Cartago',
+        driverName: 'Ana Ruiz', vehiclePlate: 'QA123', guideCount: 4,
+      } as SettlementRecord['tripInfo'],
+      trip: { clientCount: 2 } as SettlementRecord['trip'],
+      trace: [
+        { seq: 1, stage: 'BASE', final: '100', label: 'Flete' },
+        { seq: 2, stage: 'ADJUSTMENT', final: '-10', label: 'Descuento' },
+        { seq: 3, stage: 'VARIABLE', final: '1.50', label: 'Seguro' },
+        { seq: 4, stage: 'TAX', final: '10.00', label: 'IVA' },
+        { seq: 5, stage: 'VARIABLE', final: '6.00', label: 'Peaje excluido' },
+        { seq: 6, stage: 'VARIABLE', final: '3.50', label: 'Seguro técnico',
+          documentCharge: { key: 'other', label: 'Espera en andén' } },
+      ] as SettlementRecord['trace'],
+    })]);
+    const model = buildProformaDocumentModel(data);
+    expect(model.expiresAt).toBe('2027-01-05');
+    expect(model.rows[0]).toMatchObject({
+      date: '2026-12-03', route: 'San José → Cartago', driver: 'Ana Ruiz', plate: 'QA123',
+      orders: 4, clients: 2, cargoValue: '720.00',
+      charges: { base: '100.00', discount: '-10.00', insurance: '1.50', tax: '10.00', other: '3.50' },
     });
-    expect(model.organization).toEqual({
-      name: 'O Logistics', address: '', phone: '123', email: 'ops@example.test',
-    });
+    expect(model.financialSummary).toEqual({ subtotal: '105.00', discount: '-10.00', tax: '10.00' });
+    data.items[0]!.amount = 150;
+    expect(buildProformaDocumentModel(data).rows[0]?.charges).toBeUndefined();
   });
+
 });

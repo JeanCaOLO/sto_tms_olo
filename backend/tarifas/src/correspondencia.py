@@ -14,19 +14,23 @@ JOB_FIELDS = (
     "created_at, updated_at, request_reason, reviewed_by, reviewed_at, review_note"
 )
 # Los datos de contacto son opcionales y no existen como columnas en todos los esquemas.
-PROFORMA = """
+CARRIER_DOCUMENT_FIELDS = "c.tax_id, c.email, c.phone, c.address"
+
+PROFORMA = f"""
 SELECT p.id, p.country_id, p.carrier_id, p.number, p.status, p.currency, p.total_amount,
        p.carrier_name, p.email_sent_at, p.created_at, c.email AS carrier_email, k.name AS country_name,
+       {CARRIER_DOCUMENT_FIELDS},
        o.name AS organization_name, to_jsonb(o)->>'address' AS organization_address,
        to_jsonb(o)->>'phone' AS organization_phone, to_jsonb(o)->>'email' AS organization_email
 FROM tbl_tarifas_proformas p
-LEFT JOIN tbl_carriers c ON c.id = p.carrier_id
+LEFT JOIN tbl_carriers c ON c.id = p.carrier_id AND c.country_id = p.country_id
 LEFT JOIN tbl_countries k ON k.id = p.country_id
 LEFT JOIN tbl_organizations o ON o.id = k.organization_id
 WHERE p.id = %s
 """
 ITEMS = """
-SELECT s.number, s.trip_number, s.settlement_date, i.amount, s.allocation
+SELECT s.number, s.trip_number, s.settlement_date, i.amount, s.allocation,
+       s.trip_info, s.trip->'clientCount' AS clients, s.cargo_value, s.trace, s.excluded_seqs
 FROM tbl_tarifas_proforma_items i JOIN tbl_tarifas_settlements s ON s.id = i.settlement_id
 WHERE i.proforma_id = %s AND i.state <> 'excluded' ORDER BY i.id LIMIT 2001
 """

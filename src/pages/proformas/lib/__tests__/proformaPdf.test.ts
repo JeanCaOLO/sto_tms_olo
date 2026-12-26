@@ -46,9 +46,7 @@ beforeEach(() => {
 
 describe('renderProformaPdf', () => {
   it('genera una página A4 para una proforma breve', async () => {
-    const blob = await renderProformaPdf(detail(2), {
-      name: 'O Logistics', address: 'San José', phone: '123', email: 'ops@example.test',
-    });
+    const blob = await renderProformaPdf(detail(2));
 
     expect(blob).toBeInstanceOf(Blob);
     expect(pdf.addImage).toHaveBeenCalledTimes(1);
