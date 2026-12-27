@@ -49,6 +49,12 @@ function openCard() {
   fireEvent.click(screen.getByRole('button', { name: /Viaje R-1/ }));
 }
 
+it('distingue la recepción resuelta de un viaje todavía en tránsito', () => {
+  render(<TripCard trip={{ ...trip, route_status: 'En tránsito' }} canEdit={false} canPrint={false} onChanged={vi.fn()} />);
+  expect(screen.getByText('Recepción resuelta')).toBeTruthy();
+  expect(screen.queryByText('Listo para liquidar')).toBeNull();
+});
+
 describe('apertura de formularios', () => {
   it('conserva el último formulario solicitado aunque el anterior responda después', async () => {
     const first = deferred(), second = deferred();

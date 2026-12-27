@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, formDocumentHtml } from './formDocument';
 import {
-  defaultReceiveQuantity, draftFromDetail, formatRouteDate, groupBySection, isOpen, isReadyToSettle, isSelectable, newFormView,
+  defaultReceiveQuantity, draftFromDetail, formatRouteDate, groupBySection, isOpen, isReceptionResolved, isSelectable, newFormView,
   parseQuantity, pruneSelection, reasonsOf, receivedQuantity, returnTypeLabel, statusLabel, statusVariant, toFormPayload, toggleGroup,
   toggleSelection, tripProgress,
 } from './trips';
@@ -45,9 +45,9 @@ describe('estados', () => {
 
 describe('viaje', () => {
   it('queda listo para liquidar solo con devoluciones y ninguna pendiente', () => {
-    expect(isReadyToSettle(trip({ total_returns: 3, pending_returns: 0 }))).toBe(true);
-    expect(isReadyToSettle(trip({ total_returns: 3, pending_returns: 1 }))).toBe(false);
-    expect(isReadyToSettle(trip({ total_returns: 0, pending_returns: 0 }))).toBe(false);
+    expect(isReceptionResolved(trip({ total_returns: 3, pending_returns: 0 }))).toBe(true);
+    expect(isReceptionResolved(trip({ total_returns: 3, pending_returns: 1 }))).toBe(false);
+    expect(isReceptionResolved(trip({ total_returns: 0, pending_returns: 0 }))).toBe(false);
   });
   it('progreso con tope y sin dividir por cero', () => {
     expect(tripProgress({ total_returns: 4, received_returns: 1 })).toEqual({ label: '1/4', percent: 25 });

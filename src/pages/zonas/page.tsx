@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useCallback, useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { apiClient } from '../../lib/api-client';
@@ -44,11 +44,23 @@ export default function ZonasPage() {
   const { canCreate, canEdit, canDelete } = useModulePermissions('zonas');
   const { t } = useTranslation();
 
-  useEffect(() => {
-    if (appUser?.organization_id) load();
-  }, [appUser?.organization_id]);
+  // Conteo de puntos por zona: un head-count por zona.
+  // ponytail: O(nº de zonas) queries (hoy ~17 CR + pocas VE). Si crece mucho,
+  // pedir a Claude un endpoint de conteo por país (ofrecido en el canal).
+  const loadPointCounts = useCallback(async (zs: Zona[]) => {
+    const entries = await Promise.all(
+      zs.map(async (z) => {
+        const { count } = await apiClient
+          .from('delivery_points')
+          .select('id', { count: 'exact', head: true })
+          .eq('zone_id', z.id);
+        return [z.id, count ?? 0] as const;
+      }),
+    );
+    setPointCounts(Object.fromEntries(entries));
+  }, []);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const { data } = await apiClient
@@ -63,23 +75,11 @@ export default function ZonasPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [appUser?.organization_id, loadPointCounts]);
 
-  // Conteo de puntos por zona: un head-count por zona.
-  // ponytail: O(nº de zonas) queries (hoy ~17 CR + pocas VE). Si crece mucho,
-  // pedir a Claude un endpoint de conteo por país (ofrecido en el canal).
-  const loadPointCounts = async (zs: Zona[]) => {
-    const entries = await Promise.all(
-      zs.map(async (z) => {
-        const { count } = await apiClient
-          .from('delivery_points')
-          .select('id', { count: 'exact', head: true })
-          .eq('zone_id', z.id);
-        return [z.id, count ?? 0] as const;
-      }),
-    );
-    setPointCounts(Object.fromEntries(entries));
-  };
+  useEffect(() => {
+    if (appUser?.organization_id) load();
+  }, [appUser?.organization_id, load]);
 
   const handleDelete = async () => {
     if (!toDelete) return;

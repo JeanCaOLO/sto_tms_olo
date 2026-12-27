@@ -1,13 +1,9 @@
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import { useEffect, useState, useCallback, ReactNode } from 'react';
 import { onAuditFailure } from '../lib/liquidador/auditLog';
 import { onNotify } from '../lib/notify';
 import ToastStack, { type Toast, type ToastVariant } from '../components/base/ToastStack';
+import { ToastContext } from './useToast';
 
-interface ToastContextType {
-  showToast: (message: string, variant?: ToastVariant) => void;
-}
-
-const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 let nextId = 0;
 
@@ -39,12 +35,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <ToastStack toasts={toasts} onDismiss={dismiss} />
     </ToastContext.Provider>
   );
-}
-
-export function useToast(): ToastContextType {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error('useToast debe usarse dentro de ToastProvider');
-  }
-  return context;
 }

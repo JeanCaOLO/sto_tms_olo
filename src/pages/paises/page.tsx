@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../lib/api-client';
 import Button from '../../components/base/Button';
@@ -53,11 +53,30 @@ export default function PaisesPage() {
     { key: 'status', label: 'status', required: true, type: 'text' as const },
   ];
 
-  useEffect(() => {
-    fetchOrganizationAndCountries();
+  const fetchCountries = useCallback(async (orgId: string) => {
+    const { data, error } = await apiClient
+      .from('countries')
+      .select('*')
+      .eq('organization_id', orgId)
+      .order('name', { ascending: true });
+    if (!error) setCountries(data || []);
   }, []);
 
-  const fetchOrganizationAndCountries = async () => {
+  const fetchStoreCounts = useCallback(async (orgId: string) => {
+    const { data } = await apiClient
+      .from('stores')
+      .select('country_id')
+      .eq('organization_id', orgId);
+    if (data) {
+      const counts: Record<string, number> = {};
+      data.forEach((s: any) => {
+        counts[s.country_id] = (counts[s.country_id] || 0) + 1;
+      });
+      setStoreCounts(counts);
+    }
+  }, []);
+
+  const fetchOrganizationAndCountries = useCallback(async () => {
     try {
       const { data: { user } } = await apiClient.auth.getUser();
       if (!user) return;
@@ -76,30 +95,11 @@ export default function PaisesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [fetchCountries, fetchStoreCounts]);
 
-  const fetchCountries = async (orgId: string) => {
-    const { data, error } = await apiClient
-      .from('countries')
-      .select('*')
-      .eq('organization_id', orgId)
-      .order('name', { ascending: true });
-    if (!error) setCountries(data || []);
-  };
-
-  const fetchStoreCounts = async (orgId: string) => {
-    const { data } = await apiClient
-      .from('stores')
-      .select('country_id')
-      .eq('organization_id', orgId);
-    if (data) {
-      const counts: Record<string, number> = {};
-      data.forEach((s: any) => {
-        counts[s.country_id] = (counts[s.country_id] || 0) + 1;
-      });
-      setStoreCounts(counts);
-    }
-  };
+  useEffect(() => {
+    fetchOrganizationAndCountries();
+  }, [fetchOrganizationAndCountries]);
 
   const handleSaveCountry = async (countryData: any) => {
     try {

@@ -3,7 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { PermissionsProvider, usePermissions } from '../../hooks/usePermissions';
+import { usePermissions } from '../../hooks/usePermissions';
+import { PermissionsProvider } from '../../hooks/PermissionsProvider';
 import ViewAsToggle from './ViewAsToggle';
 
 const mine = vi.hoisted(() => ({ value: null as unknown }));

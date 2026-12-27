@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import { apiClient } from '../../lib/api-client';
 import { StatCard } from '../../components/feature/StatCard';
@@ -62,11 +62,7 @@ export default function ReportesPage() {
     chartData: [],
   });
 
-  useEffect(() => {
-    fetchReportData();
-  }, [period]);
-
-  const getDateRange = () => {
+  const getDateRange = useCallback(() => {
     const now = new Date();
     const start = new Date();
 
@@ -88,27 +84,9 @@ export default function ReportesPage() {
       start: start.toISOString().split('T')[0],
       end: now.toISOString().split('T')[0],
     };
-  };
+  }, [period]);
 
-  const fetchReportData = async () => {
-    try {
-      setLoading(true);
-      const { start, end } = getDateRange();
-
-      await Promise.all([
-        fetchOrderStats(start, end),
-        fetchRouteStats(start, end),
-        fetchDriverStats(start, end),
-        fetchReturnStats(start, end),
-      ]);
-    } catch (error) {
-      console.error('Error fetching report data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchOrderStats = async (start: string, end: string) => {
+  const fetchOrderStats = useCallback(async (start: string, end: string) => {
     try {
       const { data: orders, error } = await apiClient
         .from('orders')
@@ -151,9 +129,9 @@ export default function ReportesPage() {
     } catch (error) {
       console.error('Error fetching order stats:', error);
     }
-  };
+  }, []);
 
-  const fetchRouteStats = async (start: string, end: string) => {
+  const fetchRouteStats = useCallback(async (start: string, end: string) => {
     try {
       const { data: routes, error } = await apiClient
         .from('routes')
@@ -219,9 +197,9 @@ export default function ReportesPage() {
     } catch (error) {
       console.error('Error fetching route stats:', error);
     }
-  };
+  }, []);
 
-  const fetchDriverStats = async (start: string, end: string) => {
+  const fetchDriverStats = useCallback(async (start: string, end: string) => {
     try {
       const { data: routes, error } = await apiClient
         .from('routes')
@@ -285,9 +263,9 @@ export default function ReportesPage() {
     } catch (error) {
       console.error('Error fetching driver stats:', error);
     }
-  };
+  }, []);
 
-  const fetchReturnStats = async (start: string, end: string) => {
+  const fetchReturnStats = useCallback(async (start: string, end: string) => {
     try {
       const { data: returns, error } = await apiClient
         .from('returns')
@@ -317,7 +295,29 @@ export default function ReportesPage() {
     } catch (error) {
       console.error('Error fetching return stats:', error);
     }
-  };
+  }, []);
+
+  const fetchReportData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { start, end } = getDateRange();
+
+      await Promise.all([
+        fetchOrderStats(start, end),
+        fetchRouteStats(start, end),
+        fetchDriverStats(start, end),
+        fetchReturnStats(start, end),
+      ]);
+    } catch (error) {
+      console.error('Error fetching report data:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [getDateRange, fetchOrderStats, fetchRouteStats, fetchDriverStats, fetchReturnStats]);
+
+  useEffect(() => {
+    fetchReportData();
+  }, [fetchReportData]);
 
   const handleExport = () => {
     const workbook = XLSX.utils.book_new();

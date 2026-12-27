@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { apiClient } from '@/lib/api-client';
 import Button from '@/components/base/Button';
 import Badge from '@/components/base/Badge';
@@ -50,11 +50,7 @@ export default function DocumentsList({ contract, organizationId, onClose }: Pro
     uploaded_by: '',
   });
 
-  useEffect(() => {
-    fetchDocuments();
-  }, [contract.id]);
-
-  const fetchDocuments = async () => {
+  const fetchDocuments = useCallback(async () => {
     setLoading(true);
     const { data, error } = await apiClient
       .from('contract_documents')
@@ -63,7 +59,11 @@ export default function DocumentsList({ contract, organizationId, onClose }: Pro
       .order('uploaded_at', { ascending: false });
     if (!error) setDocuments(data || []);
     setLoading(false);
-  };
+  }, [contract.id]);
+
+  useEffect(() => {
+    fetchDocuments();
+  }, [fetchDocuments]);
 
   const handleAddDocument = async () => {
     if (!newDoc.name.trim()) return;
