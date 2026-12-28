@@ -9,6 +9,7 @@ import OrderDetailModal from './OrderDetailModal';
 import LiberarPedidoModal from './OverrideModal';
 import { useColaController } from './useColaController';
 import { formatoMonto } from '../moneda';
+import { usePermissions } from '../../../hooks/usePermissions';
 
 // Solo la fecha (YYYY-MM-DD), sin la hora: sirve para date ('2026-10-25') y para
 // timestamp ('2026-10-16T13:25:...' o '2026-10-16 13:25:...').
@@ -22,6 +23,9 @@ const soloFecha = (v: string) => (v ? v.slice(0, 10) : '');
 // orden, paginación y export .xlsx integrados).
 export default function OmsColaPage() {
   const { t } = useTranslation();
+  // Liberar a mano es solo del Coordinador y de los administradores (sql/89). El
+  // backend lo vuelve a exigir; aquí solo se esconde el botón a quien no puede.
+  const puedeLiberar = usePermissions().can('oms.liberar', 'edit');
   const {
     orders, loading, error,
     filters, setFilter, resetFilters, filtersActive, options,
@@ -118,12 +122,12 @@ export default function OmsColaPage() {
       {detailOpen && selected && (
         <OrderDetailModal
           order={selected}
-          onLiberar={() => { setDetailOpen(false); abrirLiberar(); }}
+          onLiberar={puedeLiberar ? () => { setDetailOpen(false); abrirLiberar(); } : undefined}
           onClose={() => { setDetailOpen(false); setSelectedId(null); }}
         />
       )}
 
-      {liberarOpen && selected && (
+      {puedeLiberar && liberarOpen && selected && (
         <LiberarPedidoModal
           orderId={selected.ref}
           busy={liberando}

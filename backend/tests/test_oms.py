@@ -709,12 +709,17 @@ def test_procesar_viaje_manual_filtra_subconjunto_de_pedidos(monkeypatch):
     assert libres == []
 
 
-def test_procesar_viaje_manual_requiere_permiso(monkeypatch, caller_permissions):
-    """La acción manual está gated por rol: sin permiso 'edit' en 'oms' => 403."""
+@pytest.mark.parametrize("modulos", [
+    {"oms.cola": ("view", "create", "edit", "delete", "export")},  # Operaciones: edita la Cola
+    {"oms.liberar": ("view",)},                                     # el módulo, pero sin 'edit'
+    {"oms": ("edit",)},                                             # el permiso viejo ya no vale
+])
+def test_procesar_viaje_manual_requiere_permiso(monkeypatch, caller_permissions, modulos):
+    """La acción manual está gated por rol: sin 'edit' en 'oms.liberar' (sql/89) => 403."""
     from tms_common.errors import HttpError
 
     app = load_stack_module("oms", "app")
-    caller_permissions.set(make_permissions({"oms": ("view",)}))  # no 'edit'
+    caller_permissions.set(make_permissions(modulos))
     event = http_event("POST /api/v1/oms/viajes/{numero_viaje}/procesar",
                        path={"numero_viaje": "20261002-001"})
     with pytest.raises(HttpError) as exc:
@@ -811,15 +816,52 @@ def test_por_llaves_live_busca_toda_la_cola_por_la_llave_completa(monkeypatch):
     assert "LIMIT" not in llamadas[1][0] and llamadas[1][1] == ["20261010-002"]
 
 
-def test_liberar_pedidos_requiere_permiso(caller_permissions):
+@pytest.mark.parametrize("modulos", [
+    {"oms.cola": ("view", "create", "edit", "delete", "export")},  # Operaciones: edita la Cola
+    {"oms.liberar": ("view",)},
+    {"oms": ("edit",)},
+])
+def test_liberar_pedidos_requiere_permiso(caller_permissions, modulos):
     from tms_common.errors import HttpError
 
     app = load_stack_module("oms", "app")
-    caller_permissions.set(make_permissions({"oms": ("view",)}))
+    caller_permissions.set(make_permissions(modulos))
     with pytest.raises(HttpError) as exc:
         app.liberar_pedidos(http_event("POST /api/v1/oms/pedidos/liberar",
                                        body={"pedidos": [_LLAVE_1002]}))
     assert exc.value.status == 403
+
+
+@pytest.mark.parametrize("rol", ["Admin", "Administrador", "SuperAdministrador", "SuperUsuario"])
+def test_los_administradores_tienen_oms_liberar_sin_filas(monkeypatch, rol):
+    """Admin y superadmin liberan: tienen todo el catálogo por código, sin filas en
+    tbl_role_permissions (sql/89 solo le da filas al Coordinador)."""
+    from tms_common import permissions, pg
+
+    app = load_stack_module("oms", "app")
+    caller = {"id": "app-1", "is_active": True, "role_id": "role-1", "role_name": rol, "all_countries": True}
+
+    def fake_query(sql, params=()):
+        if sql == permissions.CALLER_SQL:
+            return [caller]
+        if sql == permissions.MODULES_SQL:
+            return [{"key": "oms.cola"}, {"key": "oms.liberar"}]
+        raise AssertionError(sql)  # un administrador no lee tbl_role_permissions
+
+    monkeypatch.setattr(pg, "query", fake_query)
+    perms = permissions.for_user("auth-1")
+    perms.require(*app.PERMISO_PROCESAR)
+    assert "edit" in perms.to_json()["modules"]["oms.liberar"]
+
+
+def test_liberar_pedidos_lo_puede_hacer_un_rol_no_admin_con_oms_liberar(monkeypatch, caller_permissions):
+    """Coordinador (sql/89): no es administrador, pero tiene 'edit' en 'oms.liberar'."""
+    app = load_stack_module("oms", "app")
+    caller_permissions.set(make_permissions({"oms.liberar": ("edit",), "oms.cola": ("view",)}))
+    resp, capturado, _ = _liberar_pedidos_con(monkeypatch, app, priorizar=True,
+                                              body={"pedidos": [_LLAVE_1002]})
+    assert body_of(resp)["data"]["liberados"] == 1
+    assert [c[0] for c in capturado] == ["1002"]
 
 
 def test_reprioriza_idempotente_sin_duplicar_el_no_liberado():
