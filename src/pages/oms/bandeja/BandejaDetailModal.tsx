@@ -65,7 +65,7 @@ export default function BandejaDetailModal({ order, onClose, onDateChanged }: Ba
           {order.kind === 'delivery' && dato('Monto Total', formatoMonto(order.totalAmount, order.country))}
           {order.kind === 'delivery' && dato('Peso (kg)', order.weight.toFixed(1))}
           {order.kind === 'delivery' && dato('Volumen (m³)', order.volume.toFixed(1))}
-          {dato(order.kind === 'pickup' ? 'Cantidad' : 'Artículos', order.itemCount)}
+          {dato(order.kind === 'pickup' ? 'Cantidad' : 'Cantidad de líneas', order.itemCount)}
           {dato(order.kind === 'pickup' ? 'Fecha devolución' : 'Fecha entrega', order.dispatchDate)}
           {order.dateChanges > 0 && dato(t('omsBandeja.eflowDate'), order.eflowDate)}
           {dato('Fecha creación', order.createdDate)}

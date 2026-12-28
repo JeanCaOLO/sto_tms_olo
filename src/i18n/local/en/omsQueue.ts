@@ -26,7 +26,7 @@ export default {
   'omsQueue.colTotalAmount': 'Total Amount',
   'omsQueue.colWeight': 'Weight (kg)',
   'omsQueue.colVolume': 'Volume (m³)',
-  'omsQueue.colItemCount': 'No. of items',
+  'omsQueue.colItemCount': 'No. of lines',
   'omsQueue.colObservations': 'Notes',
   'omsQueue.colDispatchDate': 'Delivery Date',
   'omsQueue.colSalidaDate': 'Dispatch Date',
