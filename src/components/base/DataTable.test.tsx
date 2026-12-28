@@ -158,6 +158,32 @@ describe('DataTable columnas ocultas y ordenadas (columnsKey)', () => {
     fireEvent.click(screen.getByText('Restablecer'));
     expect(headers()).toEqual(['Viaje', 'Transportista']);
   });
+
+  it('mantiene aplicado el filtro de una columna al ocultarla', () => {
+    const rows = [
+      { id: '1', code: 'RT-1', carrier: 'Acme' },
+      { id: '2', code: 'RT-2', carrier: 'Beta' },
+    ];
+    const columns: DataTableColumn<(typeof rows)[number]>[] = [
+      { key: 'code', header: 'Viaje', accessor: (row) => row.code },
+      { key: 'carrier', header: 'Transportista', accessor: (row) => row.carrier, filterable: true },
+    ];
+    renderWithRouter(
+      <DataTable data={rows} columns={columns} getRowId={(row) => row.id} columnsKey="t.filtro-oculto" />,
+    );
+
+    fireEvent.click(document.querySelector('.ri-filter-3-fill')!.closest('button') as HTMLElement);
+    const filterMenu = document.querySelector('.fixed.z-50') as HTMLElement;
+    fireEvent.click(within(filterMenu).getByLabelText('Acme'));
+    expect(screen.getByText('RT-1')).toBeTruthy();
+    expect(screen.queryByText('RT-2')).toBeNull();
+
+    fireEvent.click(screen.getByText('Columnas'));
+    fireEvent.click(screen.getByLabelText('Mostrar Transportista'));
+    expect(headers()).toEqual(['Viaje']);
+    expect(screen.getByText('RT-1')).toBeTruthy();
+    expect(screen.queryByText('RT-2')).toBeNull();
+  });
 });
 
 describe('DataTable filas extensibles (renderExpanded)', () => {

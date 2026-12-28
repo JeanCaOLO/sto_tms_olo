@@ -383,7 +383,7 @@ export default function DataTable<T>({
 
   const filteredByColumns = useMemo(() => {
     return data.filter((row) =>
-      columns.every((col) => {
+      orderedAll.every((col) => {
         const selection = columnFilters[col.key];
         if (!selection) return true; // sin filtro activo en esta columna
         const raw = col.accessor(row);
@@ -391,7 +391,7 @@ export default function DataTable<T>({
         return selection.has(value);
       })
     );
-  }, [data, columns, columnFilters]);
+  }, [data, orderedAll, columnFilters]);
 
   const searched = useMemo(() => {
     if (!search.trim()) return filteredByColumns;
