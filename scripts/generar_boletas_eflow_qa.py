@@ -75,6 +75,7 @@ ETIQUETAS = {"O9": "No. Pedido", "O10": "Fecha", "O11": "Fecha programada", "O12
 # número de serie ("46370") y falla al guardarlo en FECHAEXPEDICION (DateTime). El ISO lo entiende sin importar el
 # idioma del servidor. Visto al cargar en QA el 2026-12-11.
 FORMATO_FECHA = "%Y-%m-%d %H:%M:%S"
+OBSERVACIONES = "B97"  # recuadro libre bajo el Total (B97:Q101, combinado). Sin confirmar que eFlow lo importe.
 
 
 def salir(mensaje: str) -> None:
@@ -374,7 +375,7 @@ def _abrir_plantilla(plantilla_path: Path):
         for c in range(2, 18):
             base.cell(r, c).value = None
         base.cell(r, 17).value = 0
-    for celda in ("P3", "P4", "P5", "P6", "P7", "P8", "P18"):  # Dua, Contenedor, Factura, Refs, Almacén destino
+    for celda in ("P3", "P4", "P5", "P6", "P7", "P8", "P18", OBSERVACIONES):  # Dua, Contenedor, Factura, Refs, Almacén destino, obs.
         base[celda].value = None
     return wb, base, base.cell(PRIMERA_LINEA, 15).number_format
 
@@ -398,6 +399,7 @@ def _llenar(ws, e: dict, d: date, almacen_destino: str, formato_numero: str) -> 
     ws["P15"].value, ws["P16"].value, ws["P17"].value = e["cliente"], e["nombre"], TIPO
     ws["P18"].value = almacen_destino or None
     ws["P18"].number_format = "@"
+    ws[OBSERVACIONES].value = e.get("observaciones")
     for i, l in enumerate(e["lineas"]):
         r = PRIMERA_LINEA + i
         ws.cell(r, 2).value = str(l["art"])
@@ -643,6 +645,8 @@ def main() -> None:
                    help=f"valor de 'Id Almacén Destino' (por defecto {ALMACEN}, el almacén de QA); '' lo deja vacío")
     p.add_argument("--sobrescribir", action="store_true",
                    help="permite reemplazar --salida, o escribir en una --carpeta que ya tiene archivos .xlsx")
+    p.add_argument("--observaciones", help="texto de observaciones para todos los pedidos (p. ej. 'CLIENTE RETIRA EN "
+                                           "BODEGA' para probar pickup)")
     args = p.parse_args()
 
     n_total = args.cofersa + args.epa
@@ -707,6 +711,8 @@ def main() -> None:
         print(f"    {Counter(c for c, _ in aurora_ok)}")
     print("4/5 Armando y escribiendo el Excel...")
     expediciones = armar(args, clientes, articulos, ultimo, historia, aurora_ok)
+    for e in expediciones:
+        e["observaciones"] = args.observaciones
     if args.carpeta:
         if args.sobrescribir:
             for viejo in args.carpeta.glob("*.xlsx"):
