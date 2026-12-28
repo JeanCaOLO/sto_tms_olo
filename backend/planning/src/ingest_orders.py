@@ -15,6 +15,7 @@ El API trae totales, dirección y líneas; NO trae coordenadas ni una ruta que s
 NULL se CONSERVA si el pedido ya existe (COALESCE); coordenadas y dirección faltantes salen del punto de
 entrega del cliente en Aurora.
 """
+import logging
 import os
 from datetime import date, timedelta
 
@@ -22,6 +23,8 @@ import cliente_retira
 import ingest_items
 import salientes
 from tms_common import eflow_api, pg
+
+log = logging.getLogger(__name__)
 
 PAIS = "cr"
 # Constantes de scope de CR (countries/organizations/warehouses de tms_olo).
@@ -54,7 +57,7 @@ def _eflow_api_disp_disp(limite: int) -> tuple[list[dict], set[tuple[str, str]]]
             "PRIORIDAD": it.get("prioridad"), "TPEXES": it.get("estado"), "TPEXSI": it.get("situacion"),
             "FECHA": fecha, "PESOPEDIDO_TOTAL": it.get("pesoPedidoTotal"),
             "CUBICAJEPEDIDO_TOTAL": it.get("cubicajePedidoTotal"), "COSTO_TOTAL": it.get("costoTotal"),
-            "OBSERVACIONES": it.get("observaciones"),
+            "OBSERVACIONES": it.get("observaciones"), "TPEXPE": _tipo_expedicion(it.get("tpexpe")),
             "CANT_LINEAS": len(it["detalles"]) if it.get("detalles") is not None else None,
             "DIRECCIONLARGA": it.get("direccionPedido"), "LATITUD": None, "LONGITUD": None,
             "DETALLES": it.get("detalles") or []})
@@ -117,9 +120,9 @@ INSERT INTO tbl_orders AS orders (
   order_number, order_date, delivery_date, delivery_date_eflow, planned_dispatch_at,
   total_weight, total_volume, total_items, total_amount, delivery_address, delivery_latitude, delivery_longitude,
   delivery_zone, priority, status, wms_status, wms_situation,
-  observaciones, es_cliente_retira,
+  observaciones, es_cliente_retira, order_type,
   eflow_id_compania, eflow_id_almacen, eflow_id_sucursal, eflow_id_expedicion, eflow_id_cliente)
-VALUES (%s,%s,%s,%s,%s, %s,%s,%s,%s,%s, %s,%s,%s,%s,%s,%s,%s, %s,%s,'pending',%s,%s, %s,%s, %s,%s,%s,%s,%s)
+VALUES (%s,%s,%s,%s,%s, %s,%s,%s,%s,%s, %s,%s,%s,%s,%s,%s,%s, %s,%s,'pending',%s,%s, %s,%s,%s, %s,%s,%s,%s,%s)
 ON CONFLICT (eflow_id_almacen, eflow_id_compania, eflow_id_sucursal, eflow_id_expedicion)
 DO UPDATE SET
   -- Fecha cambiada a mano en la Bandeja (sql/57): eFlow ya no la pisa; lo suyo queda en delivery_date_eflow.
@@ -136,6 +139,7 @@ DO UPDATE SET
   delivery_zone = COALESCE(EXCLUDED.delivery_zone, orders.delivery_zone), priority = EXCLUDED.priority,
   wms_status = EXCLUDED.wms_status, wms_situation = EXCLUDED.wms_situation,
   observaciones = EXCLUDED.observaciones, es_cliente_retira = EXCLUDED.es_cliente_retira,
+  order_type = COALESCE(EXCLUDED.order_type, orders.order_type),
   final_customer_id = EXCLUDED.final_customer_id, updated_at = now()
 -- Liberado por el OMS = congelado: eFlow puede seguir devolviéndolo en DISP/DISP un rato y
 -- pisaba el GENE del OMS y los datos de un viaje ya liberado. Tras liberar, la ingesta no lo toca.
@@ -151,6 +155,17 @@ def _coord(v, limite: float) -> float | None:
     except (TypeError, ValueError):
         return None
     return n if n != 0 and abs(n) <= limite else None
+
+
+def _tipo_expedicion(v) -> str | None:
+    """TPEXPE de eFlow (EXPERP, EXPCRO, RECOLE...) para orders.order_type (varchar(6)). Vacío o más
+    largo → None (con aviso) en vez de romper el upsert de toda la bandeja. Solo se guarda: qué hacer
+    con cada tipo en planificación/OMS está por decidir."""
+    t = str(v).strip().upper() if v is not None else ""
+    if len(t) > 6:
+        log.warning("tpexpe %r de más de 6 caracteres: se guarda vacío", v)
+        return None
+    return t or None
 
 
 def _prioridad(v) -> int | None:
@@ -187,7 +202,7 @@ def ingest_cr(limite: int = 500, dry_run: bool = False) -> dict:
                 r["IDEXPEDICION"], r["FECHA"], r["FECHA"], r["FECHA"], r["FECHA"],
                 r["PESOPEDIDO_TOTAL"], r["CUBICAJEPEDIDO_TOTAL"], r["CANT_LINEAS"], r["COSTO_TOTAL"], direccion, lat, lng,
                 r["RUTA"], _prioridad(r["PRIORIDAD"]), r["TPEXES"], r["TPEXSI"],
-                r["OBSERVACIONES"], cliente_retira.es_cliente_retira(r["OBSERVACIONES"]),
+                r["OBSERVACIONES"], cliente_retira.es_cliente_retira(r["OBSERVACIONES"]), r["TPEXPE"],
                 str(r["IDCOMPANIA"]), str(r["IDALMACEN"]), str(r["IDSUCURSAL"]),
                 str(r["IDEXPEDICION"]), str(r["IDCLIENTE"]) if r["IDCLIENTE"] is not None else None,
             ])
