@@ -10,6 +10,6 @@ export function useProformaActor(): PhaseActor | null {
   const roleName = permissions?.role?.name ?? (permissions?.is_admin ? 'Administrador' : null);
   return useMemo(() => {
     if (!appUser || !roleName) return null;
-    return { userId: appUser.id, userName: appUser.full_name || appUser.email, roleName };
+    return { userId: appUser.id, userName: appUser.full_name || appUser.email, roleName, carrierId: appUser.carrier_id };
   }, [appUser, roleName]);
 }

@@ -39,12 +39,16 @@ CARRIER_PREFIX = "carrier-acceptance:"
 MAX_INVOICE_BYTES = 2 * 1024 * 1024
 
 
-def is_carrier_phase(phase_id: object) -> bool:
+def _has_carrier_prefix(phase_id: object) -> bool:
     return isinstance(phase_id, str) and phase_id.startswith(CARRIER_PREFIX)
 
 
 def _is_role_phase(phase: dict, role: str) -> bool:
     return phase.get("approver_type") == "role" and str(phase.get("role_name") or "").strip().lower() == role
+
+
+def _is_carrier_phase(phase: dict) -> bool:
+    return _has_carrier_prefix(phase["id"]) or _is_role_phase(phase, "transportista")
 
 
 def validate_created_flow(run, proforma: dict, phases: list[dict]) -> None:
@@ -55,6 +59,15 @@ def validate_created_flow(run, proforma: dict, phases: list[dict]) -> None:
         "ORDER BY position, id", [proforma["country_id"]])
     if sum(_is_role_phase(row, "transportista") for row in template) != 1 or len(template) < 2:
         raise HttpError(409, "Configura una fase activa de Transportista y al menos una fase interna de aprobación.")
+    user_ids = {str(row["user_id"]) for row in template if row["approver_type"] == "user"}
+    if user_ids:
+        eligible = run("""
+            SELECT u.id::text AS id FROM tbl_app_users u LEFT JOIN tbl_roles r ON r.id = u.role_id
+            WHERE u.id::text = ANY(%s::text[]) AND u.is_active
+              AND u.carrier_id IS NULL AND lower(trim(COALESCE(r.name, ''))) <> 'transportista'
+            """, [sorted(user_ids)])
+        if {row["id"] for row in eligible} != user_ids:
+            raise HttpError(409, "Selecciona una cuenta interna activa para cada fase asignada a una persona.")
     fields = ("name", "approver_type", "role_name", "user_id", "approver_label")
     actual = sorted(phases, key=lambda row: row["position"])
     if len(actual) != len(template) or any(
@@ -67,7 +80,7 @@ def validate_new_phase(row: dict, parents: dict) -> None:
     is_carrier = _is_role_phase(row, "transportista")
     if (row.get("proforma_id") not in parents or row.get("state") != "pendiente"
             or type(row.get("position")) is not int or not 1 <= row["position"] <= 1000
-            or (is_carrier_phase(row.get("id")) != is_carrier)
+            or (_has_carrier_prefix(row.get("id")) != is_carrier)
             or (is_carrier and row.get("id") != CARRIER_PREFIX + row["proforma_id"])
             or any(row.get(key) is not None for key in ("decided_by", "decided_at", "removed_by", "comment"))):
         raise HttpError(409, "Solo se pueden añadir fases válidas y pendientes a una proforma nueva.")
@@ -88,13 +101,13 @@ def _invoice_pdf(value) -> str:
 def get_invoice(event: dict) -> dict:
     caller = tarifas_perms.for_event(event)
     caller.require(MODULE, "view")
-    proforma, phases = _load(path_param(event, "id"), caller)
-    phase_id = CARRIER_PREFIX + proforma["id"]
-    if not any(p["id"] == phase_id and p["state"] == "aprobada" for p in phases):
+    _, phases = _load(path_param(event, "id"), caller)
+    phase_ids = [p["id"] for p in phases if _is_carrier_phase(p) and p["state"] == "aprobada"]
+    if not phase_ids:
         raise HttpError(404, "Factura no encontrada.")
     rows = tarifas_db.query(
         "SELECT encode(pdf, 'base64') AS pdf FROM tbl_tarifas_carrier_invoices "
-        "WHERE phase_id = %s ORDER BY id DESC LIMIT 1", [phase_id])
+        "WHERE phase_id = ANY(%s::text[]) ORDER BY id DESC LIMIT 1", [phase_ids])
     if not rows:
         raise HttpError(404, "Factura no encontrada.")
     response = json_response(200, {"data": {"pdf": rows[0]["pdf"].replace("\n", "")}})
@@ -215,7 +228,9 @@ def decide(event: dict) -> dict:
     claim = _open_claim(proforma_id) if action in ("approve", "reject", "appeal", "restart") else None
     plan = _plan(proforma, phases, action, body, caller, claim)
     requested_phase_id = body.get("phaseId")
-    invoice = _invoice_pdf(body.get("invoicePdf")) if action == "approve" and is_carrier_phase(requested_phase_id) else None
+    invoice = None
+    if action == "approve" and any(p["id"] == requested_phase_id and _is_carrier_phase(p) for p in phases):
+        invoice = _invoice_pdf(body.get("invoicePdf"))
     comment = str(body.get("comment") or "").strip() or None
 
     def apply(run) -> list:
@@ -223,9 +238,10 @@ def decide(event: dict) -> dict:
         proforma, phases = _load(proforma_id, caller, run)
         claim = _open_claim(proforma_id, run) if action in ("approve", "reject", "appeal", "restart") else None
         plan = _plan(proforma, phases, action, body, caller, claim)
-        if invoice is not None:
+        if action == "approve" and any(p["id"] == requested_phase_id and _is_carrier_phase(p) for p in phases):
             run("INSERT INTO tbl_tarifas_carrier_invoices (phase_id, actor_id, pdf) "
-                "VALUES (%s, %s, decode(%s, 'base64')) RETURNING id", [requested_phase_id, caller.app_user_id, invoice])
+                "VALUES (%s, %s, decode(%s, 'base64')) RETURNING id",
+                [requested_phase_id, caller.app_user_id, invoice or _invoice_pdf(body.get("invoicePdf"))])
         for phase_id, fields in plan["changes"]:
             sql, params = _phase_sql(fields, actor)
             rows = run(sql, params + [phase_id])
@@ -325,12 +341,15 @@ def _plan(proforma: dict, phases: list[dict], action: str, body: dict, caller: p
         return {"changes": [], "status": "Anulado"}
     if status in ("Anulado", "Pagado"):
         raise HttpError(409, f'La proforma está "{status}": ya no admite decisiones.')
-    if is_carrier_phase(body.get("phaseId")):
+    phase_id = body.get("phaseId")
+    if any(phase["id"] == phase_id and _is_carrier_phase(phase) for phase in phases):
         if action == "skip":
             raise HttpError(409, "La aceptación y factura del transportista son obligatorias.")
         if action in CARRIER_ACTIONS and str(proforma["carrier_id"]) != caller.carrier_id:
             raise HttpError(403, "Solo el transportista de la proforma puede decidir esta fase.")
-    if action == "skip" and any(is_carrier_phase(phase["id"]) for phase in phases):
+    elif action in CARRIER_ACTIONS and caller.carrier_id is not None:
+        raise HttpError(403, "Tu usuario solo puede decidir la fase de transportista.")
+    if action == "skip" and any(_is_carrier_phase(phase) for phase in phases):
         if any(phase["id"] == body.get("phaseId") and _is_role_phase(phase, "gerente") for phase in phases):
             raise HttpError(409, "La aprobación del gerente es obligatoria.")
     return proformas_flow.plan_decision(

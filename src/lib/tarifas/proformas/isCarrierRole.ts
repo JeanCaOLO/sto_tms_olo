@@ -13,6 +13,7 @@ export function carrierPhaseId(proformaId: string): string {
   return CARRIER_PHASE_PREFIX + proformaId;
 }
 
-export function requiresCarrierInvoice(phaseId: string | null | undefined): boolean {
-  return phaseId?.startsWith(CARRIER_PHASE_PREFIX) ?? false;
+export function requiresCarrierInvoice(phase: { id: string; approverType: string; roleName: string | null } | null | undefined): boolean {
+  return !!phase && (phase.id.startsWith(CARRIER_PHASE_PREFIX) ||
+    (phase.approverType === 'role' && isCarrierRole(phase.roleName)));
 }

@@ -13,6 +13,7 @@ export interface AppUser {
   email: string;
   role_id: string;
   organization_id: string;
+  carrier_id?: string | null;
   role: Role;
 }
 

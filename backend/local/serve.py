@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import threading
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -163,12 +164,29 @@ def main() -> None:
     os.environ["TMS_LOCAL_MAIL_PREVIEW"] = "on"
     ApiHandler.routes = build_routes()
     ApiHandler.authorizer = load_module("authorizer_app", AUTHORIZER)
+    enable_carrier_tracking_preview()
     port = int(os.environ.get("EFLOW_API_PORT") or DEFAULT_PORT)
     print(
         f"Lambdas locales en http://localhost:{port} ({len(ApiHandler.routes)} rutas, "
         f"OMS_SOURCE={os.environ.get('OMS_SOURCE', 'mock')})"
     )
     ThreadingHTTPServer(("127.0.0.1", port), ApiHandler).serve_forever()
+
+
+def enable_carrier_tracking_preview() -> None:
+    # El permiso solo se añade al proceso local para probar el filtro por empresa
+    # sin habilitarlo en las APIs desplegadas de la base compartida.
+    from tms_common import permissions
+
+    for_user = permissions.for_user
+
+    def local_for_user(auth_user_id: str) -> permissions.Permissions:
+        caller = for_user(auth_user_id)
+        if caller.carrier_id is None or (caller.role_name or "").strip().lower() != "transportista":
+            return caller
+        return replace(caller, modules={**caller.modules, "tracking": frozenset({"view"})})
+
+    permissions.for_user = local_for_user
 
 
 if __name__ == "__main__":

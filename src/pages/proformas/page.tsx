@@ -48,7 +48,7 @@ export default function ProformasPage() {
   const actor = useProformaActor();
   const google = useGoogleReturn();
   const manager = canManageProformas(actor?.roleName);
-  // Transportista: solo ve lo que espera su aprobación (el servidor ya limita a su empresa); sin historial ni barrido.
+  // La API limita las consultas del transportista a su empresa.
   const carrierUser = isCarrierRole(actor?.roleName);
   const context = useOperationalContext();
   const tariffs = useActiveCountry(actor !== null && !carrierUser);
@@ -63,7 +63,7 @@ export default function ProformasPage() {
       }
     : tariffs;
   const [requested, setTab] = useState<Tab>('pending');
-  const tabs: Tab[] = carrierUser ? ['pending'] : ['pending', ...(manager ? ['process', 'claims', 'done'] as Tab[] : []), 'log', ...(canConfigure ? ['config'] as Tab[] : [])];
+  const tabs: Tab[] = carrierUser ? ['pending', 'process', 'done'] : ['pending', ...(manager ? ['process', 'claims', 'done'] as Tab[] : []), 'log', ...(canConfigure ? ['config'] as Tab[] : [])];
   const tab = tabs.includes(requested) ? requested : 'pending';
   const [range, setRange] = useState(TODAY_RANGE);
   useTodayRange(range, setRange);

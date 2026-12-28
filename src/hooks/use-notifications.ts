@@ -121,7 +121,7 @@ function sinCamionANotificacion(a: AlertaSinCamion, readIds: Set<string>): AppNo
   };
 }
 
-export function useNotifications() {
+export function useNotifications(canViewPlanning: boolean) {
   const [alerts, setAlerts] = useState<ExpirationAlert[]>([]);
   const [sinCamion, setSinCamion] = useState<AlertaSinCamion[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(() => loadReadIds());
@@ -137,8 +137,8 @@ export function useNotifications() {
   }, []);
 
   // Viajes sin camión: se repite cada 5 min porque es algo del día que hay que resolver ya.
-  // Sin permiso de Planificación el endpoint responde 403 y la lista queda vacía.
   useEffect(() => {
+    if (!canViewPlanning) return;
     let alive = true;
     const cargar = () =>
       apiFetch('/v1/planificacion/alertas/sin-camion')
@@ -149,14 +149,14 @@ export function useNotifications() {
     cargar();
     const id = setInterval(cargar, POLL_SIN_CAMION_MS);
     return () => { alive = false; clearInterval(id); };
-  }, []);
+  }, [canViewPlanning]);
 
   const items = useMemo(
     () => [
-      ...sinCamion.map((a) => sinCamionANotificacion(a, readIds)),
+      ...(canViewPlanning ? sinCamion.map((a) => sinCamionANotificacion(a, readIds)) : []),
       ...alerts.map((a) => toNotification(a, readIds.has(`exp:${a.type}:${a.entity_id}:${a.expiry_date}`))),
     ],
-    [alerts, sinCamion, readIds],
+    [alerts, sinCamion, readIds, canViewPlanning],
   );
 
   const unreadCount = useMemo(() => items.filter((n) => !n.read).length, [items]);
@@ -176,5 +176,5 @@ export function useNotifications() {
     persist(next);
   }, [persist]);
 
-  return { items, unreadCount, markAllRead, markRead, sinCamion };
+  return { items, unreadCount, markAllRead, markRead, sinCamion: canViewPlanning ? sinCamion : [] };
 }

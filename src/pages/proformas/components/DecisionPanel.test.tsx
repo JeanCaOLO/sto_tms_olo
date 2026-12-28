@@ -51,3 +51,19 @@ it('el aprobador espera mientras una fase anterior siga pendiente', () => {
   expect(screen.queryByRole('button', { name: 'Aprobar fase' })).toBeNull();
   expect(screen.getByText('Esperando a: Gerente')).toBeTruthy();
 });
+
+it('solo muestra la aceptación con factura a la cuenta de la empresa asignada', () => {
+  const data = detail();
+  data.phases[0] = { ...data.phases[0]!, roleName: 'Transportista', approverLabel: 'Transportista' };
+  const carrier = { ...actor, roleName: 'Transportista' };
+  const panel = (company?: string) => (
+    <DecisionPanel detail={data} actor={{ ...carrier, carrierId: company }} canEdit={false} busy={false} onAsk={vi.fn()} />
+  );
+  const view = render(panel('otra-empresa'));
+  expect(screen.getByText('Esperando a: QA')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /factura/i })).toBeNull();
+  view.rerender(panel());
+  expect(screen.queryByRole('button', { name: /factura/i })).toBeNull();
+  view.rerender(panel(data.proforma.carrierId));
+  expect(screen.getByRole('button', { name: /factura/i })).toBeTruthy();
+});

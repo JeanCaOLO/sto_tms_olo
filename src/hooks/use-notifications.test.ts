@@ -18,6 +18,7 @@ vi.mock('../lib/api-client', () => ({
   apiFetch: vi.fn(async (path: string) => ({ ok: true, status: 200, body: path.includes('sin-camion') ? sinCamionBody : alertsBody })),
 }));
 
+import { apiFetch } from '../lib/api-client';
 import { useNotifications } from './use-notifications';
 
 beforeEach(() => {
@@ -34,14 +35,21 @@ beforeEach(() => {
 const ID_CONTRATO = 'exp:carrier_contract:c1:2026-11-01';
 
 describe('useNotifications', () => {
+  it('no consulta alertas de Planificación sin permiso de lectura', async () => {
+    vi.mocked(apiFetch).mockClear();
+    const { result } = renderHook(() => useNotifications(false));
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    expect(apiFetch).not.toHaveBeenCalledWith('/v1/planificacion/alertas/sin-camion');
+  });
+
   it('carga las alertas de vencimiento y arrancan sin leer', async () => {
-    const { result } = renderHook(() => useNotifications());
+    const { result } = renderHook(() => useNotifications(true));
     await waitFor(() => expect(result.current.items.length).toBe(3));
     expect(result.current.unreadCount).toBe(3);
   });
 
   it('mapea el estado a ícono/color (vencido = rojo, por vencer = ámbar)', async () => {
-    const { result } = renderHook(() => useNotifications());
+    const { result } = renderHook(() => useNotifications(true));
     await waitFor(() => expect(result.current.items.length).toBe(3));
     const contrato = result.current.items.find((n) => n.id === ID_CONTRATO)!;
     expect(contrato.iconColor).toBe('amber');
@@ -49,7 +57,7 @@ describe('useNotifications', () => {
   });
 
   it('suma los viajes sin camión como alerta roja con su nº de viaje', async () => {
-    const { result } = renderHook(() => useNotifications());
+    const { result } = renderHook(() => useNotifications(true));
     await waitFor(() => expect(result.current.items.length).toBe(3));
     const v = result.current.items.find((n) => n.id === 'sincamion:t1:camion:rojo')!;
     expect(v.iconColor).toBe('red');
@@ -59,7 +67,7 @@ describe('useNotifications', () => {
   });
 
   it('markRead deja la alerta leída y baja el contador', async () => {
-    const { result } = renderHook(() => useNotifications());
+    const { result } = renderHook(() => useNotifications(true));
     await waitFor(() => expect(result.current.items.length).toBe(3));
     act(() => result.current.markRead(ID_CONTRATO));
     expect(result.current.unreadCount).toBe(2);
@@ -67,22 +75,22 @@ describe('useNotifications', () => {
   });
 
   it('el leído PERSISTE tras recargar (nuevo montaje del hook)', async () => {
-    const primero = renderHook(() => useNotifications());
+    const primero = renderHook(() => useNotifications(true));
     await waitFor(() => expect(primero.result.current.items.length).toBe(3));
     act(() => primero.result.current.markRead(ID_CONTRATO));
 
-    const segundo = renderHook(() => useNotifications());
+    const segundo = renderHook(() => useNotifications(true));
     await waitFor(() => expect(segundo.result.current.items.length).toBe(3));
     expect(segundo.result.current.items.find((n) => n.id === ID_CONTRATO)!.read).toBe(true);
   });
 
   it('markAllRead deja el contador en 0 y persiste', async () => {
-    const primero = renderHook(() => useNotifications());
+    const primero = renderHook(() => useNotifications(true));
     await waitFor(() => expect(primero.result.current.items.length).toBe(3));
     act(() => primero.result.current.markAllRead());
     expect(primero.result.current.unreadCount).toBe(0);
 
-    const segundo = renderHook(() => useNotifications());
+    const segundo = renderHook(() => useNotifications(true));
     await waitFor(() => expect(segundo.result.current.items.length).toBe(3));
     expect(segundo.result.current.unreadCount).toBe(0);
   });

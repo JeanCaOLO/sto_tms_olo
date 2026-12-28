@@ -80,7 +80,7 @@ it('usa el país del contexto para Transportista y suprime el catálogo y la agr
   open();
   expect(qa.catalog).toHaveBeenCalledWith(false);
   expect(calls.list).toContainEqual(expect.objectContaining({ country: 'CR-operativo', sweep: false, scope: 'active' }));
-  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Por aprobar (0)']);
+  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Por aprobar (0)', 'En proceso', 'Completadas']);
 });
 
 it('oculta el conteo de pendientes mientras se carga la primera consulta', () => {

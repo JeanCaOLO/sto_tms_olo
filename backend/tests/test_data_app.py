@@ -1,8 +1,9 @@
 import json
+from dataclasses import replace
 
 import pytest
 
-from conftest import body_of, http_event, load_stack_module
+from conftest import body_of, http_event, load_stack_module, make_permissions
 from tms_common import pg
 
 USER = {"id": "u1", "email": "dev@olo.com"}
@@ -74,6 +75,18 @@ def test_unknown_table_and_bad_json_are_400(data_app):
     bad = app.handler(http_event("GET /api/data/{table}", path={"table": "drivers"},
                                  query={"filters": "{no-json"}, user=USER), None)
     assert bad["statusCode"] == 400
+    assert calls == []
+
+
+@pytest.mark.parametrize(("method", "table"), [
+    ("GET", "routes"), ("GET", "dispatch_guides"), ("GET", "tracking_events"), ("POST", "tracking_events"),
+])
+def test_carrier_tracking_uses_dedicated_api(data_app, caller_permissions, method, table):
+    app, _, calls = data_app
+    permissions = make_permissions({"tracking": ["view", "create"]})
+    caller_permissions.set(replace(permissions, role_name="Transportista", carrier_id="company-a"))
+    event = http_event(f"{method} /api/data/{{table}}", path={"table": table}, body={"values": {}}, user=USER)
+    assert app.handler(event, None)["statusCode"] == 403
     assert calls == []
 
 
