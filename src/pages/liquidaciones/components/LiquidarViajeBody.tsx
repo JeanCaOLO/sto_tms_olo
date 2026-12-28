@@ -53,19 +53,17 @@ export function LiquidarViajeBody({ ctrl, simple, blocking, currency }: Props) {
         />
       </div>
 
-      <div className={simple ? 'min-w-0' : 'min-w-0 lg:col-span-2'}>
-        <CalculationSidebar
-          simple={simple}
-          pending={ctrl.pending}
-          blocking={blocking}
-          calculation={calculation}
-          totals={ctrl.totals}
-          effectiveResult={ctrl.effectiveResult}
-          excludedSeqs={excludedSeqs}
-          onToggleExcluded={toggleExcluded}
-          currency={currency}
-        />
-      </div>
+      <CalculationSidebar
+        simple={simple}
+        pending={ctrl.pending}
+        blocking={blocking}
+        calculation={calculation}
+        totals={ctrl.totals}
+        effectiveResult={ctrl.effectiveResult}
+        excludedSeqs={excludedSeqs}
+        onToggleExcluded={toggleExcluded}
+        currency={currency}
+      />
     </div>
   );
 }

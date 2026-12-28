@@ -35,10 +35,11 @@ interface Props {
   onToggleLine?: (seq: number) => void;
   hrefFor?: (origin: ExplainedLine['origen']) => string | null;
   fixedLevel?: Nivel;
+  showSummary?: boolean;
 }
 
 export default function CalcBreakdownPanel({
-  result, ctx, excludedSeqs, total, onToggleLine, hrefFor, fixedLevel,
+  result, ctx, excludedSeqs, total, onToggleLine, hrefFor, fixedLevel, showSummary = true,
 }: Props) {
   const [nivelElegido, setNivel] = useState<Nivel>('detalle');
   const nivel = fixedLevel ?? nivelElegido;
@@ -54,15 +55,15 @@ export default function CalcBreakdownPanel({
 
   return (
     <div className="space-y-4">
-      <BlockingNotice blocking={explicacion.blocking} />
+      {showSummary && <BlockingNotice blocking={explicacion.blocking} />}
 
       {!fixedLevel && <LevelSelector nivel={nivel} setNivel={setNivel} />}
 
-      <StageSummaryTable
+      {showSummary && <StageSummaryTable
         explicacion={explicacion}
         moneda={moneda}
         motorTotal={difiere ? result.totalLiquidado : null}
-      />
+      />}
 
       {showDetail && (
         <LineDetailTable
