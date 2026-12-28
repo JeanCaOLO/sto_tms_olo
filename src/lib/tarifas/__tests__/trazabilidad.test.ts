@@ -62,4 +62,20 @@ describe('origen de cada línea', () => {
     expect(costo.length).toBeGreaterThan(0);
     expect(costo.every((l) => l.origen.source === 'COST_ROW')).toBe(true);
   });
+
+  it('congela las categorías de proforma y el nombre de un recargo del transportista', () => {
+    const { result } = calcular([
+      makeRule({ code: 'BASE', stage: 'BASE', expression: { op: 'FIXED', amount: '100.00' } }),
+      makeRule({ code: 'CUSTODIA', name: 'Seguro de carga', stage: 'VARIABLE',
+        expression: { op: 'FIXED', amount: '2.50' } }),
+      makeRule({ code: 'ESPERA', name: 'Espera en andén', stage: 'VARIABLE', scope: 'PARTY', partyId: 'P1',
+        expression: { op: 'FIXED', amount: '4.25' } }),
+    ]);
+    const byCode = new Map(result.trace.map((line) => [line.ruleCode, line]));
+    expect(byCode.get('BASE')?.documentCharge?.key).toBe('base');
+    expect(byCode.get('CUSTODIA')?.documentCharge?.key).toBe('insurance');
+    expect(byCode.get('ESPERA')).toMatchObject({
+      documentCharge: { key: 'other', label: 'Espera en andén' }, final: '4.25',
+    });
+  });
 });

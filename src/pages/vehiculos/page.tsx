@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../lib/api-client';
 import { useAuth } from '../../hooks/useAuth';
@@ -71,15 +71,17 @@ const VehiculosPage = () => {
     };
   };
 
-  useEffect(() => {
-    if (appUser?.organization_id) {
-      loadVehicles();
-      loadVehicleTypes();
-    }
-  }, [appUser]);
-
   // ---- Carga de datos ----
-  const loadVehicles = async () => {
+  const calculateStats = useCallback((data: any[]) => {
+    setStats({
+      total: data.length,
+      active: data.filter(v => v.status === 'activo').length,
+      maintenance: data.filter(v => v.status === 'mantenimiento').length,
+      inactive: data.filter(v => v.status === 'inactivo').length,
+    });
+  }, []);
+
+  const loadVehicles = useCallback(async () => {
     setLoadingVehicles(true);
     try {
       const { data, error } = await apiClient
@@ -95,9 +97,9 @@ const VehiculosPage = () => {
     } finally {
       setLoadingVehicles(false);
     }
-  };
+  }, [appUser?.organization_id, calculateStats]);
 
-  const loadVehicleTypes = async () => {
+  const loadVehicleTypes = useCallback(async () => {
     setLoadingTypes(true);
     try {
       const { data, error } = await apiClient
@@ -112,16 +114,14 @@ const VehiculosPage = () => {
     } finally {
       setLoadingTypes(false);
     }
-  };
+  }, [appUser?.organization_id]);
 
-  const calculateStats = (data: any[]) => {
-    setStats({
-      total: data.length,
-      active: data.filter(v => v.status === 'activo').length,
-      maintenance: data.filter(v => v.status === 'mantenimiento').length,
-      inactive: data.filter(v => v.status === 'inactivo').length,
-    });
-  };
+  useEffect(() => {
+    if (appUser?.organization_id) {
+      loadVehicles();
+      loadVehicleTypes();
+    }
+  }, [appUser?.organization_id, loadVehicles, loadVehicleTypes]);
 
   // ---- Helpers ----
   const getStatusColor = (status: string) => {

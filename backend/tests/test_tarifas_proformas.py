@@ -501,6 +501,22 @@ def as_carrier_user(caller_permissions, carrier_id=CARRIER, role="Transportista"
     caller_permissions.set(type(perms)(perms.app_user_id, perms.role_id, role, False, perms.modules, True, (), carrier_id))
 
 
+def test_datos_del_destinatario_solo_para_la_proforma_de_su_empresa(api, caller_permissions):
+    app, db = api()
+    db.rows = [{"tax_id": "QA-TAX", "email": "qa@example.test", "phone": None, "address": "Cartago"}]
+    event = http_event("GET /api/tarifas/proformas/{id}/document-recipient", path={"id": "pro_1"}, user=USER)
+    as_carrier_user(caller_permissions)
+    response = app.handler(event, None)
+    assert response["statusCode"] == 200
+    assert body_of(response)["data"] == db.rows[0]
+    assert db.calls[-1][1] == [CARRIER, PROFORMA["country_id"]]
+
+    as_carrier_user(caller_permissions, carrier_id="33333333-3333-3333-3333-333333333332")
+    db.calls.clear()
+    assert app.handler(event, None)["statusCode"] == 404
+    assert all("tbl_carriers" not in sql for sql, _ in db.calls)
+
+
 def read(app, table, q=None):
     return app.handler(http_event("GET /api/tarifas/{table}", path={"table": table},
                                   query={"q": json.dumps(q or {})}, user=USER), None)

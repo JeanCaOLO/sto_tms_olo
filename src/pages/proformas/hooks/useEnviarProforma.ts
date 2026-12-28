@@ -3,16 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatMoney } from '../../../lib/tarifas/format';
 import {
   blobToBase64, buildRecipients, fillTemplate, getCarrierEmail, getEmailConfig, getProformaDocumentDetail,
-  getProformaOrganization, gmailComposeUrl, markEmailSent, sendProformaDirect, type EmailConfig,
-  type ProformaDetail, type ProformaOrganization,
+  gmailComposeUrl, markEmailSent, sendProformaDirect, type EmailConfig, type ProformaDetail,
 } from '../../../lib/tarifas/proformas';
 import { downloadBlob, renderProformaPdf } from '../lib/proformaPdf';
 
 /** Prepara el correo de una proforma (destinatarios, asunto, mensaje) y las acciones para enviarlo. */
-export function useEnviarProforma(detail: ProformaDetail, onSent: () => void, organizationId?: string | null) {
+export function useEnviarProforma(detail: ProformaDetail, onSent: () => void) {
   const { proforma } = detail;
   const [config, setConfig] = useState<EmailConfig | null>(null);
-  const [organization, setOrganization] = useState<ProformaOrganization | null>(null);
   const [to, setTo] = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -30,18 +28,15 @@ export function useEnviarProforma(detail: ProformaDetail, onSent: () => void, or
   // cada vez que el detalle se recargaba.
   useEffect(() => {
     let cancelled = false;
-    setOrganization(null);
     (async () => {
       try {
-        const [cfg, email, issuer] = await Promise.all([
+        const [cfg, email] = await Promise.all([
           getEmailConfig(proforma.countryId),
           getCarrierEmail(proforma.carrierId),
-          getProformaOrganization(organizationId),
         ]);
         if (cancelled) return;
         const vars = { number: proforma.number, carrier: proforma.carrierName, total: formatMoney(String(proforma.totalAmount), proforma.currency) };
         setConfig(cfg);
-        setOrganization(issuer);
         setCarrierEmail(email);
         setTo(buildRecipients(cfg.recipients, cfg.includeCarrierEmail, email).join(', '));
         setSubject(fillTemplate(cfg.subjectTemplate, vars));
@@ -52,7 +47,7 @@ export function useEnviarProforma(detail: ProformaDetail, onSent: () => void, or
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [proforma.id, organizationId]);
+  }, [proforma.id, proforma.countryId]);
 
   const recipients = useMemo(() => buildRecipients(to.split(/[\s,;]+/), true, null), [to]);
   const fileName = `Proforma-${proforma.number}.pdf`;
@@ -60,8 +55,8 @@ export function useEnviarProforma(detail: ProformaDetail, onSent: () => void, or
   /** El PDF necesita el reparto completo; el detalle de pantalla mantiene resúmenes livianos. */
   const renderPdf = useCallback(async (): Promise<Blob> => {
     const documentDetail = await getProformaDocumentDetail(proforma.id);
-    return renderProformaPdf(documentDetail ?? detail, organization);
-  }, [detail, organization, proforma.id]);
+    return renderProformaPdf(documentDetail ?? detail);
+  }, [detail, proforma.id]);
 
   /** true = el PDF se generó y se descargó. */
   const downloadPdf = useCallback(async (): Promise<boolean> => {

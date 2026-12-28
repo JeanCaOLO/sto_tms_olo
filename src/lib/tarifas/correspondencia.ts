@@ -80,7 +80,7 @@ export interface Settings {
 
 export interface Connection {
   connected: boolean;
-  email: string;
+  email: string | null;
   localPreview?: boolean;
   host?: string;
   port?: number;
@@ -125,7 +125,7 @@ export interface ConfigResponse {
 
 export interface MailPreview {
   version: number;
-  from: string;
+  from: string | null;
   localPreview?: boolean;
   warning?: string;
   job: MailJob | null;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import Button from '../../../components/base/Button';
 import Input from '../../../components/base/Input';
 import Select from '../../../components/base/Select';
@@ -26,9 +26,22 @@ export default function LicenciaModal({ isOpen, onClose, onSuccess, licencia }: 
   const [paises, setPaises] = useState<Pais[]>([]);
   const [formData, setFormData] = useState({ code: '', name: '', description: '', country_id: '', orden: 0, activo: true });
 
+  const loadPaises = useCallback(async () => {
+    if (!appUser?.organization_id) return;
+    const { data } = await apiClient
+      .from('countries')
+      .select('id, name')
+      .eq('organization_id', appUser.organization_id)
+      .order('name');
+    if (data) setPaises(data);
+  }, [appUser?.organization_id]);
+
+  useEffect(() => {
+    if (isOpen) void loadPaises();
+  }, [licencia, isOpen, loadPaises]);
+
   useEffect(() => {
     if (!isOpen) return;
-    loadPaises();
     setFormData({
       code: licencia?.code || '',
       name: licencia?.name || '',
@@ -38,16 +51,6 @@ export default function LicenciaModal({ isOpen, onClose, onSuccess, licencia }: 
       activo: licencia?.activo ?? true,
     });
   }, [licencia, isOpen]);
-
-  const loadPaises = async () => {
-    if (!appUser?.organization_id) return;
-    const { data } = await apiClient
-      .from('countries')
-      .select('id, name')
-      .eq('organization_id', appUser.organization_id)
-      .order('name');
-    if (data) setPaises(data);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

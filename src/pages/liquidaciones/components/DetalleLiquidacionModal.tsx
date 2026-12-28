@@ -15,7 +15,8 @@ import { BASE_METHODS } from '../../../lib/tarifas/baseMethods';
 import { formatMoney } from '../../../lib/tarifas/format';
 import { describeReturn } from '../../../lib/tarifas/returnsNote';
 import { useState } from 'react';
-import { InterruptorVista, useVistaLiquidador } from './useVistaLiquidador';
+import { InterruptorVista } from './InterruptorVista';
+import { useLiquidadorVista } from '../hooks/useLiquidadorVista';
 import { usePrintProforma } from '../hooks/usePrintProforma';
 import { settlementToResult } from '../parts/settlementResult';
 import type { SettlementRecord } from '../../../lib/tarifas/types';
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export default function DetalleLiquidacionModal({ settlement, onClose }: Props) {
-  const { puedeConfigurar, extendida, setExtendida } = useVistaLiquidador();
+  const { puedeConfigurar, extendida, setExtendida } = useLiquidadorVista();
   const { print, printPortal } = usePrintProforma();
   const [completo, setCompleto] = useState(false);
   if (!settlement) return null;

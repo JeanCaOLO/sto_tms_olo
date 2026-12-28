@@ -1,30 +1,9 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from './useAuth';
 import { MOCK_AUTH_ENABLED } from '../lib/mock-auth';
 import { PREVIEW_KEY, readViewAs, type ViewAs } from '../lib/viewAs';
 import { getMyPermissions, type MyPermissions, type PermAction } from '../pages/configuracion/admin/admin-api';
-
-interface PermissionsContextType {
-  loading: boolean;
-  isAdmin: boolean;
-  // can(modulo, accion): un admin puede todo. El backend no exige `view` para
-  // leer, pero el front oculta módulos/acciones sin permiso.
-  can: (modulo: string, accion: PermAction) => boolean;
-  // Vista de demostración: quien puede configurar el tarifador (admin / desarrollador) puede ver el
-  // sistema como lo vería un Liquidador. Solo cambia lo que se muestra; el backend sigue usando los
-  // permisos reales del usuario.
-  canPreview: boolean;
-  viewAs: ViewAs;
-  setViewAs: (view: ViewAs) => void;
-  countries: { all: boolean; ids: string[] };
-  permissions: MyPermissions | null;
-  // Falló la carga de permisos: fail-closed (menú vacío) PERO con aviso + reintento,
-  // en vez de un menú vacío mudo.
-  error: boolean;
-  reload: () => void;
-}
-
-export type { ViewAs };
+import { PermissionsContext } from './usePermissions';
 
 // Lo que ve y puede hacer el rol Liquidador: liquidar, y solo LEER la configuración del tarifador.
 const LIQUIDADOR_VIEW: Record<string, PermAction[]> = {
@@ -37,8 +16,6 @@ const ADMIN_ALL: MyPermissions = {
   modules: {},
   countries: { all: true, ids: [] },
 };
-
-const PermissionsContext = createContext<PermissionsContextType | undefined>(undefined);
 
 export function PermissionsProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
@@ -95,12 +72,4 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
       {children}
     </PermissionsContext.Provider>
   );
-}
-
-export function usePermissions(): PermissionsContextType {
-  const context = useContext(PermissionsContext);
-  if (!context) {
-    throw new Error('usePermissions debe usarse dentro de PermissionsProvider');
-  }
-  return context;
 }

@@ -6,19 +6,12 @@ import Badge from '../base/Badge';
 import DataTable, { type DataTableColumn } from '../base/DataTable';
 import { COST_DRIVER_LABELS } from '../../lib/tarifas/cost';
 import type { TruckSummary } from '../../lib/tarifas/costTemplate';
-import type { CostGroup, CostStructureRow } from '../../lib/tarifas/types';
-
-export const GROUP_LABELS: Record<CostGroup, string> = {
-  conductor: 'Conductor',
-  ayudante: 'Ayudante',
-  depreciacion: 'Depreciación',
-  mantenimiento: 'Mantenimiento',
-  otros: 'Otros',
-};
+import type { CostStructureRow } from '../../lib/tarifas/types';
+import { GROUP_LABELS } from './cost/groupLabels';
 
 const FREQUENCY_UNITS: Record<string, string> = { km: 'km', year: 'años', month: 'meses' };
 
-export function driverLabel(driver: string, custom: Record<string, string> = {}): string {
+function driverLabel(driver: string, custom: Record<string, string> = {}): string {
   return (COST_DRIVER_LABELS as Record<string, string>)[driver] ?? custom[driver] ?? driver;
 }
 

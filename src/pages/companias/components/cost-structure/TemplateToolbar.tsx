@@ -1,5 +1,5 @@
 import Button from '../../../../components/base/Button';
-import { downloadCostTemplate } from '../../../../components/tarifas/CostTemplateModal';
+import { downloadCostTemplate } from '../../../../components/tarifas/cost-template/costTemplateFile';
 
 interface Props {
   canEdit: boolean;

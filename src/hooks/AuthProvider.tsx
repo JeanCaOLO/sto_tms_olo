@@ -1,17 +1,8 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { useEffect, useState, ReactNode } from 'react';
 import { apiClient, type AuthSession as Session, type AuthUser as User } from '../lib/api-client';
 import { MOCK_AUTH_ENABLED, mockAppUser, mockSession, mockUser, rememberMockActor, type AppUser } from '../lib/mock-auth';
+import { AuthContext } from './useAuth';
 
-interface AuthContextType {
-  session: Session | null;
-  user: User | null;
-  appUser: AppUser | null;
-  loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signOut: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -122,12 +113,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth(): AuthContextType {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth debe usarse dentro de AuthProvider');
-  }
-  return context;
 }

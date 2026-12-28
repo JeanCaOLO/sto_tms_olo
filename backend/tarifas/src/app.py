@@ -380,6 +380,7 @@ ROUTES = {
     "POST /api/tarifas/proformas/{id}/decision": proformas_api.decide,
     "GET /api/tarifas/proformas/{id}/invoice": proformas_api.get_invoice,
     "GET /api/tarifas/proformas/{id}/trip-origins": proformas_api.get_trip_origins,
+    "GET /api/tarifas/proformas/{id}/document-recipient": proformas_api.get_document_recipient,
     **READ_POSTS,
     "GET /api/tarifas/{table}": list_rows,
     "GET /api/tarifas/{table}/{id}": get_row,

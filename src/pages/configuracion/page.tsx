@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -56,13 +56,7 @@ export default function ConfiguracionPage() {
     timeFormat: '24h'
   });
 
-  useEffect(() => {
-    if (appUser?.organization_id) {
-      fetchOrganization();
-    }
-  }, [appUser]);
-
-  const fetchOrganization = async () => {
+  const fetchOrganization = useCallback(async () => {
     if (!appUser?.organization_id) return;
 
     setLoading(true);
@@ -79,7 +73,11 @@ export default function ConfiguracionPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [appUser?.organization_id]);
+
+  useEffect(() => {
+    void fetchOrganization();
+  }, [fetchOrganization]);
 
   const handleSaveOrganization = async () => {
     if (!appUser?.organization_id) return;

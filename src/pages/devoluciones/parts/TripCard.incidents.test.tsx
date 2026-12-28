@@ -2,7 +2,7 @@
 import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import type {ReturnLine,ReturnTrip} from '../../../lib/devoluciones/types';
-import {isReadyToSettle,statusLabel} from '../../../lib/devoluciones/trips';
+import {isReceptionResolved,statusLabel} from '../../../lib/devoluciones/trips';
 import {useTripDetail} from '../hooks/useTripDetail';
 import * as api from '../api/devolucionesApi';
 import TripCard from './TripCard';
@@ -59,7 +59,7 @@ it('solo lectura no ofrece resolver novedades',()=>{
  open(false,'novedades');expect(screen.queryByRole('button',{name:'Resolver novedad'})).toBeNull();
 });
 it('una novedad bloquea listo para liquidar aunque la lista normal de pendientes sea cero',()=>{
- expect(isReadyToSettle({total_returns:1,pending_returns:0,incident_returns:1})).toBe(false);
+ expect(isReceptionResolved({total_returns:1,pending_returns:0,incident_returns:1})).toBe(false);
  expect(statusLabel('in_review')).toBe('En revisión');
 });
 it('una novedad no se cuenta en la etiqueta de recepcion normal pendiente',()=>{

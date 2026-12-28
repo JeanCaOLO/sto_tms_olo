@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '../../../components/base/Button';
 import Input from '../../../components/base/Input';
@@ -41,9 +41,22 @@ export default function ZonaModal({ isOpen, onClose, onSuccess, zona, siblings =
 
   const isEdit = !!zona;
 
+  const loadPaises = useCallback(async () => {
+    if (!appUser?.organization_id) return;
+    const { data } = await apiClient
+      .from('countries')
+      .select('id, name')
+      .eq('organization_id', appUser.organization_id)
+      .order('name');
+    if (data) setPaises(data);
+  }, [appUser?.organization_id]);
+
+  useEffect(() => {
+    if (isOpen) void loadPaises();
+  }, [zona, isOpen, loadPaises]);
+
   useEffect(() => {
     if (!isOpen) return;
-    loadPaises();
     setForm({
       code: zona?.code || '',
       name: zona?.name || '',
@@ -54,16 +67,6 @@ export default function ZonaModal({ isOpen, onClose, onSuccess, zona, siblings =
     setGeofence(zona?.geofence ?? null);
     setError('');
   }, [zona, isOpen]);
-
-  const loadPaises = async () => {
-    if (!appUser?.organization_id) return;
-    const { data } = await apiClient
-      .from('countries')
-      .select('id, name')
-      .eq('organization_id', appUser.organization_id)
-      .order('name');
-    if (data) setPaises(data);
-  };
 
   const countryName = paises.find((p) => p.id === form.country_id)?.name ?? null;
   // Fondo: las otras zonas del país elegido (no la que se edita).

@@ -21,6 +21,7 @@ export function useRolePermissions(roleId: string) {
   const [error, setError] = useState('');
   const [locked, setLocked] = useState(false); // rol administrador: matriz bloqueada
   const grid = usePermissionMatrix(catalog, locked);
+  const { setMatrix, setAllCountries, setCountryIds } = grid;
 
   useEffect(() => {
     let cancelled = false;
@@ -32,20 +33,20 @@ export function useRolePermissions(roleId: string) {
         setCountries(ctries);
         if (perms.is_admin) {
           setLocked(true);
-          grid.setMatrix(fillAll(cat));
-          grid.setAllCountries(true);
+          setMatrix(fillAll(cat));
+          setAllCountries(true);
           return;
         }
         const next: Matrix = {};
         for (const mod of cat.modules) next[mod.key] = new Set(perms.modules[mod.key] ?? []);
-        grid.setMatrix(next);
-        grid.setAllCountries(perms.all_countries);
-        grid.setCountryIds(new Set(perms.country_ids));
+        setMatrix(next);
+        setAllCountries(perms.all_countries);
+        setCountryIds(new Set(perms.country_ids));
       })
       .catch((err) => { if (!cancelled) setError((err as Error).message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [roleId]);
+  }, [roleId, setMatrix, setAllCountries, setCountryIds]);
 
   const save = async (): Promise<boolean> => {
     setSaving(true);

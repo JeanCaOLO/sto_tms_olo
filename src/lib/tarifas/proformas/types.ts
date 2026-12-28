@@ -60,12 +60,6 @@ export interface ProformaItem {
 }
 
 /** Datos del emisor para el membrete de documentos. */
-export interface ProformaOrganization {
-  name: string;
-  address: string;
-  phone: string;
-  email: string;
-}
 
 export interface ProformaRecord {
   id: string;

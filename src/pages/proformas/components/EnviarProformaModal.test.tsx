@@ -60,15 +60,16 @@ describe('EnviarProformaModal · cierre', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it('en localhost permite previsualizar con datos completos y bloquea encolar', async () => {
+  it.each(['no-reply-tms@ologistics.com', null])('en localhost previsualiza con remitente %s y bloquea encolar', async (from) => {
     mail.useGlobal = true;
     mail.preview.mockResolvedValue({
-      version: 1, from: 'aplicacionesolo@ologistics.com', localPreview: true,
+      version: 1, from, localPreview: true,
       message: { to: ['qa@example.test'], cc: [], bcc: [], subject: 'Proforma', body: 'Vista previa',
         format: 'text', fileName: 'proforma.pdf', language: 'es' },
     });
     open();
     const send = await screen.findByRole('button', { name: 'Encolar envío' }) as HTMLButtonElement;
+    expect(screen.getByText(from ?? 'Remitente sin configurar', { exact: false })).toBeTruthy();
     expect(send.disabled).toBe(true);
     fireEvent.submit(send.closest('form')!);
     expect(mail.queue).not.toHaveBeenCalled();

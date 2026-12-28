@@ -5,49 +5,18 @@
 // usuario (server/domain/context/) — nunca se permite seleccionar algo que
 // el backend luego rechazaría.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apiFetch as realApiFetch } from '../lib/api-client';
 import { MOCK_AUTH_ENABLED, mockContextResponse } from '../lib/mock-auth';
 import { MOCK_COUNTRY_IDS } from '../lib/tarifas/data/memory/mockIds';
 import { useAuth } from './useAuth';
-
-export interface Country { id: string; code: string; name: string; timezone: string | null }
-export interface Warehouse { id: string; country_id: string; code: string; name: string }
-export interface Customer { id: string; warehouse_id: string; code: string; name: string }
-
-export interface Scope {
-  id: string;
-  roleId: string | null;
-  countryId: string | null;
-  warehouseId: string | null;
-  customerId: string | null;
-}
-
-interface OperationalContextValue {
-  scopes: Scope[];
-  isGlobal: boolean;
-  loading: boolean;
-
-  countries: Country[];
-  warehouses: Warehouse[];
-  customers: Customer[];
-
-  selectedCountryId: string | null;
-  selectedWarehouseId: string | null;
-  selectedCustomerId: string | null;
-
-  selectCountry: (countryId: string | null) => void;
-  selectWarehouse: (warehouseId: string | null) => void;
-  selectCustomer: (customerId: string | null) => void;
-}
+import { OperationalContext, type Country, type Warehouse, type Customer, type Scope } from './useOperationalContext';
 
 const STORAGE_KEY = 'tms_operational_context';
 
 // En modo mock (VITE_MOCK_AUTH, solo dev) no hay backend: el contexto sale de `mock-auth.ts`.
 const apiFetch: typeof realApiFetch = async (path, init) =>
   (MOCK_AUTH_ENABLED ? mockContextResponse(path) : null) ?? realApiFetch(path, init);
-
-const OperationalContext = createContext<OperationalContextValue | undefined>(undefined);
 
 // En mock arranca en Costa Rica: el tarifador pide un país activo y "Todos" no sirve para liquidar.
 const emptySelection = () => ({ countryId: MOCK_AUTH_ENABLED ? MOCK_COUNTRY_IDS.CR : null, warehouseId: null, customerId: null });
@@ -194,12 +163,4 @@ export function OperationalContextProvider({ children }: { children: ReactNode }
       {children}
     </OperationalContext.Provider>
   );
-}
-
-export function useOperationalContext(): OperationalContextValue {
-  const context = useContext(OperationalContext);
-  if (!context) {
-    throw new Error('useOperationalContext debe usarse dentro de OperationalContextProvider');
-  }
-  return context;
 }

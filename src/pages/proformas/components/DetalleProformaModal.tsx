@@ -8,11 +8,12 @@ import Button from '../../../components/base/Button';
 import { formatMoney } from '../../../lib/tarifas/format';
 import { downloadCarrierInvoice, readCarrierInvoice } from '../../../lib/tarifas/proformas/decideProforma';
 import { requiresCarrierInvoice } from '../../../lib/tarifas/proformas/isCarrierRole';
-import { canEditItems, currentPhase, isCarrierRole, isSuperAdmin, phaseLabel, type PhaseActor, type ProformaDetail, type ProformaPhase } from '../../../lib/tarifas/proformas';
+import { canEditItems, currentPhase, getProformaDocumentDetail, isCarrierRole, isSuperAdmin, phaseLabel, type PhaseActor, type ProformaDetail, type ProformaPhase } from '../../../lib/tarifas/proformas';
 import DetalleLiquidacionModal from '../../liquidaciones/components/DetalleLiquidacionModal';
 import { useIrregularities } from '../hooks/useIrregularities';
 import { useProformaDetail } from '../hooks/useProformaDetail';
 import { useSettlementDetail } from '../hooks/useSettlementDetail';
+import { downloadBlob, renderProformaPdf } from '../lib/proformaPdf';
 import DecisionPanel, { type Ask } from './DecisionPanel';
 import EnviarProformaModal from './EnviarProformaModal';
 import PhaseTimeline from './PhaseTimeline';
@@ -50,6 +51,8 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
   const { detail, error, busy, decide, toggleItem, refresh } = useProformaDetail(proformaId, onChanged);
   const [pending, setPending] = useState<Pending | null>(null);
   const [sending, setSending] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadNotice, setDownloadNotice] = useState<'failed' | 'withoutRecipient' | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const [readingInvoice, setReadingInvoice] = useState(false);
@@ -93,6 +96,22 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
   const texts = pending ? TEXTS[pending.kind] : null;
   const needsInvoice = pending?.kind === 'approve' && requiresCarrierInvoice(currentPhase(detail?.phases ?? []));
   const hasInvoice = detail?.phases.some((phase) => requiresCarrierInvoice(phase) && phase.state === 'aprobada');
+
+  async function downloadProforma() {
+    if (!proforma || downloading) return;
+    setDownloading(true);
+    setDownloadNotice(null);
+    try {
+      const document = await getProformaDocumentDetail(proforma.id);
+      if (!document) throw new Error('Proforma no disponible');
+      downloadBlob(await renderProformaPdf(document), `Proforma-${proforma.number}.pdf`);
+      if (document.recipientUnavailable) setDownloadNotice('withoutRecipient');
+    } catch {
+      setDownloadNotice('failed');
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   return (
     <>
@@ -158,7 +177,14 @@ export default function DetalleProformaModal({ proformaId, actor, canEdit, onClo
             </section>
           </>
         )}
-        <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+        {downloadNotice === 'failed' && <p role="alert" className="text-sm text-red-700">{t('proformas.generatePdfError')}</p>}
+        {downloadNotice === 'withoutRecipient' && <p role="status" className="text-sm text-amber-800">{t('proformas.downloadWithoutRecipient')}</p>}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
+          {proforma && (
+            <Button variant="secondary" disabled={downloading} icon={<i className={downloading ? 'ri-loader-4-line animate-spin' : 'ri-download-2-line'} />} onClick={() => void downloadProforma()}>
+              {t(downloading ? 'proformas.downloadingPdf' : 'proformas.downloadPdf')}
+            </Button>
+          )}
           {proforma?.status === 'Aprobado' && canEdit && !isCarrierRole(actor?.roleName) && (
             <Button icon={<i className="ri-mail-send-line" />} onClick={() => setSending(true)}>
               {proforma.emailSentAt ? t('proformas.sendAgain') : t('proformas.sendEmail')}
