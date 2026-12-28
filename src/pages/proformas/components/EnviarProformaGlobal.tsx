@@ -90,7 +90,7 @@ export default function EnviarProformaGlobal({ detail, onClose, onSent }: Props)
       widthClass="max-w-2xl" zClass="z-[60]" closeOnBackdrop={false}>
       <form className="space-y-4 p-6" aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void queue(); }}>
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
-        {preview && <p className="break-words text-sm text-slate-700"><strong>De</strong> {preview.from}</p>}
+        {preview && <p className="break-words text-sm text-slate-700"><strong>De</strong> {preview.from ?? 'Remitente sin configurar'}</p>}
         {preview?.localPreview && <p className="text-sm text-slate-600">Vista previa local. El envío está deshabilitado.</p>}
         {preview?.warning && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{preview.warning}</p>}
         {existing && <section className="rounded-lg bg-slate-100 p-3 text-sm" aria-label="Estado del envío">

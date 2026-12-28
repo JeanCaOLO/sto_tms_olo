@@ -6,6 +6,7 @@ import type {
 } from '../types';
 import { STAGE_ORDER } from '../types';
 import { roundToMoney, toDecimal, ZERO } from '../money';
+import { inferDocumentCharge } from '../documentCharge';
 import { evaluateExpr, type EvalContext } from './expressions';
 import { RuleShapeError } from './predicates';
 import { detectRuleCycles } from './cycles';
@@ -58,7 +59,11 @@ export function runChargePipeline(
     const amount = toDecimal(line.final);
     running = running.plus(amount);
     stageAccum.BASE = stageAccum.BASE.plus(amount);
-    trace.push({ ...line, seq: trace.length + 1, stage: 'BASE', runningSubtotal: roundToMoney(running, country) });
+    trace.push({
+      ...line, seq: trace.length + 1, stage: 'BASE',
+      documentCharge: { key: 'base', label: line.label },
+      runningSubtotal: roundToMoney(running, country),
+    });
   }
 
   // Un ciclo de porcentajes da un total plausible pero equivocado, así que se detecta antes de
@@ -178,6 +183,7 @@ export function runChargePipeline(
       final: roundToMoney(final, country),
       runningSubtotal: roundToMoney(running, country),
     };
+    line.documentCharge = { key: inferDocumentCharge(line, final.lt(0)), label: rule.name };
     if (tableMatch) line.tableMatch = tableMatch;
     trace.push(override ? { ...line, override } : line);
   }

@@ -161,7 +161,7 @@ def test_dev_bloquea_destinos_fuera_de_lista_y_genera_pdf_de_servidor(monkeypatc
     job = {
         "proforma": {"number": "QA-0001", "carrier_name": "Transportes QA", "currency": "CRC",
                      "total_amount": "117614.33", "created_at": "2026-12-21",
-                     "organization_name": "O Logistics", "organization_address": "San José",
+                     "organization_name": "Organización QA", "organization_address": "San José",
                      "organization_phone": "123", "organization_email": "ops@example.test"},
         "items": [{
             "number": "LIQ-QA-1", "trip_number": "V-QA", "settlement_date": "2026-12-21", "amount": "117614.33",
@@ -179,7 +179,8 @@ def test_dev_bloquea_destinos_fuera_de_lista_y_genera_pdf_de_servidor(monkeypatc
     assert mime["From"] == "aplicacionesolo@ologistics.com" and mime["Cc"] == "audit@example.test"
     pdf = next(mime.iter_attachments()).get_payload(decode=True)
     assert pdf.startswith(b"%PDF") and all(token in pdf for token in (
-        b"QA-0001", b"LIQ-QA-1", b"CRC 117,614.33", b"O Logistics", b"EPA", b"Monto revisado",
+        b"QA-0001", b"LIQ-QA-1", b"CRC 117,614.33", b"Overseas Logistics Operations",
+        b"Olo@Olo.com", b"EPA", b"Monto revisado",
     ))
 
 
@@ -251,7 +252,7 @@ def test_local_habilita_vista_previa_sin_variables_ni_conexion_smtp(monkeypatch)
     assert not tariff.rules.can_enqueue()
     monkeypatch.setattr(worker.smtp_transport, "read_settings", lambda *args: pytest.fail("SMTP real"))
     monkeypatch.setattr(worker, "call", lambda *args: pytest.fail("La vista previa no ejecuta el worker"))
-    assert worker.status(True) == {"email": "aplicacionesolo@ologistics.com", "connected": False, "localPreview": True}
+    assert worker.status(True) == {"email": None, "connected": False, "localPreview": True}
     assert worker.process_one() == {"processed": False}
     for operation in ("publish", "manual", "test", "claim", "ready", "finish", "resolve"):
         result = tariff.dispatch({"operation": operation, "user_id": "auth-user-id"})
@@ -259,6 +260,27 @@ def test_local_habilita_vista_previa_sin_variables_ni_conexion_smtp(monkeypatch)
     monkeypatch.setattr(tariff, "_require_configuration_access", lambda _: "admin-local")
     result = tariff.dispatch({"operation": "preview", "user_id": "auth-user-id", "data": {"rule": {"name": "Local"}}})
     assert result["ok"] and "QA-0001" in result["result"]["subject"]
+
+
+@pytest.mark.parametrize(("configured", "expected"), [
+    (" NO-REPLY-TMS@ologistics.com ", "no-reply-tms@ologistics.com"),
+    ("dirección-inválida", None),
+])
+def test_remitente_configurado_en_conexion_y_vista_previa_local(monkeypatch, configured, expected):
+    monkeypatch.setenv("TMS_LOCAL_MAIL_PREVIEW", "on")
+    monkeypatch.setenv("TMS_MAIL_GLOBAL_SENDER", configured)
+    app = load_stack_module("tarifas-mail")
+    worker = app.global_mail
+    monkeypatch.setattr(worker.smtp_transport, "read_settings", lambda *args: pytest.fail("SMTP real"))
+    monkeypatch.setattr(worker, "call", lambda *args, **kwargs: {})
+
+    status = worker.status(True)
+    assert status == {"email": expected, "connected": False, "localPreview": True}
+    response = app.handler(http_event("GET /api/tarifas-mail/proformas/{id}/preview",
+                                      path={"id": "pro-local"},
+                                      user={"id": "qa-user", "email": "qa@example.test"}), None)
+    assert response["statusCode"] == 200
+    assert body_of(response)["data"] == {"from": expected, "localPreview": True}
 
 
 def test_local_bloquea_envio_legacy_aunque_global_este_apagado(monkeypatch):

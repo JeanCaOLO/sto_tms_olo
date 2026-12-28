@@ -115,6 +115,19 @@ def get_invoice(event: dict) -> dict:
     return response
 
 
+def get_document_recipient(event: dict) -> dict:
+    caller = tarifas_perms.for_event(event)
+    caller.require(MODULE, "view")
+    proforma, _ = _load(path_param(event, "id"), caller)
+    rows = tarifas_db.query(
+        f"SELECT {correspondencia.CARRIER_DOCUMENT_FIELDS} FROM tbl_carriers c WHERE c.id = %s AND c.country_id = %s",
+        [proforma["carrier_id"], proforma["country_id"]],
+    )
+    response = json_response(200, {"data": rows[0] if rows else {}})
+    response["headers"]["Cache-Control"] = "no-store"
+    return response
+
+
 def get_trip_origins(event: dict) -> dict:
     caller = tarifas_perms.for_event(event)
     caller.require(MODULE, "view")

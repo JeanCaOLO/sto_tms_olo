@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/hooks/useAuth';
 import Button from '@/components/base/Button';
@@ -58,17 +58,14 @@ export default function ContratosPage() {
   const [showDocuments, setShowDocuments] = useState(false);
   const [selectedForDocs, setSelectedForDocs] = useState<Contract | null>(null);
 
-  useEffect(() => {
-    if (appUser?.organization_id) fetchContracts();
-  }, [appUser]);
-
-  const fetchContracts = async () => {
+  const fetchContracts = useCallback(async () => {
+    if (!appUser?.organization_id) return;
     try {
       setLoading(true);
       const { data, error } = await apiClient
         .from('contracts')
         .select('*')
-        .eq('organization_id', appUser!.organization_id)
+        .eq('organization_id', appUser.organization_id)
         .order('created_at', { ascending: false });
       if (error) throw error;
       setContracts(data || []);
@@ -77,7 +74,11 @@ export default function ContratosPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [appUser?.organization_id]);
+
+  useEffect(() => {
+    void fetchContracts();
+  }, [fetchContracts]);
 
   const handleEdit = (contract: Contract) => {
     setSelected(contract);

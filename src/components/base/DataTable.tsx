@@ -278,26 +278,8 @@ export default function DataTable<T>({
   const scrolls = maxVisibleRows !== undefined;
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [measuredHeight, setMeasuredHeight] = useState<number | null>(null);
-  const [viewportWidth, setViewportWidth] = useState(0);
   // El alto real de las N primeras filas (las celdas largas se parten en varias líneas); mientras no
   // se pueda medir, una estimación: encabezado de ~2.75 rem más ~3.25 rem por fila.
-  useLayoutEffect(() => {
-    if (!scrolls) return;
-    const el = scrollerRef.current;
-    if (!el) return;
-    const rows = Array.from(el.querySelectorAll('tbody > tr')).slice(0, maxVisibleRows);
-    const head = el.querySelector('thead')?.getBoundingClientRect().height ?? 0;
-    const total = head + rows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
-    const next = rows.length >= maxVisibleRows && total > 0 ? Math.ceil(total) : null;
-    setMeasuredHeight((prev) => (prev === next ? prev : next));
-  });
-  useEffect(() => {
-    if (!scrolls) return undefined;
-    const onResize = () => setViewportWidth(window.innerWidth);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [scrolls]);
-  void viewportWidth; // solo fuerza una nueva medición al cambiar el ancho de la ventana
   const scrollStyle = scrolls
     ? { maxHeight: measuredHeight !== null ? `${measuredHeight}px` : `${2.75 + 3.25 * maxVisibleRows}rem` }
     : undefined;
@@ -429,7 +411,30 @@ export default function DataTable<T>({
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const pageStart = (currentPage - 1) * pageSize;
-  const visibleRows = paginated ? sorted.slice(pageStart, pageStart + pageSize) : sorted;
+  const visibleRows = useMemo(
+    () => paginated ? sorted.slice(pageStart, pageStart + pageSize) : sorted,
+    [paginated, sorted, pageStart, pageSize],
+  );
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || maxVisibleRows === undefined) return;
+    const measure = () => {
+      const rows = Array.from(el.querySelectorAll('tbody > tr')).slice(0, maxVisibleRows);
+      const head = el.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+      const height = head + rows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+      setMeasuredHeight(rows.length >= maxVisibleRows && height > 0 ? Math.ceil(height) : null);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    const header = el.querySelector('thead');
+    if (header) observer.observe(header);
+    Array.from(el.querySelectorAll('tbody > tr')).slice(0, maxVisibleRows).forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+  }, [maxVisibleRows, visibleRows, expanded, columns, loading]);
 
   const goToPage = (p: number) => {
     if (Number.isNaN(p)) return;

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import Button from '../base/Button';
 import Modal from '../base/Modal';
 
@@ -148,7 +148,7 @@ export default function CsvImportModal({
     return rows;
   };
 
-  const handleFileSelect = useCallback((selectedFile: File) => {
+  const handleFileSelect = (selectedFile: File) => {
     if (!selectedFile.name.endsWith('.csv')) {
       alert('Por favor selecciona un archivo CSV válido');
       return;
@@ -166,7 +166,7 @@ export default function CsvImportModal({
     };
 
     reader.readAsText(selectedFile);
-  }, [fields]);
+  };
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();

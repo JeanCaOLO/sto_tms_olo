@@ -8,7 +8,6 @@ import { CostTemplatePreview } from './cost-template/CostTemplatePreview';
 import { downloadCostTemplate } from './cost-template/costTemplateFile';
 import { useCostTemplateUpload } from './cost-template/useCostTemplateUpload';
 
-export { downloadCostTemplate };
 
 interface Props {
   isOpen: boolean;

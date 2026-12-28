@@ -35,8 +35,8 @@ export const returnTypeLabel = (type: string | null | undefined): string => TYPE
 export const OPEN_STATUSES = ['pending', 'approved'];
 export const isOpen = (status: string): boolean => OPEN_STATUSES.includes(status);
 
-/** El viaje puede pasar a liquidación: tiene devoluciones y ya no queda ninguna por recibir. */
-export const isReadyToSettle = (trip: Pick<ReturnTrip, 'total_returns' | 'pending_returns' | 'incident_returns'>): boolean =>
+/** El viaje tiene devoluciones y ninguna sigue pendiente de recepción o revisión. */
+export const isReceptionResolved = (trip: Pick<ReturnTrip, 'total_returns' | 'pending_returns' | 'incident_returns'>): boolean =>
   trip.total_returns > 0 && trip.pending_returns === 0 && (trip.incident_returns ?? 0) === 0;
 
 export function tripProgress(trip: Pick<ReturnTrip, 'total_returns' | 'received_returns'>): { label: string; percent: number } {

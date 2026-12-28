@@ -1,6 +1,6 @@
 // Capa de datos de proformas contra el almacén en memoria (semilla de pruebas, ver src/test/setupTarifas.ts).
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../data';
 import {
   createProforma, getEmailConfig, getProformaDetail, getProformaDocumentDetail, groupedSettlementIds, listFlowPhases, listProformas,
@@ -96,7 +96,17 @@ describe('createProforma', () => {
 });
 
 describe('documento de proforma', () => {
-  it('carga el reparto completo solo para el PDF y mantiene liviano el detalle', async () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(['available', 'offline', 'unavailable'] as const)('carga el reparto completo solo para el PDF con contacto %s', async (contact) => {
+    const recipient = { email: 'qa@example.test' };
+    const fetchContact = vi.fn(async () => {
+      if (contact === 'offline') throw new TypeError('Sin conexión');
+      return contact === 'available'
+        ? Response.json({ data: recipient })
+        : Response.json({}, { status: 503 });
+    });
+    vi.stubGlobal('fetch', fetchContact);
     await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista')]);
     const settlements = await seedSettlements();
     await db().update('settlement', 'stl_0', {
@@ -115,6 +125,19 @@ describe('documento de proforma', () => {
 
     expect(summary.settlements.get('stl_0')!.allocation).toBeNull();
     expect(document.settlements.get('stl_0')!.allocation?.shares[0]).toMatchObject({ name: 'EPA', amount: '100.00' });
+    expect(document.recipient).toEqual(contact === 'available' ? recipient : undefined);
+    expect(document.recipientUnavailable).toBe(contact !== 'available');
+    expect(fetchContact).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`/api/tarifas/proformas/${res.proforma!.id}/document-recipient`), expect.any(Object),
+    );
+  });
+
+  it.each([401, 403, 404])('deniega el PDF si el servidor responde %s en la consulta de contacto', async (status) => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Acceso denegado' }, { status })));
+    await saveFlowPhases(COUNTRY, [phase('Revisión', 'Liquidador'), phase('Factura', 'Transportista')]);
+    const { proforma } = await createProforma(input(await seedSettlements()));
+
+    await expect(getProformaDocumentDetail(proforma!.id)).rejects.toThrow('Acceso denegado');
   });
 });
 

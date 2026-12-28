@@ -5,7 +5,7 @@ import Badge from '../../../components/base/Badge';
 import Button from '../../../components/base/Button';
 import Card from '../../../components/base/Card';
 import {
-  defaultReceiveQuantity, formatRouteDate, groupBySection, isReadyToSettle, newFormView, pruneSelection, toggleGroup,
+  defaultReceiveQuantity, formatRouteDate, groupBySection, isReceptionResolved, newFormView, pruneSelection, toggleGroup,
   toggleSelection, tripProgress, isOpen,
 } from '../../../lib/devoluciones/trips';
 import type { FormView, ReturnCondition, ReturnLine, ReturnTrip, TripFilter } from '../../../lib/devoluciones/types';
@@ -39,7 +39,7 @@ export default function TripCard({ trip, canEdit, canPrint, onChanged, filter = 
   const formRequest = useRef(0);
   const { detail, loading, error, reload } = useTripDetail(open ? trip.route_id : null);
   const progress = tripProgress(trip);
-  const ready = isReadyToSettle(trip);
+  const receptionResolved = isReceptionResolved(trip);
   const pendingNormal = trip.open_returns ?? Math.max(0, trip.pending_returns - (trip.incident_returns ?? 0));
 
   // Al plegar, cambiar de viaje o desmontar la tarjeta, una respuesta pendiente ya no debe abrir un formulario.
@@ -105,8 +105,8 @@ export default function TripCard({ trip, canEdit, canPrint, onChanged, filter = 
           )}
           <span className="text-sm text-slate-600">{progress.label} recibidas</span>
           {!!trip.incident_returns && <Badge variant="warning">{trip.incident_returns} en revisión</Badge>}
-          {ready
-            ? <Badge variant="success">Listo para liquidar</Badge>
+          {receptionResolved
+            ? <Badge variant="success">Recepción resuelta</Badge>
             : pendingNormal > 0 ? <Badge variant="warning">{pendingNormal} por recibir</Badge> : null}
         </div>
       </div>
@@ -157,7 +157,7 @@ export default function TripCard({ trip, canEdit, canPrint, onChanged, filter = 
                   onToggle: (line) => setSelected((current) => toggleSelection(current, line.id)),
                   onToggleGroup: (lines) => setSelected((current) => toggleGroup(current, lines)),
                 } : undefined} />
-              {ready && <p className="text-sm text-emerald-700">Todas las devoluciones están recibidas: el viaje ya puede liquidarse.</p>}
+              {receptionResolved && <p className="text-sm text-emerald-700">No quedan devoluciones pendientes ni en revisión.</p>}
             </>
           )}
         </div>

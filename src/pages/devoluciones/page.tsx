@@ -1,6 +1,4 @@
-// Devoluciones: lo que los conductores devolvieron desde tracking, por viaje. Quien recibe en bodega marca cada
-// devolución como "Recibido"; cuando todas las de un viaje están recibidas el viaje queda listo para liquidar
-// (Liquidaciones no deja liquidar un viaje con devoluciones sin recibir). Cada viaje tiene su formulario imprimible.
+// Recepción en bodega por viaje. Aquí se resuelven las devoluciones y se preparan sus formularios imprimibles.
 import { useRef, useState } from 'react';
 import Card from '../../components/base/Card';
 import Button from '../../components/base/Button';
@@ -25,13 +23,13 @@ import type {RequestDraftJournal} from '../mis-devoluciones/requestDraftJournal'
 const TABS: { key: TripFilter; label: string }[] = [
   { key: 'pendientes', label: 'Por recibir' },
   { key: 'novedades', label: 'Novedades' },
-  { key: 'recibidos', label: 'Listos para liquidar' },
+  { key: 'recibidos', label: 'Recepción resuelta' },
   { key: 'todos', label: 'Todos' },
 ];
 const EMPTY: Record<TripFilter, string> = {
   novedades: 'No hay devoluciones con novedades en revisión.',
   pendientes: 'No hay viajes con devoluciones por recibir.',
-  recibidos: 'Ningún viaje tiene todas sus devoluciones recibidas en este periodo.',
+  recibidos: 'No hay viajes con la recepción resuelta en este periodo.',
   todos: 'No hay viajes con devoluciones en este periodo.',
 };
 
@@ -50,7 +48,8 @@ function DevolucionesWorkspace() {
   const {selectedCountryId}=useOperationalContext();
   const canOperate=can('devoluciones','view');
   const canRequest=can('devoluciones_solicitud','view')||can('devoluciones_solicitud','create');
-  const [section,setSection]=useState<'viajes'|'solicitudes'>(canOperate?'viajes':'solicitudes');
+  const [requestedSection,setSection]=useState<'viajes'|'solicitudes'>('viajes');
+  const section=canOperate?requestedSection:'solicitudes';
   const [requestsVersion,setRequestsVersion]=useState(0);
   const requestDrafts=useRef<RequestDraftJournal>(new Map());
   if(loading)return <p role="status">Cargando permisos…</p>;
@@ -59,7 +58,7 @@ function DevolucionesWorkspace() {
     <div>
       <h1 className="text-2xl font-bold text-gray-900">Devoluciones</h1>
       <p className="mt-1 text-sm text-gray-600">{section==='viajes'
-        ? 'Recibe en bodega la mercadería devuelta por los conductores. Un viaje se liquida cuando todas sus devoluciones están recibidas.'
+        ? 'Recibe en bodega la mercadería devuelta por los conductores. Para liquidar, el viaje también debe estar completado.'
         : 'Las solicitudes se aprueban automáticamente al crearse. Consulte aquí su seguimiento operativo.'}</p>
     </div>
     <TabBar<'viajes'|'solicitudes'> tabs={[...(canOperate?[{key:'viajes' as const,label:'Recepción por viajes'}]:[]),{key:'solicitudes',label:'Solicitudes'}]}
@@ -84,7 +83,7 @@ function ReturnsByTrip() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-5">
         <StatCard title="Viajes con devoluciones" value={summary?.trips ?? '-'} icon="ri-route-line" />
         <StatCard title="Viajes por recibir" value={summary?.trips_pending ?? '-'} icon="ri-time-line" color="amber" />
-        <StatCard title="Listos para liquidar" value={summary?.trips_ready ?? '-'} icon="ri-checkbox-circle-line" color="emerald" />
+        <StatCard title="Viajes con recepción resuelta" value={summary?.trips_ready ?? '-'} icon="ri-checkbox-circle-line" color="emerald" />
         <StatCard title="Devoluciones por recibir" value={summary?.returns_pending ?? '-'} icon="ri-arrow-go-back-line" color="blue" />
         <StatCard title="Novedades en revisión" value={summary?.returns_incidents ?? '-'} icon="ri-error-warning-line" color="amber" />
       </div>

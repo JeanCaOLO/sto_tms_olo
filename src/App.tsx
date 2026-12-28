@@ -1,11 +1,13 @@
 import { BrowserRouter, Navigate, useLocation } from 'react-router-dom';
 import { Suspense } from 'react';
 import { AppRoutes } from './router';
-import { AuthProvider, useAuth } from './hooks/useAuth';
-import { PermissionsProvider } from './hooks/usePermissions';
-import { OperationalContextProvider } from './hooks/useOperationalContext';
-import { SidebarProvider, useSidebar } from './hooks/useSidebar';
-import { ToastProvider } from './hooks/useToast';
+import { useAuth } from './hooks/useAuth';
+import { AuthProvider } from './hooks/AuthProvider';
+import { PermissionsProvider } from './hooks/PermissionsProvider';
+import { OperationalContextProvider } from './hooks/OperationalContextProvider';
+import { useSidebar } from './hooks/useSidebar';
+import { SidebarProvider } from './hooks/SidebarProvider';
+import { ToastProvider } from './hooks/ToastProvider';
 import ConfirmHost from './components/base/ConfirmHost';
 import Sidebar from './components/feature/Sidebar';
 import Header from './components/feature/Header';

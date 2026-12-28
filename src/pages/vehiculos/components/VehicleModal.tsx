@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { apiClient } from '../../../lib/api-client';
 import Button from '../../../components/base/Button';
 import Input from '../../../components/base/Input';
@@ -36,9 +36,21 @@ const VehicleModal = ({ isOpen, onClose, onSuccess, vehicle, organizationId, veh
     notes: ''
   });
 
+  const loadCarriers = useCallback(async () => {
+    const { data } = await apiClient
+      .from('carriers')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .order('name');
+    if (data) setCarriers(data);
+  }, [organizationId]);
+
+  useEffect(() => {
+    if (isOpen) void loadCarriers();
+  }, [isOpen, vehicle, loadCarriers]);
+
   useEffect(() => {
     if (isOpen) {
-      loadCarriers();
       if (vehicle) {
         setFormData({
           plate: vehicle.plate || '',
@@ -82,15 +94,6 @@ const VehicleModal = ({ isOpen, onClose, onSuccess, vehicle, organizationId, veh
       }
     }
   }, [isOpen, vehicle]);
-
-  const loadCarriers = async () => {
-    const { data } = await apiClient
-      .from('carriers')
-      .select('*')
-      .eq('organization_id', organizationId)
-      .order('name');
-    if (data) setCarriers(data);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

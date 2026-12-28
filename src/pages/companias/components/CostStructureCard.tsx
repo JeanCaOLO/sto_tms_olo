@@ -1,6 +1,6 @@
 import Card from '../../../components/base/Card';
 import Button from '../../../components/base/Button';
-import { downloadCostTemplate } from '../../../components/tarifas/CostTemplateModal';
+import { downloadCostTemplate } from '../../../components/tarifas/cost-template/costTemplateFile';
 import { CostRowsTable, TruckSummaryTable } from '../../../components/tarifas/CostStructureParts';
 import type { CostStructure, CostStructureRow } from '../../../lib/tarifas/types';
 import type { TruckSummary } from '../../../lib/tarifas/costTemplate';

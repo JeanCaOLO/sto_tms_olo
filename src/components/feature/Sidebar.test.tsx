@@ -5,7 +5,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SidebarProvider, useSidebar } from '../../hooks/useSidebar';
+import { useSidebar } from '../../hooks/useSidebar';
+import { SidebarProvider } from '../../hooks/SidebarProvider';
 import Sidebar from './Sidebar';
 
 const grants=vi.hoisted(()=>({clientOnly:false}));
