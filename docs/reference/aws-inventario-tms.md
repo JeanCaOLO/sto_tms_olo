@@ -251,3 +251,4 @@ Da distancias y tiempos reales por carretera al motor de ruteo de Planificación
 | 2026-12-23 | Frontend redesplegado desde `main` (PR #71 OMS: moneda en Cola y Bandeja; PR #72 tarifas: Proformas y Tracking restringidos a la transportista). Backend de esos PR no redesplegado. Sitio 200. | Claude |
 | 2026-12-28 | Desde `main` (PR #75, la ingesta guarda el tipo de expedición de eFlow en `order_type`; sin SQL nuevo): `dev-tms-planning` redesplegado. Verificado: stack OK, Lambda responde `estado_ruteo`. | Claude |
 | 2026-12-28 | Desde `main` (PR #73, tarifas: contactos de Correspondencia y documento de proforma): `dev-tms-tarifas`, `dev-tms-tarifas-mail` y frontend redesplegados. Verificado: stacks OK, sitio 200. | Claude |
+| 2026-12-28 | Desde `main` (PR #74, OMS: rol Coordinador y permiso `oms.liberar`; `sql/89` ya aplicado en Aurora): `dev-tms-oms` redesplegado. Verificado: stack OK. | Claude |
