@@ -29,7 +29,7 @@ export function ModalFooter({
   onEmit,
 }: Props) {
   return (
-    <div className="shrink-0 bg-white flex flex-col items-end justify-between px-6 py-4 border-t border-slate-200 gap-3">
+    <div className="shrink-0 bg-white flex flex-col items-end justify-between px-3 py-3 sm:px-6 sm:py-4 border-t border-slate-200 gap-3">
       {reliquidando && (
         <Input
           label="Motivo de la re-liquidación *"
@@ -39,7 +39,7 @@ export function ModalFooter({
           className="w-full"
         />
       )}
-      <div className="flex items-center justify-between w-full gap-4">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="text-sm">
           {totals && (
             <span className="text-slate-600">
@@ -47,7 +47,7 @@ export function ModalFooter({
             </span>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onCancel} disabled={saving}>Cancelar</Button>
           <Button onClick={() => void onEmit()} disabled={!puedeEmitir}>
             <i className="ri-save-line mr-1" />

@@ -12,6 +12,7 @@ export const SECCIONES: HintMap = {
   'Por qué este total': 'Cómo se llegó al total, etapa por etapa.',
   'Reparto por casa comercial': 'Cómo se divide el total entre las casas comerciales del viaje.',
   'Desglose del cálculo': 'Cada línea que sumó o restó al total.',
+  'Margen y detalles': 'Compara el valor transportado con el costo y revisa el cálculo de cada regla.',
   'Reglas que no aplicaron': 'Reglas descartadas y el motivo.',
   'Datos del viaje que entraron en el cálculo': 'Valores que el motor leyó. Lo que no está aquí no influyó.',
   'Auditoría mercancía transportada vs gastos operativos': 'Compara el valor de la carga con lo pagado. Es solo informativo.',
